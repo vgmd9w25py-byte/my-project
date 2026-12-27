@@ -191,6 +191,8 @@ button.poor{background:#c3cad6!important;color:#5a6474}
 #combo{position:absolute;right:10px;top:21%;text-align:right;pointer-events:none;animation:hit .2s cubic-bezier(.2,1.8,.4,1);transform-origin:100% 50%}#combo b{display:block;font:400 34px/1 var(--big);color:#fff;-webkit-text-stroke:7px var(--key);paint-order:stroke fill}#combo small{font-size:16px;margin-left:3px;color:var(--c)}#combo span{font:400 14px/1.2 var(--big);color:#ffe66a;-webkit-text-stroke:5px var(--key);paint-order:stroke fill}#combo.hot b{font-size:40px;color:#ffe04a}@keyframes hit{0%{transform:scale(1.45)}100%{transform:none}}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;animation:flash .28s ease-out both}@keyframes flash{0%{opacity:var(--o,0)}100%{opacity:0}}
 .pop.dmg{font-size:25px;color:var(--c)}
+#wal{position:fixed;inset:0 0 auto;z-index:6;display:flex;justify-content:flex-end;gap:7px;padding:max(8px,env(safe-area-inset-top)) 12px 8px;background:#231b57;border-bottom:3px solid var(--key);pointer-events:none}#wal[hidden]{display:none}
+.over,.pullbg{padding-top:calc(64px + env(safe-area-inset-top))!important}
 /* 로비 */
 .name{top:62px;line-height:.98;transform:rotate(-2.5deg);-webkit-text-stroke:11px var(--key);filter:drop-shadow(0 5px 0 #0006)}.name span{display:block;font-size:.62em;color:#ffe04a}
 .sheet{padding:0 10px 14px}.sheet>div{background:var(--pan);border-color:var(--key);box-shadow:inset 0 3px 0 var(--rim),0 8px 22px #0005;border-radius:26px;padding:12px;color:#fff}
@@ -262,6 +264,7 @@ button.poor{background:#c3cad6!important;color:#5a6474}
 </div>
 <div class="pullbg" id="res" hidden><div class="res" id="resL"></div><div class="two"><button class="sub" id="resX">확인</button><button class="main" id="resA"></button></div></div>
 <div id="toast" role="status" hidden></div>
+<div id="wal" hidden><div class="coin" aria-label="코인">0</div><div class="gem" aria-label="다이아">0</div></div>
 <div class="over" id="over" hidden><div class="card"><h2 id="oT"></h2><p id="oP"></p><p class="big" id="oC"></p><textarea id="code" aria-label="백업 코드" spellcheck="false" hidden></textarea><canvas id="hv" hidden></canvas><div id="oX"></div><button class="evo" id="o3" hidden></button><button class="main" id="o1"></button><button class="sub" id="o2"></button></div></div>
 <script src="three.min.js"></script>
 <script src="look.js"></script><script src="helm.js"></script><script src="rig.js"></script>
@@ -1083,8 +1086,11 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='run'&&!G.over&&G.coins>=1){bank();store()}pause()}});
 
 let prev=0,redraw=true;
+// 상점, 영웅, 뽑기, 강화 화면과 카드 위에서도 가진 돈이 늘 보이게 한다
+const purse=()=>{const w=$('wal'),on=mode==='menu'&&page!=='play'||!$('over').hidden||!$('res').hidden;if(w.hidden===on)w.hidden=!on;if(!on)return;
+  [save.coins+(mode==='run'&&!G.over?Math.floor(G.coins):0),save.gems].forEach((v,i)=>{const e=w.children[i],t=v<1e7?Math.floor(v).toLocaleString('ko-KR'):fmt(v);if(e.textContent!==t)e.textContent=t})};
 function frame(now){
-  requestAnimationFrame(frame);const ms=now-prev,dt=Math.min(.05,ms/1000||0);prev=now;
+  requestAnimationFrame(frame);const ms=now-prev,dt=Math.min(.05,ms/1000||0);prev=now;purse();
   if(!$('hv').hidden){const v=$('hv'),q=Math.min(2,devicePixelRatio||1);stand.tick(v,Math.round(v.clientWidth*q),Math.round(v.clientHeight*q),hvTurn,now);return}
   sound.mood(mode!=='run'?'menu':G.boss?'boss':'run');
   const hidden=mode==='menu'&&page!=='play'||paused&&!redraw;if(!hidden&&mode==='run')tune(ms);
