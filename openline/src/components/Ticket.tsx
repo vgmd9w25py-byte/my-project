@@ -1,6 +1,7 @@
 import { check, type Fact, type Side, type Status } from '../check';
 import { date, t, tr } from '../i18n';
 import type { Question } from '../questions';
+import { Asks } from './Desk';
 
 export interface Draft {
   outcome: string;
@@ -158,6 +159,13 @@ export function Ticket({
                 </summary>
                 <p>{line.detail}</p>
                 {line.facts.length > 0 && <Facts facts={line.facts} />}
+                <Asks
+                  line={line.id}
+                  question={question}
+                  outcome={outcome}
+                  side={draft.side!}
+                  price={price}
+                />
                 {line.id === 'rules' && (
                   <label className="confirm">
                     <input

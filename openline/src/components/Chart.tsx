@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { pct, seriesName } from '../check';
+import { band as bandAt } from '../desk';
 import { date, t } from '../i18n';
 import { actuals, monthIndex, nowcast, nowcastMonth, nowcasts, type Series } from '../stats';
 
@@ -49,7 +50,15 @@ function ticks(low: number, high: number) {
   return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step);
 }
 
-export function Chart({ series, line }: { series: Series; line: number | null }) {
+export function Chart({
+  series,
+  line,
+  band = false,
+}: {
+  series: Series;
+  line: number | null;
+  /** 발표치의 80% 범위를 그릴지 */ band?: boolean;
+}) {
   const [range, setRange] = useState<Range>('3y');
   const [hover, setHover] = useState<number | null>(null);
   const [width, setWidth] = useState(0);
@@ -61,7 +70,16 @@ export function Chart({ series, line }: { series: Series; line: number | null })
   }, []);
 
   const points = dots(series, range);
-  const values = [...points.map((p) => p.value), ...(line === null ? [] : [line])];
+  const end = points.length - 1;
+  const daily = range === 'daily';
+  const bands = points.map((p, i) =>
+    !band || !p.estimate ? null : bandAt(series, daily ? i : undefined, p.value),
+  );
+  const values = [
+    ...points.map((p) => p.value),
+    ...bands.flatMap((b) => (b ? [b.low, b.high] : [])),
+    ...(line === null ? [] : [line]),
+  ];
   const room = (Math.max(...values) - Math.min(...values)) * 0.12 || 0.1;
   const low = Math.min(...values) - room;
   const high = Math.max(...values) + room;
@@ -77,9 +95,19 @@ export function Chart({ series, line }: { series: Series; line: number | null })
       .map((p, i) => `${i ? 'L' : 'M'}${x(from + i).toFixed(1)} ${y(p.value).toFixed(1)}`)
       .join('');
 
-  const end = points.length - 1;
-  const daily = range === 'daily';
   const shown = points[hover ?? end];
+  const shownBand = bands[hover ?? end];
+  // 월별 차트에서는 마지막 공식 수치에서 벌어지는 모양이 됩니다.
+  const edges = bands.flatMap((b, i) =>
+    b
+      ? [{ i, ...b }]
+      : band && i === end - 1
+        ? [{ i, low: points[i].value, high: points[i].value }]
+        : [],
+  );
+  const area = [...edges.map((e) => [e.i, e.high]), ...edges.reverse().map((e) => [e.i, e.low])]
+    .map(([i, value]) => `${x(i).toFixed(1)},${y(value).toFixed(1)}`)
+    .join(' ');
   const move = (event: PointerEvent<SVGSVGElement>) => {
     const left = event.currentTarget.getBoundingClientRect().left;
     const share = (event.clientX - left - PAD.left - 6) / (width - PAD.left - PAD.right - 12);
@@ -106,6 +134,11 @@ export function Chart({ series, line }: { series: Series; line: number | null })
         <strong>{pct(shown.value, shown.estimate ? 2 : 1)}</strong>
         <span>
           {shown.label} · {shown.estimate ? t('estimate', '추정치') : t('official', '공식 발표')}
+          {shownBand &&
+            t(
+              `, 80% range ${pct(shownBand.low)}–${pct(shownBand.high)}`,
+              `, 80% 범위 ${pct(shownBand.low)}–${pct(shownBand.high)}`,
+            )}
         </span>
       </p>
       <div ref={box} className="plot">
@@ -146,6 +179,7 @@ export function Chart({ series, line }: { series: Series; line: number | null })
                 </text>
               </>
             )}
+            {area && <polygon className="band" points={area} />}
             <path className="line" d={path(0, daily ? end + 1 : end)} />
             {!daily && <path className="line estimate" d={path(end - 1, end + 1)} />}
             <circle className="end" cx={x(end)} cy={y(points[end].value)} r={5} />

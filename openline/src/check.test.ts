@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { check, facts, type Side } from './check';
+import { answer, asks, deskRange, forSide, range, trackRecord } from './desk';
 import { questions } from './questions';
 import { actuals, misses, moves, nowcast, nowcastMonth, record, rounded } from './stats';
 
@@ -34,7 +35,8 @@ describe('과거 기록', () => {
 
   it('비어 있는 달을 0으로 채우지 않는다', () => {
     expect(actuals('cpi').some((p) => p.month === '2025-10')).toBe(false);
-    expect(actuals('cpi').every((p) => p.value > 0)).toBe(true);
+    // 0% 이하는 2015년에만 실제로 있었습니다.
+    expect(actuals('cpi').every((p) => p.value > 0 || p.month.startsWith('2015'))).toBe(true);
   });
 });
 
@@ -89,5 +91,42 @@ describe('문구', () => {
 
   it('사거나 팔라고 말하지 않는다', () => {
     expect(source).not.toMatch(/\b(buy|sell|bet)\b|매수|매도|베팅/i);
+  });
+});
+
+describe('물가 담당', () => {
+  it('확률 범위는 과거 비율을 감싸고 0~100 안에 있다', () => {
+    for (const hits of [0, 13, 27, 36]) {
+      const { low, high } = range({ hits, total: 36 });
+      expect(low).toBeGreaterThanOrEqual(0);
+      expect(high).toBeLessThanOrEqual(100);
+      expect(low).toBeLessThanOrEqual((hits / 36) * 100);
+      expect(high).toBeGreaterThanOrEqual((hits / 36) * 100);
+    }
+  });
+
+  it('아니오의 범위는 예의 범위를 뒤집은 것이다', () => {
+    expect(forSide({ low: 60, high: 80 }, 'no')).toEqual({ low: 20, high: 40 });
+  });
+
+  it('과거 성적이 동전 던지기와 단순 계산보다 낫다', () => {
+    const past = trackRecord('cpi');
+    expect(past.months).toBeGreaterThan(60);
+    expect(past.score).toBeLessThan(0.25);
+    expect(past.score).toBeLessThan(past.simple);
+  });
+
+  it('모든 질문에 모든 결과와 양쪽에서 답한다', () => {
+    for (const o of cpi.outcomes)
+      for (const side of ['yes', 'no'] as const)
+        for (const ask of asks(cpi, side))
+          expect(answer(ask.id, cpi, (o as { above: number }).above, side, 62).text).not.toMatch(
+            /NaN|undefined|null/,
+          );
+  });
+
+  it('시험하지 않은 질문에는 확률을 붙이지 않는다', () => {
+    for (const q of questions.filter((q) => !q.desk))
+      for (const o of q.outcomes) expect(deskRange(q, o)).toBeNull();
   });
 });

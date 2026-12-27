@@ -4,6 +4,7 @@ import { date, t, tr } from '../i18n';
 import type { Question } from '../questions';
 import { actuals, asOf } from '../stats';
 import { Chart } from './Chart';
+import { Desk } from './Desk';
 import { Star, Stats } from './Home';
 import { Outcomes } from './Outcomes';
 import { Facts, Ticket, type Draft } from './Ticket';
@@ -61,17 +62,27 @@ export function QuestionPage({
           <Star on={watched} onClick={() => onWatch()} />
         </header>
         <Stats question={question} />
-        <Chart series={question.series} line={'above' in outcome ? outcome.above : null} />
+        <Chart
+          series={question.series}
+          line={'above' in outcome ? outcome.above : null}
+          band={question.desk}
+        />
+        <Desk question={question} outcome={outcome} />
 
         <section>
           <h2>{t('Outcomes', '결과')}</h2>
           <Outcomes question={question} selected={draft} onPick={pick} />
           {'above' in outcome && (
             <p className="fine">
-              {t(
-                'Month counts show how often each result would have happened if past misses or moves repeated. They are not market prices or forecasts.',
-                '개월 수는 과거의 오차나 변화가 되풀이됐다면 그 결과가 나왔을 달의 수예요. 시장 가격이나 예측이 아니에요.',
-              )}
+              {question.desk
+                ? t(
+                    'Ranges are our own experimental calculation, not market prices.',
+                    '범위는 저희가 실험 중인 계산이에요. 시장 가격이 아니에요.',
+                  )
+                : t(
+                    'Month counts show how often each result would have happened if past misses or moves repeated. They are not market prices or forecasts.',
+                    '개월 수는 과거의 오차나 변화가 되풀이됐다면 그 결과가 나왔을 달의 수예요. 시장 가격이나 예측이 아니에요.',
+                  )}
             </p>
           )}
         </section>

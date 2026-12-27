@@ -24,6 +24,8 @@ export interface Question {
   /** 처음에 선택되는 결과 */
   start: string;
   outcomes: Outcome[];
+  /** 확률 범위와 질문 답변을 제공하는지. 과거 성적을 시험한 질문만 켭니다. */
+  desk?: boolean;
   settles: Text;
   /** 놓치기 쉬운 규칙 */
   trap: Text;
@@ -54,6 +56,7 @@ const fedTrap: Text = {
 export const questions: Question[] = [
   {
     id: 'cpi-dec-2026',
+    desk: true,
     topic: 'inflation',
     title: { en: 'US inflation in December', ko: '미국 12월 물가 상승률' },
     series: 'cpi',

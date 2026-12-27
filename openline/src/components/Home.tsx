@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { pct, releaseText, type Side } from '../check';
+import { opinion } from '../desk';
 import { date, t, tr } from '../i18n';
 import { questions, type Question } from '../questions';
 import { latest, nowcast, nowcastMonth } from '../stats';
@@ -55,6 +56,12 @@ export function Home({
               <Star on={watched.includes(question.id)} onClick={() => onWatch(question.id)} />
             </header>
             <Stats question={question} />
+            {question.desk && (
+              <p className="hint">
+                {t('Our view: ', '저희 의견: ')}
+                {opinion(question).headline}
+              </p>
+            )}
             <Outcomes
               question={question}
               outcomes={nearest(question)}
@@ -69,8 +76,8 @@ export function Home({
       </div>
       <p className="fine">
         {t(
-          'Month counts show how often each result would have happened if past misses or moves repeated. They are not market prices or forecasts.',
-          '개월 수는 과거의 오차나 변화가 되풀이됐다면 그 결과가 나왔을 달의 수예요. 시장 가격이나 예측이 아니에요.',
+          'Percent ranges are our own experimental calculation. Month counts show how often each result would have happened if past misses or moves repeated. Neither is a market price.',
+          '퍼센트 범위는 저희가 실험 중인 계산이에요. 개월 수는 과거의 오차나 변화가 되풀이됐다면 그 결과가 나왔을 달의 수예요. 둘 다 시장 가격이 아니에요.',
         )}
       </p>
     </main>

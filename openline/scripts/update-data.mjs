@@ -4,7 +4,6 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const URL_ =
   'https://www.clevelandfed.org/-/media/files/webcharts/inflationnowcasting/nowcast_year.json?sc_lang=en';
-const MONTHS = 60;
 const FIELDS = { cpi: 'CPI Inflation', core: 'Core CPI Inflation', corePce: 'Core PCE Inflation' };
 
 const local = process.argv[2];
@@ -17,7 +16,7 @@ else {
 }
 
 const round = (value) => Math.round(value * 1e4) / 1e4;
-const charts = JSON.parse(raw).slice(-MONTHS);
+const charts = JSON.parse(raw);
 const months = charts.map(({ chart, categories, dataset }) => {
   const [year, month] = chart.subcaption.split('-');
   const values = (name) =>

@@ -1,8 +1,9 @@
 import { outcomeRecord, type Side } from '../check';
+import { deskRange, rangeText } from '../desk';
 import { t, tr } from '../i18n';
 import type { Outcome, Question } from '../questions';
 
-/** 결과 목록. 숫자는 시장 가격이 아니라 과거 기록이라서 퍼센트로 쓰지 않습니다. */
+/** 결과 목록. 시험한 질문은 확률 범위를, 나머지는 과거 개월 수를 보여 줍니다. */
 export function Outcomes({
   question,
   outcomes = question.outcomes,
@@ -18,12 +19,26 @@ export function Outcomes({
     <ul className="outcomes">
       {outcomes.map((outcome) => {
         const past = outcomeRecord(question, outcome);
+        const chance = deskRange(question, outcome);
         const active = selected?.outcome === outcome.id;
         return (
           <li key={outcome.id} className={active ? 'active' : undefined}>
             <div className="outcome">
               <strong>{tr(outcome.label)}</strong>
-              {past && (
+              {chance && (
+                <span className="past range">
+                  <i>
+                    <b
+                      style={{
+                        marginLeft: `${chance.low}%`,
+                        width: `${chance.high - chance.low}%`,
+                      }}
+                    />
+                  </i>
+                  {rangeText(chance)}
+                </span>
+              )}
+              {past && !chance && (
                 <span className="past">
                   <i>
                     <b style={{ width: `${(past.hits / past.total) * 100}%` }} />

@@ -1,3 +1,4 @@
+import { deskRange, forSide, rangeText } from './desk';
 import { date, t, tr } from './i18n';
 import type { Outcome, Question } from './questions';
 import {
@@ -216,34 +217,64 @@ export function check(
       )
     : t('We have no past record to compare this with', '비교할 과거 기록이 없어요');
 
+  const yes = deskRange(question, outcome);
+  const mine = yes && forSide(yes, side);
+  const deskLine = (range: NonNullable<typeof mine>, paid: number): Omit<Line, 'id' | 'label'> => ({
+    status: paid < range.low ? 'checked' : 'caution',
+    summary:
+      paid < range.low
+        ? t(
+            `${paid}¢ is below our ${rangeText(range)}`,
+            `${paid}¢는 저희 범위 ${rangeText(range)}보다 낮아요`,
+          )
+        : paid <= range.high
+          ? t(
+              `${paid}¢ is inside our ${rangeText(range)}`,
+              `${paid}¢는 저희 범위 ${rangeText(range)} 안이에요`,
+            )
+          : t(
+              `${paid}¢ is above our ${rangeText(range)}`,
+              `${paid}¢는 저희 범위 ${rangeText(range)}보다 높아요`,
+            ),
+    detail:
+      t(
+        `At ${paid}¢, ${pick} has to happen more than ${paid} times in 100 to break even, before fees. `,
+        `${paid}¢라면 ‘${pick}’가 100번 중 ${paid}번보다 많이 맞아야 본전이에요(수수료 제외). `,
+      ) + `${pastText}. ${method}`,
+    facts: [],
+  });
+
   const priceLine: Omit<Line, 'id' | 'label'> =
-    price === null
-      ? {
-          status: 'unknown',
-          summary: t('Enter the price you see to check it', '보고 있는 가격을 넣으면 점검해요'),
-          detail: `${pastText}. ${method}`,
-          facts: [],
-        }
-      : {
-          status: share === null ? 'unknown' : price > share + PRICE_MARGIN ? 'caution' : 'checked',
-          summary:
-            share === null
-              ? t(
-                  `Breaks even at ${price}%. We don’t know how often this happens`,
-                  `${price}% 넘게 맞아야 본전이에요. 실제 빈도는 몰라요`,
-                )
-              : t(
-                  `Breaks even at ${price}%. Past record: ${hits} of ${past!.total}`,
-                  `${price}% 넘게 맞아야 본전이에요. 과거 기록은 ${past!.total}번 중 ${hits}번`,
-                ),
-          detail:
-            t(
-              `At ${price}¢, ${pick} has to happen more than ${price} times in 100 to break even, before fees. `,
-              `${price}¢라면 ‘${pick}’가 100번 중 ${price}번보다 많이 맞아야 본전이에요(수수료 제외). `,
-            ) +
-            `${pastText}. ${method}${past ? t(' This is a record, not a forecast.', ' 과거 기록이며 예측이 아니에요.') : ''}`,
-          facts: [],
-        };
+    mine && price !== null
+      ? deskLine(mine, price)
+      : price === null
+        ? {
+            status: 'unknown',
+            summary: t('Enter the price you see to check it', '보고 있는 가격을 넣으면 점검해요'),
+            detail: `${pastText}. ${method}`,
+            facts: [],
+          }
+        : {
+            status:
+              share === null ? 'unknown' : price > share + PRICE_MARGIN ? 'caution' : 'checked',
+            summary:
+              share === null
+                ? t(
+                    `Breaks even at ${price}%. We don’t know how often this happens`,
+                    `${price}% 넘게 맞아야 본전이에요. 실제 빈도는 몰라요`,
+                  )
+                : t(
+                    `Breaks even at ${price}%. Past record: ${hits} of ${past!.total}`,
+                    `${price}% 넘게 맞아야 본전이에요. 과거 기록은 ${past!.total}번 중 ${hits}번`,
+                  ),
+            detail:
+              t(
+                `At ${price}¢, ${pick} has to happen more than ${price} times in 100 to break even, before fees. `,
+                `${price}¢라면 ‘${pick}’가 100번 중 ${price}번보다 많이 맞아야 본전이에요(수수료 제외). `,
+              ) +
+              `${pastText}. ${method}${past ? t(' This is a record, not a forecast.', ' 과거 기록이며 예측이 아니에요.') : ''}`,
+            facts: [],
+          };
 
   const level = 'above' in outcome;
   const tracked = level && question.month === nowcastMonth;

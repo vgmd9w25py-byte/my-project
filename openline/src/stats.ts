@@ -20,6 +20,15 @@ export const actuals = (series: Series): Point[] =>
     actual[series] === null ? [] : [{ month, value: actual[series] }],
   );
 
+/** 추정치와 발표치가 모두 있는 과거의 모든 달 */
+export const history = (series: Series) =>
+  months.flatMap(({ month, actual, nowcast }) => {
+    const value = actual[series];
+    return value === null || nowcast[series].length === 0
+      ? []
+      : [{ month, actual: value, nowcast: nowcast[series] }];
+  });
+
 export const latest = (series: Series) => actuals(series).at(-1)!;
 
 /** 진행 중인 달의 날짜별 추정치 */
@@ -35,8 +44,7 @@ export const rounded = (value: number) => Number(value.toFixed(1));
  * 과거 각 달에, 지금과 같은 횟수만큼 갱신됐던 시점의 추정치가 실제와 얼마나 달랐는지.
  * 그 시점 이후의 추정치는 쓰지 않습니다.
  */
-export function misses(series: Series) {
-  const update = current.nowcast[series].length - 1;
+export function misses(series: Series, update = current.nowcast[series].length - 1) {
   return months
     .flatMap(({ month, actual, nowcast }) => {
       const then = nowcast[series][update];
