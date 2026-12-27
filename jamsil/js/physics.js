@@ -7,7 +7,7 @@ export class Physics {
     await RAPIER.init(); const w = this.w = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.R = RAPIER; this.bld = bld; this.live = new Map(); this.dyn = []; this.lamps = new Map(); this.street = street;
     // 지형 높이격자 (열 우선)
     const hs = new Float32Array(M.nx * M.nz); for (let i = 0; i < M.nx; i++) for (let j = 0; j < M.nz; j++) hs[i * M.nz + j] = H[j * M.nx + i];
-    const sx = (M.nx - 1) * M.cell, sz = (M.nz - 1) * M.cell; w.createCollider(RAPIER.ColliderDesc.heightfield(M.nz - 1, M.nx - 1, hs, { x: sx, y: 1, z: sz }).setTranslation(M.x0 + sx / 2, 0, M.z0 + sz / 2).setFriction(1));
+    const sx = (M.nx - 1) * M.cell, sz = (M.nz - 1) * M.cell; this.ground = w.createCollider(RAPIER.ColliderDesc.heightfield(M.nz - 1, M.nx - 1, hs, { x: sx, y: 1, z: sz }).setTranslation(M.x0 + sx / 2, 0, M.z0 + sz / 2).setFriction(1));
     w.createCollider(RAPIER.ColliderDesc.trimesh(street.tri, street.idx).setFriction(1)); land.col.forEach(c => this.box(c));
     for (const [x, z, hx, hz] of [[M.x0 + 12, (M.z0 + M.z1) / 2, 1, sz / 2], [M.x1 - 12, (M.z0 + M.z1) / 2, 1, sz / 2], [(M.x0 + M.x1) / 2, M.z0 + 12, sx / 2, 1], [(M.x0 + M.x1) / 2, M.z1 - 12, sx / 2, 1]]) w.createCollider(RAPIER.ColliderDesc.cuboid(hx, 60, hz).setTranslation(x, 0, z));
     this.cc = w.createCharacterController(.04); this.cc.enableAutostep(.42, .2, true); this.cc.enableSnapToGround(.4); this.cc.setMaxSlopeClimbAngle(.95); this.cc.setApplyImpulsesToDynamicBodies(true);
@@ -34,7 +34,7 @@ export class Physics {
   fls = {};
   floor(f) { this.dropFloor('tower'); const L = this.fls.tower = [], R = this.R; L.push(this.w.createCollider(R.ColliderDesc.cylinder(.2, f.door ? 41 : 46).setTranslation(14, f.y - .2, 6.5).setFriction(1))); L.push(this.w.createCollider(R.ColliderDesc.cylinder(.2, 50).setTranslation(14, f.y + f.H + .2, 6.5))); f.boxes.forEach(b => L.push(this.box(b))); const n = f.ring.length; for (let k = 0; k < n - 1; k++) { const a = f.ring[k], b = f.ring[k + 1], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; if (f.door && f.door(x, z)) continue; L.push(this.box([x, f.y + f.H / 2, z, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + .05, f.H / 2, .25, -Math.atan2(b[1] - a[1], b[0] - a[0])])); } }
   dropFloor(k) { this.fls[k]?.forEach(c => this.w.removeCollider(c, false)); this.fls[k] = null; }
-  walk(pos, mv) { this.cc.computeColliderMovement(this.wc, mv, undefined, undefined, c => c.handle !== this.wc.handle); const m = this.cc.computedMovement(); pos.x += m.x; pos.y += m.y; pos.z += m.z; this.walker.setNextKinematicTranslation(pos); return this.cc.computedGrounded(); }
+  walk(pos, mv) { this.cc.computeColliderMovement(this.wc, mv, undefined, undefined, c => c.handle !== this.wc.handle && !(this.dig && c.handle === this.ground.handle)); const m = this.cc.computedMovement(); pos.x += m.x; pos.y += m.y; pos.z += m.z; this.walker.setNextKinematicTranslation(pos); return this.cc.computedGrounded(); }
   // 레이캐스트 서스펜션 차량
   makeVehicle(T, x, y, z, h) {
     const R = this.R, bus = T.L > 6, body = this.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + .75, z).setRotation({ x: 0, y: Math.sin(h / 2), z: 0, w: Math.cos(h / 2) }).setCanSleep(false).setAngularDamping(.6).setLinearDamping(.04).setCcdEnabled(true)), mass = bus ? 7000 : 1550;

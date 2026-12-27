@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Geo, bar, rng, clamp, lerp } from './util.js';
 import { signalState, sigNodes } from './street.js';
 import { hgt } from './ground.js';
-const S = o => new THREE.MeshPhysicalMaterial(o), Mt = {};
+const S = o => new THREE.MeshPhysicalMaterial(o); export const Mt = {};
 function common() {
   if (Mt.glass) return; Object.assign(Mt, { glass: S({ color: 0x0b0f12, roughness: .04, metalness: .3, envMapIntensity: 1.4 }), black: S({ color: 0x121315, roughness: .55 }), tire: S({ color: 0x161617, roughness: .92 }), rim: S({ color: 0xb9bdc2, roughness: .22, metalness: .95 }), chrome: S({ color: 0xd8dade, roughness: .12, metalness: 1 }), head: S({ color: 0xf4f8ff, emissive: 0xf2f6ff, emissiveIntensity: .5, roughness: .1 }), tail: S({ color: 0x8a0d0d, emissive: 0xff1a10, emissiveIntensity: .35, roughness: .2 }), plate: S({ color: 0xf5f5f0, roughness: .5 }), lamp: S({ color: 0xffb03a, emissive: 0xffa020, emissiveIntensity: .8 }) });
 }
@@ -15,7 +15,7 @@ const TYPES = {
   bus: { L: 11, W: 2.5, wb: 3.1, r: .48, body: [[-5.5, 1.16, .42, 1.25, 0], [-5.42, 1.23, .34, 1.25, 0], [0, 1.25, .32, 1.25, 0], [5.38, 1.23, .34, 1.25, 0], [5.5, 1.14, .42, 1.25, 0]], cab: [[-5.46, 1.17, 1.25, 1.75], [-5.3, 1.2, 1.25, 1.85], [0, 1.2, 1.25, 1.85], [5.25, 1.2, 1.25, 1.85], [5.47, 1.15, 1.25, 1.7]] }
 };
 const built = {};
-function model(type) {
+export function model(type) {
   if (built[type]) return built[type]; common(); const T = TYPES[type], P = {}, g = k => P[k] ||= new Geo(), bus = type === 'bus';
   loft(g('paint'), T.body, ([z, w, b, t, c]) => [[0, b], [w * .86, b], [w * .985, b + (t - b) * .22], [w, b + (t - b) * .52], [w * .985, t - .07], [w * .93, t - .015], [w * .8, t + .004], [0, t + c]].map(p => p));
   loft(g('glass'), T.cab, ([z, w, b, h]) => [[w * 1.13, b - .03], [w * 1.0 + .015, b + h * .8], [w * .93, b + h * .95], [w * .75, b + h], [0, b + h + .02]]);

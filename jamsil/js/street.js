@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Geo, bar, mesh, tex, U, hash } from './util.js';
 import { inRing } from './adventure.js';
+import { findWell } from './subway.js';
 import { hgt, M, mats, groundMat } from './ground.js';
 const S = o => new THREE.MeshStandardMaterial(o);
 export function signalState(id, a, t) {                // 교차로 신호: 축 방향별 교대
@@ -48,10 +49,10 @@ export function buildStreet(scene, d) {
     else if (k === 'bench') { wood.box(...w(0, .45, 0), 1.6, .06, .42, r); wood.box(...w(0, .75, -.2), 1.6, .4, .05, r); for (const e of [-.65, .65]) dark.box(...w(e, .22, 0), .06, .44, .4, r); }
     else if (k === 'bicycle_rental') for (let q = -4; q <= 4; q++) { const o = q * .62; bar(pole, w(o, 0, -.7), w(o, .75, -.7), .05, undefined, 6); for (const e of [-.52, .52]) bike.add(WHEEL, new THREE.Matrix4().makeRotationY(r + Math.PI / 2).setPosition(...w(o, .34, e))); bar(bike, w(o, .34, -.52), w(o, .62, -.1), .025, undefined, 4); bar(bike, w(o, .62, -.1), w(o, .34, .52), .025, undefined, 4); bar(bike, w(o, .3, 0), w(o, .85, -.18), .025, undefined, 4); bar(bike, w(o, .34, .52), w(o, .98, .38), .025, undefined, 4); dark.box(...w(o, .88, -.2), .14, .05, .25, r); dark.box(...w(o, 1, .38), .5, .04, .04, r); wood.box(...w(o, .8, .62), .32, .2, .25, r); }
   }
-  for (const [k, x, y, z, r] of d.props) if (k === 'subway') {      // 지하철 출입구: 유리 캐노피 + 내려가는 계단. +z 방향으로 내려간다
+  for (const [k, x, y, z, r0] of d.props) if (k === 'subway') { const well = findWell(x, z), r = well ? well.r : r0;      // 지하철 출입구: 유리 캐노피 + 내려가는 계단. +z 방향으로 내려간다
     const w = (lx, ly, lz) => [x + lx * Math.cos(r) + lz * Math.sin(r), y + ly, z - lx * Math.sin(r) + lz * Math.cos(r)], bx = (G, lx, ly, lz, a, b, c) => G.box(...w(lx, ly, lz), a, b, c, r);
-    for (let q = 0; q < 28; q++) bx(sb, 0, -.08 - q * .17, -4.4 + q * .33, 3.6, .2, .36); for (const s of [-1, 1]) { bx(sb, s * 1.9, -2.5, 0, .22, 7.3, 10.6); bx(glass, s * 1.9, 1.75, 0, .04, 1.4, 10); for (const e of [-5, -2.5, 0, 2.5, 5]) bar(pole, w(s * 1.9, 1, e), w(s * 1.9, 2.75, e), .05, undefined, 6); bar(pole, w(s * 1.65, .9, -4.6), w(s * 1.65, -3.6, 4.6), .035, undefined, 8); }
-    bx(sb, 0, .55, 5.2, 4, 1.25, .22); bx(sb, 0, -2.6, 5.15, 3.7, 6, .1); bx(st2, 0, 2.86, -.1, 4.5, .16, 11); bx(sl, 0, 2.76, 0, .2, .03, 9); const c = w(0, 3.3, -5.4); sl2.push([c, r]); for (const [lx, lz, a, b] of [[-1.9, 0, .15, 5.3], [1.9, 0, .15, 5.3], [0, 5.2, 2, .15], [0, -4.2, 2, .1]]) out.col.push([...w(lx, .8, lz), a, 1.4, b, r]); out.subs.push([x, y, z, r]);
+    if (!well) for (let q = 0; q < 28; q++) bx(sb, 0, -.08 - q * .17, -4.4 + q * .33, 3.6, .2, .36); for (const s of [-1, 1]) { well ? bx(sb, s * 1.92, .53, .65, .2, 1.02, 10.9) : bx(sb, s * 1.9, -2.5, 0, .22, 7.3, 10.6); bx(glass, s * 1.9, 1.75, 0, .04, 1.4, 10); for (const e of [-5, -2.5, 0, 2.5, 5]) bar(pole, w(s * 1.9, 1, e), w(s * 1.9, 2.75, e), .05, undefined, 6); if (!well) bar(pole, w(s * 1.65, .9, -4.6), w(s * 1.65, -3.6, 4.6), .035, undefined, 8); }
+    if (well) { bx(sb, 0, .53, 6.02, 4.04, 1.02, .22); bx(glass, 0, 1.75, 6, 3.8, 1.4, .04); bx(st2, 0, 2.86, .4, 4.5, .16, 12); } else { bx(sb, 0, .55, 5.2, 4, 1.25, .22); bx(sb, 0, -2.6, 5.15, 3.7, 6, .1); bx(st2, 0, 2.86, -.1, 4.5, .16, 11); } bx(sl, 0, 2.76, 0, .2, .03, 9); const c = w(0, 3.3, -5.4); sl2.push([c, r]); for (const [lx, lz, a, b] of well ? [[-1.93, .65, .1, 5.45], [1.93, .65, .1, 5.45], [0, 6.05, 2, .1]] : [[-1.9, 0, .15, 5.3], [1.9, 0, .15, 5.3], [0, 5.2, 2, .15], [0, -4.2, 2, .1]]) out.col.push([...w(lx, .8, lz), a, 1.4, b, r]); 
   }
   const SM = new THREE.MeshStandardMaterial({ map: signTex(), emissiveMap: signTex.t, emissive: 0xffffff, emissiveIntensity: .35 }); for (const [c, r] of sl2) { const o = new THREE.Mesh(new THREE.BoxGeometry(3.6, .72, .16), SM); o.position.set(...c); o.rotation.y = r; scene.add(o); }
   scene.add(T(mesh(sb, S({ map: tex('marble.jpg'), color: 0xc9c5bd, roughness: .5 })), 200, 260), T(mesh(st2, steel), 200, 500), T(mesh(sl, hm0), 200, 260));

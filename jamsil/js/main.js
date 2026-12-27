@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { ContactPass, CameraPass } from './photo.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { U, clamp, lerp, texJobs } from './util.js';
 import { Atmosphere } from './sky.js';
@@ -14,6 +14,9 @@ import { buildLandmarks } from './landmarks.js';
 import { buildStreet } from './street.js';
 import { Traffic, makeCar, carLights } from './cars.js';
 import { Retail, STORES } from './retail.js';
+import { buildAlley, Parked } from './alley.js';
+import { Station } from './station.js';
+import { inWell, wellDist } from './subway.js';
 import { Adventure, RING } from './adventure.js';
 import { Physics } from './physics.js';
 import { optimize, Governor } from './perf.js';
@@ -21,10 +24,10 @@ import { seoul, seasonOf, SEASON } from './live.js';
 
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches, reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const FILES = { meta: 8, roofs: 9, height: 700, roads: 581, rails: 16, buildings: 656, surface: 6200, water: 20, marks: 1200, trees: 684, lamps: 74, props: 38, retail: 2, lake: 10 };
-const QUAL = { low: { n: '가볍게', px: 1, sh: 1024, near: 34, trees: 40, cars: 12, post: false, ao: false, far: 4200 }, mid: { n: '보통', px: 1.25, sh: 2048, near: 55, trees: 90, cars: 24, post: true, ao: false, far: 6000 }, high: { n: '고화질', px: 1.5, sh: 2048, near: 90, trees: 220, cars: 40, post: true, ao: false, far: 9000 }, ultra: { n: '최고 (고성능 PC)', px: 2, sh: 4096, near: 170, trees: 700, cars: 50, post: true, ao: true, far: 9500 } };
+const QUAL = { low: { n: '가볍게', px: 1.25, sh: 1024, near: 34, trees: 40, cars: 12, post: false, ao: false, far: 4200 }, mid: { n: '보통', px: 1.6, sh: 2048, near: 55, trees: 90, cars: 24, post: true, ao: true, far: 6000 }, high: { n: '고화질', px: 2, sh: 4096, near: 90, trees: 220, cars: 40, post: true, ao: true, far: 9000 }, ultra: { n: '최고 (고성능 PC)', px: 2, sh: 4096, near: 170, trees: 700, cars: 50, post: true, ao: true, far: 9500 } };
 const PLACES = [['잠실역 사거리', -178, -112, .9], ['롯데백화점 앞', -262, -14, .1], ['롯데월드타워', -62, 96, 2.62], ['롯데월드몰 앞', 60, -60, 2.2], ['석촌호수 서호 산책로', -150, 561, -2.5], ['석촌호수 동호 산책로', 77, 295, -2.5], ['롯데월드 입구', -292, 262, 3.5], ['매직아일랜드 앞', -336, 613, 2.5], ['새내역 먹자골목', -1840, 330, 1.2], ['올림픽주경기장', -2460, -210, -1.5], ['잠실야구장', -2560, 160, -2.2], ['잠실한강공원', -1450, -590, 3.0], ['잠실대교 위', -860, -1050, 2.6], ['송리단길', 330, 420, 1.2]];
-let retail, petals, adv; let d = {}, scene, cam, r, comp, ao, atm, tower, land, street, bld, forest, traffic, phys, Q, qk;
-const S = { mode: 'intro', pos: new THREE.Vector3(-62, 1, 96), yaw: 2.6, pitch: 0, vy: 0, car: null, carG: null, t: 0, hour: seoul().h, day: seoul().day, live: true, season: null, clock: false, bob: 0, floor: 0, cam: 0 }, K = {}, In = { mx: 0, my: 0, gas: 0, steer: 0, hand: false };
+const gov = new Governor(); let shE = 3; let retail, petals, adv, alley, parked, station, stF; let d = {}, scene, cam, r, comp, ao, atm, tower, land, street, bld, forest, traffic, phys, Q, qk;
+const S = { mode: 'intro', pos: new THREE.Vector3(-62, 1, 96), yaw: 2.6, pitch: 0, vy: 0, car: null, carG: null, t: 0, hour: 14.2, day: seoul().day, live: false, season: null, clock: false, bob: 0, floor: 0, cam: 0 }, K = {}, In = { mx: 0, my: 0, gas: 0, steer: 0, hand: false };
 
 const say = (t, p) => { $('load-t').textContent = t; if (p !== undefined) $('load-b').style.transform = `scaleX(${p})`; };
 async function load() {
@@ -40,9 +43,10 @@ async function boot() {
   await step('도로와 지형을 까는 중', .64, () => { buildGround(scene, d); buildWater(scene, d); });
   await step('롯데월드타워 123층을 올리는 중', .70, () => { tower = new Tower(scene); land = buildLandmarks(scene); retail = new Retail(scene, d.retail); adv = new Adventure(scene); });
   await step('건물 7,300여 동을 세우는 중', .76, () => { const [cx, cz] = land.castle; bld = buildBuildings(scene, d.buildings, (x, z, n) => Math.hypot(x - cx, z - cz) < 15 || n === '롯데월드' && x > -420, d.roofs); });
-  await step('다리, 신호등, 가로등을 설치하는 중', .84, () => { street = buildStreet(scene, d); makePetals(); });
+  await step('다리, 신호등, 가로등을 설치하는 중', .84, () => { street = buildStreet(scene, d); makePetals(); alley = buildAlley(scene, d.roads, bld, inBld); });
+  await step('지하철역을 짓는 중', .88, () => { station = new Station(scene); stF = station.enter(0); station.leave(); });
   await step('나무 2만 3천 그루를 심는 중', .88, async () => { forest = new Forest(scene, r, d.trees); await Promise.all(texJobs); forest.setSeason(S.season = seasonOf(S.day)); forest.init(Q.trees); forest.setSeason(S.season); });
-  await step('물리엔진을 켜는 중', .94, async () => { phys = new Physics(); land.col.push(...retail.colliders(), ...adv.colliders(), ...street.col); await phys.init(street, bld, land); phys.onHit = v => { shake = Math.min(1, v / 25); thud(v); }; traffic = new Traffic(scene, d.roads, phys); });
+  await step('물리엔진을 켜는 중', .94, async () => { phys = new Physics(); land.col.push(...retail.colliders(), ...adv.colliders(), ...street.col, ...alley.cols); await phys.init(street, bld, land); phys.onHit = v => { shake = Math.min(1, v / 25); thud(v); }; traffic = new Traffic(scene, d.roads, phys); });
   optimize(scene); scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.matrixAutoUpdate && !o.parent?.userData?.wheels) { o.updateMatrixWorld(); } if (o.userData.lod) lods.push([o, o.userData.lod]); });
   d.surface = d.marks = d.height = d.buildings = null; makeMap(); setupUI(); resize(); say('', 1); $('load').hidden = true; $('intro').hidden = false; last = performance.now(); requestAnimationFrame(frame);
 }
@@ -50,9 +54,11 @@ const lods = []; let shake = 0, last = 0, acc = 0, dpr = 1;
 function resize() {
   const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio || 1, Q.px) * scaleQ; r.setPixelRatio(dpr); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   comp?.dispose?.(); comp = null; if (!Q.post) return; const rt = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType, samples: 4 }); comp = new EffectComposer(r, rt); comp.setPixelRatio(dpr); comp.setSize(w, h); comp.addPass(new RenderPass(scene, cam));
-  if (Q.ao) { ao = new GTAOPass(scene, cam, w, h); ao.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2, scale: 1.1, samples: 12 }); comp.addPass(ao); } comp.addPass(bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), .12, .7, 1)); comp.addPass(new OutputPass());
+  rt.depthTexture = new THREE.DepthTexture(w * dpr, h * dpr, THREE.UnsignedIntType); comp.renderTarget1.depthTexture = rt.depthTexture; comp.renderTarget2.depthTexture = rt.depthTexture.clone(); if (Q.ao) { comp.addPass(cp = new ContactPass(cam)); cp.enabled = gov.k > .9; }; comp.addPass(bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), .12, .7, 1)); comp.addPass(new OutputPass()); comp.addPass(lens = new CameraPass());
 }
-let bloom, scaleQ = 1;
+let bloom, lens, cp, scaleQ = 1;
+// 느린 기기에서는 화질을 한 단계씩만 낮춘다: 그림자 갱신 간격 → 접촉 그늘 → 해상도 85%. 그 아래로는 흐려지지 않게 고정
+function stage() { const k = gov.k; shE = k < .8 ? 6 : k < 1 ? 4 : 3; if (cp) cp.enabled = k > .9; const q = k < .76 ? .85 : 1; if (q !== scaleQ) { scaleQ = q; resize(); } }
 // ---------- 이동 ----------
 function setMode(m) {
   if (m !== 'walk') leaveStore(); if (S.mode === 'car' && m !== 'car') { const p = S.car.body.translation(), h = S.yaw; S.pos.set(p.x + Math.cos(h) * 2.2, p.y + .6, p.z - Math.sin(h) * 2.2); parkCar(); S.pitch = 0; }
@@ -67,8 +73,8 @@ function spawnCar(type, color, x, z, h, snap, taxi, y) {
   S.carG = makeCar(type, color, taxi); scene.add(S.carG); S.car = phys.makeVehicle(S.carG.userData.T, x, (y ?? hgt(x, z)) + .15, z, h); S.yaw = h; S.pos.set(x, 1, z); phys.lk = ''; phys.stream(S.pos); S.camA = h;
 }
 function parkCar() { S.parked = true; }
-let nearEsc, nearSub; function interact() {
-  if (S.ride) return; if (S.mode === 'walk' && nearEsc) return startRide(nearEsc); if (S.mode === 'walk' && nearSub) return subHop();
+let nearEsc; function interact() {
+  if (S.ride) return; if (S.mode === 'walk' && nearEsc) return startRide(nearEsc); 
   if (S.mode === 'car') return Math.abs(S.car.speed) < 6 ? setMode('walk') : toast('조금 더 천천히 달릴 때 내릴 수 있어요'); if (S.mode !== 'walk') return; if (S.lift || S.slift) return openLift(true); let best = null, bd = 4.2; if (S.car) { const p = S.car.body.translation(), q = Math.hypot(p.x - S.pos.x, p.z - S.pos.z); if (q < bd) { bd = q; best = 'own'; } }
   for (const c of traffic.cars) { const q = Math.hypot(c.x - S.pos.x, c.z - S.pos.z) - (c.T.L > 6 ? 3 : 0); if (q < bd && Math.abs(c.y - S.pos.y) < 3) { bd = q; best = c; } } if (!best) return toast('가까이에 탈 수 있는 차가 없어요'); if (best !== 'own') { const { type, color, taxi } = best.g.userData; traffic.remove(best); spawnCar(type, color, best.x, best.z, best.h, false, taxi, best.y); } S.yaw = S.camA = heading(); setMode('car');
 }
@@ -84,7 +90,6 @@ function leaveStore() { if (!S.store) return; S.store.leave(); phys.dropFloor('s
 function goStore(s, f) { closePanels(); if (S.floor) exitTower(); if (tower.xray) toggleX(); if (S.store && S.store !== s) leaveStore(); fade(700); setTimeout(() => { if (S.mode !== 'walk') setMode('walk'); enterStore(s, f, true); const D = s.D.floors[f]; title(D.n, s.D.name + ' · ' + D.t); }, 380); }
 function startRide(e) { S.ride = { e, t: 0, sw: false, from: S.pos.clone() }; prompt(); }
 function rideStep(dt) { const r = S.ride, e = r.e, T = 7.5; r.t += dt / T; const a = new THREE.Vector3(...e.a), b = new THREE.Vector3(...e.b), t = r.t, L = Math.hypot(b.x - a.x, b.z - a.z), k = clamp((t * L - 1.6) / (L - 3.2), 0, 1); S.pos.set(lerp(a.x, b.x, t), lerp(a.y, b.y, k) + 1.02, lerp(a.z, b.z, t)); if (t < .08) S.pos.lerp(r.from, 1 - t / .08); if (t < .3) { const y = Math.atan2(b.x - a.x, b.z - a.z); S.yaw += Math.atan2(Math.sin(y - S.yaw), Math.cos(y - S.yaw)) * Math.min(1, dt * 4); } if (!r.sw && t > .5) { r.sw = true; const s = S.store; enterStore(s, e.to); const D = s.D.floors[e.to]; title(D.n, D.t); } if (t >= 1) { S.ride = null; S.vy = 0; } }
-function subHop() { const i = street.subs.indexOf(nearSub), q = street.subs[(i + 1) % street.subs.length]; fade(600); setTimeout(() => { S.pos.set(q[0] - Math.sin(q[3]) * 7.4, hgt(q[0], q[2]) + 1.2, q[2] - Math.cos(q[3]) * 7.4); S.yaw = q[3] + Math.PI; phys.lk = ''; toast('지하도를 지나 다른 출입구로 나왔어요'); }, 340); }
 function makePetals() { const g = new THREE.PlaneGeometry(.045, .035), m = new THREE.MeshStandardMaterial({ color: 0xffd9e4, side: 2, roughness: .9 }); petals = new THREE.InstancedMesh(g, m, 700); petals.frustumCulled = false; petals.p = Array.from({ length: 700 }, () => [Math.random() * 44 - 22, Math.random() * 9, Math.random() * 44 - 22, Math.random() * 6.28]); scene.add(petals); }
 function petalStep(dt) { const c = cam.position, on = S.season === 'blossom' && S.floor < 2 && !S.store && Math.abs(c.x) < 460 && c.z > -70 && c.z < 640 && c.y < 40; petals.visible = on; if (!on) return; const m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), g = hgt(c.x, c.z); petals.p.forEach((p, i) => { p[1] -= dt * .75; p[0] += dt * (.5 + Math.sin(S.t + p[3]) * .5); p[2] += dt * Math.cos(S.t * .8 + p[3]) * .5; if (p[1] < 0) p[1] += 9; const w = v => ((v + 22) % 44 + 44) % 44 - 22, x = w(p[0] - c.x) + c.x, z = w(p[2] - c.z) + c.z; petals.setMatrixAt(i, m.compose(new THREE.Vector3(x, g + p[1], z), q.setFromEuler(e.set(S.t * 2 + p[3], p[3], S.t * 1.4)), one)); }); petals.instanceMatrix.needsUpdate = true; }
 function openLift(o) { if (o) fillLift(); $('lift').hidden = !o; if (o) { document.exitPointerLock?.(); $('lift').querySelector('button[data-f]')?.focus(); } }
@@ -100,7 +105,7 @@ function control(dt) {
   if (S.mode === 'walk' && S.ride) return rideStep(dt);
   if (S.mode === 'walk') {
     const wet = S.pos.y < -4.2 && !S.floor && hgt(S.pos.x, S.pos.z) < -6.2, v = (run ? 6.4 : 2.6) * (wet ? .5 : 1), l = Math.max(1, Math.hypot(f, s)); if (S.gr && S.vy < 0) S.vy = -1; S.vy -= 9.81 * 1.7 * dt; if (wet) S.vy = clamp(((hgt(S.pos.x, S.pos.z) < -7 ? -5.9 : -4.6) - S.pos.y) * 3, -2, 2); if ((K.Space || In.hand) && S.gr) { S.vy = 5.6; S.gr = false; }
-    S.gr = phys.walk(S.pos, { x: (fx * f + fz * s) / l * v * dt, y: S.vy * dt, z: (fz * f - fx * s) / l * v * dt }); S.sp = Math.hypot(f, s) > .05 ? v : 0; if (S.gr) S.bob += S.sp * dt * 1.9; const g = S.adv && adv.inside(S.pos) ? adv.y - 14 : S.store && S.sf !== 1 ? S.store.fy(S.sf) - 2 : S.floor > 1 ? floorY(S.floor) - 3 : hgt(S.pos.x, S.pos.z) - 2.5; if (S.pos.y < g) { S.pos.y = g + 5; S.vy = 0; }
+    phys.dig = S.stOn && (S.sub || !!inWell(S.pos.x, S.pos.z, .25)); S.gr = phys.walk(S.pos, { x: (fx * f + fz * s) / l * v * dt, y: S.vy * dt, z: (fz * f - fx * s) / l * v * dt }); S.sp = Math.hypot(f, s) > .05 ? v : 0; if (S.gr) S.bob += S.sp * dt * 1.9; const g = S.sub ? -26 : S.adv && adv.inside(S.pos) ? adv.y - 14 : S.store && S.sf !== 1 ? S.store.fy(S.sf) - 2 : S.floor > 1 ? floorY(S.floor) - 3 : hgt(S.pos.x, S.pos.z) - 2.5; if (S.pos.y < g) { S.pos.y = g + 5; S.vy = 0; }
   } else if (S.mode === 'drone') { const v = (run ? 130 : 38) * dt, cp = Math.cos(S.pitch); S.pos.x += (fx * cp * f + fz * s) * v; S.pos.z += (fz * cp * f - fx * s) * v; S.pos.y += (Math.sin(S.pitch) * f + (K.KeyE || K.Space || In.hand ? 1 : 0) - (K.KeyQ ? 1 : 0)) * v; S.pos.x = clamp(S.pos.x, M.x0 + 30, M.x1 - 30); S.pos.z = clamp(S.pos.z, M.z0 + 30, M.z1 - 30); S.pos.y = clamp(S.pos.y, hgt(S.pos.x, S.pos.z) + 1.5, 900); }
 }
 function camera(dt) {
@@ -117,25 +122,31 @@ function camera(dt) {
 }
 const DT = 1 / 60;
 function tick(dt) {
-  S.t += dt; U.uTime.value = S.t; if (S.live && (S.lvT = (S.lvT || 0) - dt) <= 0) { S.lvT = 5; const n = seoul(); S.hour = n.h; $('hour').value = S.hour; if (n.day !== S.day) { S.day = n.day; atm.hour = -9; } } if (S.clock) { S.hour = (S.hour + dt / 60) % 24; $('hour').value = S.hour; } if (Math.abs(S.hour - (atm.hour ?? -9)) > .004) { atm.setHour(S.hour, S.day); carLights(U.uNight.value); r.toneMappingExposure = lerp(.72, 1.05, U.uNight.value); if (bloom) bloom.strength = lerp(.12, .5, U.uNight.value); $('clock').textContent = `${String(Math.floor(S.hour)).padStart(2, '0')}:${String(Math.floor(S.hour % 1 * 60)).padStart(2, '0')}`; }
+  S.t += dt; U.uTime.value = S.t; if (S.live && (S.lvT = (S.lvT || 0) - dt) <= 0) { S.lvT = 5; const n = seoul(); S.hour = n.h; $('hour').value = S.hour; if (n.day !== S.day) { S.day = n.day; atm.hour = -9; } } if (S.clock) { S.hour = (S.hour + dt / 60) % 24; $('hour').value = S.hour; } if (Math.abs(S.hour - (atm.hour ?? -9)) > .004) { atm.setHour(S.hour, S.day); carLights(U.uNight.value); r.toneMappingExposure = lerp(.8, 1.1, U.uNight.value); if (bloom) bloom.strength = lerp(.12, .5, U.uNight.value); $('clock').textContent = `${String(Math.floor(S.hour)).padStart(2, '0')}:${String(Math.floor(S.hour % 1 * 60)).padStart(2, '0')}`; }
   acc = Math.min(acc + dt, .05); while (acc >= DT) { acc -= DT; if (S.mode !== 'intro') { phys.stream(S.pos); phys.lampStep(S.pos, S.mode === 'car' ? S.car : null, scene); control(DT); } const pl = S.mode === 'intro' || S.mode === 'drone' || S.floor > 1 ? null : { x: S.pos.x, y: S.pos.y, z: S.pos.z, half: S.mode === 'car' ? S.car.half : .4 }; traffic.update(DT, S.t, S.pos, pl, S.floor > 1 ? 0 : Q.cars); if (S.mode === 'car') bump(); phys.w.timestep = DT; phys.w.step(); }
   phys.sync(); camera(dt);
   // 타워 1층 자동 진입
-  if (S.mode === 'walk') { const dd = tower.near(S.pos); if (!S.floor && dd < 62 && S.pos.y < 9 && !tower.xray) { doorAt(0, 0); enterFloor(1); } else if (S.floor === 1 && dd > 80) { tower.leave(); phys.dropFloor('tower'); S.floor = 0; } storeStep(); const h = [15, 13, 10.5, 8.2, 6.2][S.floor < 42 ? 0 : S.floor < 76 ? 1 : S.floor < 102 ? 2 : S.floor < 115 ? 3 : 4]; const l = S.floor > 0 && dd < h + 2.5; if (l !== S.lift) { S.lift = l; prompt(); } }
-  tower.tick(); retail.tick(); advStep(); adv.tick(S.t); petalStep(dt); const ind = S.mode === 'walk' && (S.adv && adv.inside(S.pos) || !!S.store && (S.sf !== 1 || retail.inside(S.store, S.pos.x, S.pos.z)) || S.floor > 1 && S.floor < 117 || S.floor === 1 && tower.near(S.pos) < 38); if (ind !== !!atm.ind) atm.inside(ind); land.tick(S.t); street.ticks.forEach(f => f(S.t)); const alt = Math.max(0, cam.position.y - Math.max(0, hgt(cam.position.x, cam.position.z))); forest.update(cam.position, S.mode === 'intro' || alt > 160 ? 1 : Q.near);
+  if (S.mode === 'walk') { const dd = tower.near(S.pos); subStep(); if (!S.floor && !S.sub && dd < 62 && S.pos.y < 9 && !tower.xray) { doorAt(0, 0); enterFloor(1); } else if (S.floor === 1 && dd > 80) { tower.leave(); phys.dropFloor('tower'); S.floor = 0; } storeStep(); const h = [15, 13, 10.5, 8.2, 6.2][S.floor < 42 ? 0 : S.floor < 76 ? 1 : S.floor < 102 ? 2 : S.floor < 115 ? 3 : 4]; const l = S.floor > 0 && dd < h + 2.5; if (l !== S.lift) { S.lift = l; prompt(); } }
+  tower.tick(); retail.tick(); advStep(); adv.tick(S.t); parked ||= new Parked(scene, alley.cars, phys); parked.update(S.pos, !!S.store && S.sf !== 1 || S.floor > 6); bld.sm.emissiveIntensity = U.uNight.value * .9; petalStep(dt); const ind = S.mode === 'walk' && (S.adv && adv.inside(S.pos) || !!S.store && (S.sf !== 1 || retail.inside(S.store, S.pos.x, S.pos.z)) || S.floor > 1 && S.floor < 117 || S.floor === 1 && tower.near(S.pos) < 38); if (ind !== !!atm.ind) atm.inside(ind); land.tick(S.t); street.ticks.forEach(f => f(S.t)); const alt = Math.max(0, cam.position.y - Math.max(0, hgt(cam.position.x, cam.position.z))); forest.update(cam.position, S.mode === 'intro' || alt > 160 ? 1 : Q.near);
   const span = clamp(90 + alt * 2.4, 90, 1000), f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize().multiplyScalar(span * .62).add(cam.position); f.y = 0; atm.follow(cam, S.mode === 'intro' ? new THREE.Vector3(-40, 0, 40) : S.floor > 1 ? cam.position : f, S.mode === 'intro' ? 700 : span);
   if ((S.lodT = (S.lodT || 0) + 1) % 10 === 0) for (const [o, m] of lods) { const g = o.boundingSphere || o.geometry.boundingSphere; o.visible = g.center.distanceTo(cam.position) - g.radius < m; }
   headlight(); hud();
 }
-function advStep() { const on = S.mode !== 'intro' && !S.store && S.floor < 2 && S.pos.y > -14 && S.pos.y < 60 && (S.mode === 'walk' ? adv.near(S.pos) : S.mode === 'drone' && adv.dist(S.pos.x, S.pos.z) < 140); if (on && !S.adv) { const f = adv.enter(); phys.interior('adv', f); S.adv = true; } else if (!on && S.adv) { adv.leave(); phys.dropFloor('adv'); S.adv = false; } }
+// 역: 출입구 근처나 지하에 있을 때만 켠다. 계단은 땅이 실제로 뚫려 있어 그대로 걸어 오르내린다
+function subStep() {
+  const w = S.mode === 'walk' && !S.store && S.floor < 2, dw = w ? wellDist(S.pos.x, S.pos.z) : 999; S.sub = w && S.stOn && S.pos.y < -.6 && (S.sub || !!inWell(S.pos.x, S.pos.z, .3)); const on = w && (S.sub || dw < 30);
+  if (on !== !!S.stOn) { S.stOn = on; if (on) { station.enter(0); phys.interior('sub', stF); } else { station.leave(); phys.dropFloor('sub'); } } if (on) station.tick(S.t, 1 / 60, S.pos);
+  const deep = S.sub && S.pos.y < -3.2 && !(dw < 13 && S.pos.y > -9); if (deep !== !!S.deep) { S.deep = deep; deep ? cam.layers.set(1) : (cam.layers.set(0), cam.layers.enable(1)); }
+}
+function advStep() { const on = !S.sub && S.mode !== 'intro' && !S.store && S.floor < 2 && S.pos.y > -14 && S.pos.y < 60 && (S.mode === 'walk' ? adv.near(S.pos) : S.mode === 'drone' && adv.dist(S.pos.x, S.pos.z) < 140); if (on && !S.adv) { const f = adv.enter(); phys.interior('adv', f); S.adv = true; } else if (!on && S.adv) { adv.leave(); phys.dropFloor('adv'); S.adv = false; } }
 function storeStep() {
-  if (S.ride) return; const x = S.pos.x, z = S.pos.z; if (!S.store && S.floor < 2 && S.pos.y < 6) { const s = retail.at(x, z, 13); if (s) enterStore(s, 1); } else if (S.store && S.sf === 1) { const s = retail.at(x, z, 4); if (s && s !== S.store) { leaveStore(); enterStore(s, 1); } else if (!retail.inside(S.store, x, z, 24)) leaveStore(); }
-  let e = null, l = false, sb = null; if (S.store) { for (const q of S.store.escs) if (Math.hypot(q.a[0] - x, q.a[2] - z) < 2.4) e = q; l = Math.hypot(S.store.lift[0] - x, S.store.lift[1] - z) < 4.4; } else if (!S.floor) sb = street.subs.find(q => Math.hypot(q[0] - Math.sin(q[3]) * 5.6 - x, q[2] - Math.cos(q[3]) * 5.6 - z) < 2.6) || null; if (e !== nearEsc || l !== S.slift || sb !== nearSub) { nearEsc = e; S.slift = l; nearSub = sb; prompt(); }
+  if (S.ride || S.sub) return; const x = S.pos.x, z = S.pos.z; if (!S.store && S.floor < 2 && S.pos.y < 6) { const s = retail.at(x, z, 13); if (s) enterStore(s, 1); } else if (S.store && S.sf === 1) { const s = retail.at(x, z, 4); if (s && s !== S.store) { leaveStore(); enterStore(s, 1); } else if (!retail.inside(S.store, x, z, 24)) leaveStore(); }
+  let e = null, l = false; if (S.store) { for (const q of S.store.escs) if (Math.hypot(q.a[0] - x, q.a[2] - z) < 2.4) e = q; l = Math.hypot(S.store.lift[0] - x, S.store.lift[1] - z) < 4.4; } if (e !== nearEsc || l !== S.slift) { nearEsc = e; S.slift = l; prompt(); }
 }
 function bump() { const b = S.car.body, v = b.linvel(), p = b.translation(); for (const c of traffic.cars) if (!c.wreck && c.body) { const dx = c.x - p.x, dz = c.z - p.z, D = Math.hypot(dx, dz); if (D > c.T.L / 2 + 3.4 || Math.abs(c.y - p.y) > 2.5) continue; const rv = Math.hypot(v.x - Math.sin(c.h) * c.v, v.z - Math.cos(c.h) * c.v), ap = (v.x * dx + v.z * dz) / D; if (rv > 4 && ap > 2 && D < c.T.L / 2 * Math.abs((dx * Math.sin(c.h) + dz * Math.cos(c.h)) / D) + 3.1) { c.body.setBodyType(phys.R.RigidBodyType.Dynamic, true); c.body.setLinvel({ x: Math.sin(c.h) * c.v, y: 0, z: Math.cos(c.h) * c.v }, true); c.wreck = 14; shake = Math.min(1, rv / 20); thud(rv); } } }
 let hl; function headlight() { if (!hl) { hl = new THREE.SpotLight(0xfff3dc, 0, 90, .5, .6, 1.4); scene.add(hl, hl.target); } const on = S.mode === 'car' && U.uNight.value > .3; hl.intensity = on ? 420 : 0; hl.visible = on; if (on) { const q = S.car.body.rotation(), p = S.car.body.translation(); hl.position.set(0, .1, 2.3).applyQuaternion(q).add(p); hl.target.position.set(0, -1.1, 20).applyQuaternion(q).add(p); } }
-const gov = new Governor(); let fN = 0, pv = 0; function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; if (document.hidden) return; tick(dt); if (++fN % (S.mode === 'car' ? 2 : 3) === 0) r.shadowMap.needsUpdate = true; comp ? comp.render() : r.render(scene, cam); if (gov.frame(now - pv)) { scaleQ = gov.k; resize(); } pv = now;
+let fN = 0, pv = 0; function frame(now) {
+  requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; if (document.hidden) return; tick(dt); if (++fN % (S.mode === 'car' ? Math.max(2, shE - 1) : shE) === 0) r.shadowMap.needsUpdate = true; comp ? comp.render() : r.render(scene, cam); if (gov.frame(now - pv)) stage(); pv = now; if (lens) { lens.m.uniforms.t.value = S.t; lens.m.uniforms.nt.value = U.uNight.value; }
   sound();
 }
 // ---------- 소리 ----------
@@ -150,10 +161,10 @@ let mapC; const MS = .5; function makeMap() {
 }
 let hudT = 0; function hud() {
   if (S.mode === 'intro' || ++hudT % 4) return; const m = $('mini'), g = m.getContext('2d'), w = m.width, z = S.mode === 'car' ? 1.0 : S.mode === 'drone' ? .55 : 1.7; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2b3136'; g.fillRect(0, 0, w, w); g.translate(w / 2, w * .6); g.rotate(S.yaw + Math.PI); g.scale(z / MS, z / MS); g.drawImage(mapC, -(S.pos.x - M.x0) * MS, -(S.pos.z - M.z0) * MS); g.setTransform(1, 0, 0, 1, w / 2, w * .6); g.fillStyle = '#fff'; g.strokeStyle = '#14181b'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.stroke(); g.fill();
-  if (S.mode === 'car') $('spd').textContent = Math.round(Math.abs(S.car.speed) * 3.6); if (hudT % 24 === 0) { const n = traffic.nearest(S.pos.x, S.pos.z, 7), b = S.mode !== 'drone' && inBldNear(); $('road').textContent = S.adv && adv.inside(S.pos) ? '롯데월드 어드벤처' : S.store && (S.sf !== 1 || retail.inside(S.store, S.pos.x, S.pos.z)) ? `${S.store.D.sign} ${S.store.D.floors[S.sf].n} ${S.store.D.floors[S.sf].t}` : S.floor > 1 ? `롯데월드타워 ${S.floor}층` : S.floor === 1 && tower.near(S.pos) < 42 ? '롯데월드타워 로비' : (n && n[2] < 45 && n[0].name) || b || area(); prompt(); }
+  if (S.mode === 'car') $('spd').textContent = Math.round(Math.abs(S.car.speed) * 3.6); if (hudT % 24 === 0) { const n = traffic.nearest(S.pos.x, S.pos.z, 7), b = S.mode !== 'drone' && inBldNear(); $('road').textContent = S.sub ? '잠실역 ' + (S.pos.y < -15 ? '8호선 승강장' : S.pos.y < -8 ? '2호선 승강장' : '지하 대합실') : S.adv && adv.inside(S.pos) ? '롯데월드 어드벤처' : S.store && (S.sf !== 1 || retail.inside(S.store, S.pos.x, S.pos.z)) ? `${S.store.D.sign} ${S.store.D.floors[S.sf].n} ${S.store.D.floors[S.sf].t}` : S.floor > 1 ? `롯데월드타워 ${S.floor}층` : S.floor === 1 && tower.near(S.pos) < 42 ? '롯데월드타워 로비' : (n && n[2] < 45 && n[0].name) || b || area(); prompt(); }
 }
 const inBldNear = () => { for (const b of bld.chunks.get(Math.floor(S.pos.x / 52) + ',' + Math.floor(S.pos.z / 52)) || []) if (b.name) return b.name; }; const area = () => { let q = '잠실', m = 420; for (const p of d.meta.places) { const k = Math.hypot(p[1] - S.pos.x, p[2] - S.pos.z); if (k < m) { m = k; q = p[0]; } } return q; };
-function prompt() { let t = ''; if (S.mode === 'walk') { if (S.ride) t = ''; else if (nearEsc) t = `에스컬레이터 ${nearEsc.d > 0 ? '올라가기' : '내려가기'} (${S.store.D.floors[nearEsc.to].n})`; else if (S.lift || S.slift) t = '승강기 타기'; else if (nearSub) t = '지하도로 이동'; else if (!S.floor || S.floor === 1) { const own = S.car && Math.hypot(S.car.body.translation().x - S.pos.x, S.car.body.translation().z - S.pos.z) < 4.2; if (own || traffic.cars.some(c => Math.hypot(c.x - S.pos.x, c.z - S.pos.z) < 4.2)) t = '차 타기'; } } $('act').hidden = !t; $('act').textContent = t ? (touch ? t : 'E  ' + t) : ''; }
+function prompt() { let t = ''; if (S.mode === 'walk') { if (S.ride) t = ''; else if (nearEsc) t = `에스컬레이터 ${nearEsc.d > 0 ? '올라가기' : '내려가기'} (${S.store.D.floors[nearEsc.to].n})`; else if (S.lift || S.slift) t = '승강기 타기'; else if (!S.floor || S.floor === 1) { const own = S.car && Math.hypot(S.car.body.translation().x - S.pos.x, S.car.body.translation().z - S.pos.z) < 4.2; if (own || traffic.cars.some(c => Math.hypot(c.x - S.pos.x, c.z - S.pos.z) < 4.2)) t = '차 타기'; } } $('act').hidden = !t; $('act').textContent = t ? (touch ? t : 'E  ' + t) : ''; }
 let tt; const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2600); }; let tl; const title = (a, b) => { $('ttl').querySelector('b').textContent = a; $('ttl').querySelector('span').textContent = b; $('ttl').classList.add('on'); clearTimeout(tl); tl = setTimeout(() => $('ttl').classList.remove('on'), 3600); }; const fade = (ms = 260) => { $('fade').classList.add('on'); setTimeout(() => $('fade').classList.remove('on'), ms); };
 const closePanels = () => { for (const i of ['pmap', 'pset', 'lift']) $(i).hidden = true; }, panel = i => { const o = $(i).hidden; closePanels(); $(i).hidden = !o; if (o) document.exitPointerLock?.(); };
 function fillLift() {
@@ -180,4 +191,4 @@ function setupUI() {
 }
 function flip() { const b = S.car.body, p = b.translation(), h = heading(); b.setTranslation({ x: p.x, y: p.y + 1, z: p.z }, true); b.setRotation({ x: 0, y: Math.sin(h / 2), z: 0, w: Math.cos(h / 2) }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); }
 boot().catch(e => { console.error(e); say('맵을 불러오지 못했어요. 새로고침해 주세요. (' + e.message + ')'); });
-window.jamsil = { S, K, In, get x() { return { scene, cam, r, tower, phys, traffic, atm, bld, comp, forest, street, land }; }, setMode, ride, goTo, goStore, startRide, enterStore, get retail() { return retail; }, get adv() { return adv; }, toggleX, tick, look, interact, render: () => { r.shadowMap.needsUpdate = true; comp ? comp.render() : r.render(scene, cam); } };
+window.jamsil = { S, K, In, get x() { return { scene, cam, r, tower, phys, traffic, atm, bld, comp, forest, street, land }; }, setMode, ride, goTo, goStore, startRide, enterStore, get retail() { return retail; }, get adv() { return adv; }, get station() { return station; }, lods, gov, toggleX, tick, look, interact, render: () => { r.shadowMap.needsUpdate = true; comp ? comp.render() : r.render(scene, cam); } };

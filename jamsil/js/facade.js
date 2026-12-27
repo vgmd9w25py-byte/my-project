@@ -3,13 +3,14 @@ import { tex, U, Geo, hash, rng, mesh } from './util.js';
 
 // 실제 상호가 아닌 가상의 간판 (업종명 위주)
 const SIGNS = ['행복약국', '새내부동산', '석촌국밥', '우리분식', '호수카페', '한강치킨', '바른정형외과', '송파수학학원', '잠실헤어', '미소치과', '골목포차', '별난김밥', '24시 편의점', '정든식당', '석촌갈비', '열린안경', '푸른내과', '댄스스튜디오', '왕족발보쌈', '무한노래방', '당구장', '스터디카페', '참숯구이', '손칼국수', '세탁소', '영어학원', '필라테스', '동네빵집', '꽃집', '횟집', '피아노교습소', '한의원'];
-function signAtlas() {
+let SA; function signAtlas() {
+  if (SA) return SA;
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d'), P = [['#c8202b', '#fff'], ['#fff', '#1a3f8f'], ['#0f6b3c', '#fff'], ['#ffd21f', '#1c1c1c'], ['#1b2f63', '#fff'], ['#fff', '#c8202b'], ['#222', '#ffe07a'], ['#e8701a', '#fff'], ['#f4efe4', '#3a2a1d'], ['#117a8b', '#fff']];
   SIGNS.forEach((s, i) => {
     const x = (i % 4) * 512, y = (i >> 2) * 128, [b, f] = P[(i * 7) % P.length]; g.fillStyle = b; g.fillRect(x, y, 512, 128); g.fillStyle = f; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `800 ${Math.min(84, 440 / s.length * 1.05)}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`; g.fillText(s, x + 256, y + 58); g.font = '600 20px sans-serif'; g.fillText('02-555-01' + String(10 + i), x + 256, y + 112);
   });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return SA = t;
 }
 
 export function facadeMat() {
@@ -74,7 +75,8 @@ export function facadeMat() {
         if(id.y>.5&&id.y<4.5&&st==2){fy=(f.y-.0)*fv-.05;has=step(.62,h2(vec2(sid,id.y+sd)));}else if(id.y>.5)has=0.;
         float sy=fy/.86,sx=(fract(sc.x)-.04)/.92;if(has>.5&&sy>0.&&sy<1.&&sx>0.&&sx<1.){float k=floor(h2(vec2(sid+.5,id.y*3.+sd))*32.);vec2 cell=vec2(mod(k,4.),floor(k/4.));
           vec3 sg=texture2D(tSign,vec2((cell.x+sx)/4.,1.-(cell.y+1.-sy)/8.)).rgb;diffuseColor.rgb=sg*.85;gl=0.;emi=sg*uNight*1.1;}}
-      if(shop&&gl>.1)emi+=vec3(1.,.9,.75)*.05;
+      if(shop&&far<1.){vec2 sg2=vec2((tt==tx?hit.z:hit.x)*5.+sd,hit.y*2.6);vec2 si=floor(sg2),sf=fract(sg2);float sh2=h2(si);vec3 gc=mix(vec3(.55,.50,.44),.5+.42*cos(6.283*(sh2*3.7+vec3(0.,.33,.67))),.32)*(.28+.42*h2(si+7.3));bool shelf=tt!=ty&&hit.y<fv*.62;vec3 sc3=shelf?mix(vec3(.20,.17,.14),gc*vec3(.95,.85,.75),step(.18,sf.y)*step(.1,sf.x)*step(.2,sh2)):tt==ty?(rd.y>0.?vec3(1.):vec3(.34,.29,.24)):vec3(.82,.76,.66);
+        sc3*=mix(1.,.5,hit.z/RD);float dr=step(h2(vec2(id.x,sd+4.)),.4);sc3=mix(sc3,vec3(.45,.42,.38),far);emi+=sc3*vec3(1.,.93,.82)*gl*mix(.34,.75,uNight);}
       if(top>.5&&st!=3)diffuseColor.rgb=wall*.93;
       // 창 위 물끊기 그늘, 창 아래 빗물 자국
       if(!blank&&st!=3){float nr=1.-far;float sill=bx(f.y,wr.z-.045,wr.z,w.y)*inX*(1.-win)*nr;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.65,.62),sill*.7*(1.-top));
@@ -105,7 +107,7 @@ export function buildBuildings(scene, rows, skip, roofs = {}) {
     let cx = 0, cz = 0; R[0].forEach(p => { cx += p[0]; cz += p[1]; }); cx /= R[0].length; cz /= R[0].length; if (skip(cx, cz, name)) return;
     // 매직아일랜드: 지도에는 외곽선만 있어 놀이공원 건물풍의 낮은 파스텔 건물로 (모양은 추정)
     const stage = name.includes('놀이마당'), isle = stage || cx > -300 && cx < -135 && cz > 335 && cz < 490; if (isle) { st = 8; h = stage ? 11 : 5.5 + hash(i * 3.7) * 5; }
-    const key = Math.floor(cx / TILE) + ',' + Math.floor(cz / TILE); let t = tiles.get(key); if (!t) tiles.set(key, t = { w: new Geo({ aB: 4 }), r: new Geo({ color: 3 }), q: new Geo({ color: 3 }), n: new Geo() });
+    const key = Math.floor(cx / TILE) + ',' + Math.floor(cz / TILE); let t = tiles.get(key); if (!t) tiles.set(key, t = { w: new Geo({ aB: 4 }), r: new Geo({ color: 3 }), q: new Geo({ color: 3 }), n: new Geo(), d: new Geo({ color: 3 }), s: new Geo() });
     const base = y0 + mh - (mh ? 0 : 1.2), top = y0 + h, par = st > 6 ? 0 : st === 0 ? 1.2 : .9;
     let maxL = 0; R.forEach(r => r.forEach((p, k) => { const q = r[(k + 1) % r.length]; maxL = Math.max(maxL, Math.hypot(q[0] - p[0], q[1] - p[1])); }));
     R.forEach((r, ri) => {
@@ -115,6 +117,10 @@ export function buildBuildings(scene, rows, skip, roofs = {}) {
         if (st === 0 && L > 8 && L < 17 && maxL > 24 && /^\d+동$/.test(name)) { const S = Math.min(3.4, L / name.length * .8), y = top - 4 - S, w = S * .62; [...name].forEach((ch, j) => { const e = (j - (name.length - 1) / 2) * w, g = GL.indexOf(ch), u = (g % 8) / 8, v = 1 - ((g >> 3) + 1) / 2, d = [(q[0] - a[0]) / L, (q[1] - a[1]) / L], P = (o, h) => [a[0] + d[0] * (L / 2 + e + o) + n[0] * .04, y + h, a[1] + d[1] * (L / 2 + e + o) + n[2] * .04]; t.n.quad(P(-S / 2, 0), P(S / 2, 0), P(S / 2, S), P(-S / 2, S), n, [[u, v], [u + .125, v], [u + .125, v + .5], [u, v + .5]]); }); }
         const blank = L < 1.2 || st !== 8 && L < 1.6 || (st === 0 && L < 15 && maxL > 24) || (st === 1 && hash(i * 3 + k) < .22) ? 10 : 0, ex = { aB: [L, h - mh, sd, st + blank] }, v0 = mh ? 0 : -1.2, v1 = h - mh + par;
         t.w.quad([a[0], base, a[1]], [q[0], base, q[1]], [q[0], top + par, q[1]], [a[0], top + par, a[1]], n, [[0, v0], [L, v0], [L, v1], [0, v1]], ex);
+        // 외벽 부착물: 실외기, 빗물 홈통, 돌출 간판
+        if (!mh && h > 6 && (st === 1 || st === 2) && L > 3.4) { const d = [(q[0] - a[0]) / L, (q[1] - a[1]) / L], ay = -Math.atan2(d[1], d[0]), W = (u, y, o) => [a[0] + d[0] * u + n[0] * o, y0 + y, a[1] + d[1] * u + n[2] * o], fh = st === 1 ? 3 : 3.6, nf = Math.max(1, Math.floor((h - 1.1) / fh + .5)), fv = (h - 1.1) / nf, hs = i * 3.7 + k * 11.3; if (hash(hs) < .6) t.d.box(...W(.3, h / 2, .07), .09, h, .09, ay, { color: [.62, .60, .55] });
+          for (let f = 1; f < nf; f++) if (hash(hs + f * 5.1) < .42) { const u = .8 + hash(hs + f * 2.3) * (L - 1.6), c = W(u, f * fv + .45, .28); t.d.box(...c, .82, .56, .32, ay, { color: [.74, .73, .69] }); t.d.box(...W(u - .1, f * fv + .45, .445), .46, .46, .012, ay, { color: [.16, .16, .17] }); t.d.box(...W(u, f * fv + .13, .28), .9, .05, .4, ay, { color: [.30, .31, .32] }); }
+          if (st === 2 && L > 7 && hash(hs + 1.7) < .55) for (let j = 0; j < 1 + hash(hs + 9) * 3; j++) { const u = j % 2 ? L - .4 : .4, y = 4.4 + j * 1.15, g = Math.floor(hash(hs + j * 4.4) * 32), U0 = (g % 4) / 4, V0 = 1 - ((g >> 2) + 1) / 8; t.d.box(...W(u, y, .75), .16, 1, 1.15, ay, { color: [.2, .2, .21] }); for (const e of [-1, 1]) { const P = (o, v) => W(u + e * .085, y + v, .75 + o), A = [P(.55 * -e, -.46), P(.55 * e, -.46), P(.55 * e, .46), P(-.55 * e, .46)]; t.s.quad(...(e > 0 ? [A[1], A[0], A[3], A[2]] : [A[1], A[0], A[3], A[2]]), [d[0] * e, 0, d[1] * e], [[U0 + .005, V0 + .022], [U0 + .245, V0 + .022], [U0 + .245, V0 + .12], [U0 + .005, V0 + .12]]); } } }
         if (par) { const ix = -n[0] * .22, iz = -n[2] * .22, C = { color: [.62, .61, .59] }; t.q.quad([a[0], top + par, a[1]], [q[0], top + par, q[1]], [q[0] + ix, top + par, q[1] + iz], [a[0] + ix, top + par, a[1] + iz], [0, 1, 0], null, C); t.q.quad([q[0] + ix, top, q[1] + iz], [a[0] + ix, top, a[1] + iz], [a[0] + ix, top + par, a[1] + iz], [q[0] + ix, top + par, q[1] + iz], [-n[0], 0, -n[2]], null, C); }
       });
     });
@@ -134,7 +140,8 @@ export function buildBuildings(scene, rows, skip, roofs = {}) {
     const rec = { R, y0: base, y1: top + par, name, cx, cz, h, st }; all.push(rec);
     const C = 52, xs = R[0].map(p => p[0]), zs = R[0].map(p => p[1]); for (let a = Math.floor(Math.min(...xs) / C); a <= Math.floor(Math.max(...xs) / C); a++) for (let b2 = Math.floor(Math.min(...zs) / C); b2 <= Math.floor(Math.max(...zs) / C); b2++) { const k = a + ',' + b2; (chunks.get(k) || chunks.set(k, []).get(k)).push(rec); }
   });
-  for (const t of tiles.values()) { scene.add(mesh(t.w, fm)); scene.add(mesh(t.r, rm, false)); const q = mesh(t.q, rm); q.userData.lod = 650; scene.add(q); if (t.n.count) { const o = mesh(t.n, nm, false); o.userData.lod = 700; scene.add(o); } }
-  return { chunks, all, fm };
+  const dm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), sm = new THREE.MeshStandardMaterial({ map: signAtlas(), emissiveMap: signAtlas(), emissive: 0xffffff, emissiveIntensity: 0, side: 2, roughness: .5 });
+  for (const t of tiles.values()) { if (t.d.count) { const o = mesh(t.d, dm); o.userData.lod = 190; scene.add(o); } if (t.s.count) { const o = mesh(t.s, sm, false); o.userData.lod = 260; scene.add(o); } scene.add(mesh(t.w, fm)); scene.add(mesh(t.r, rm, false)); const q = mesh(t.q, rm); q.userData.lod = 650; scene.add(q); if (t.n.count) { const o = mesh(t.n, nm, false); o.userData.lod = 700; scene.add(o); } }
+  return { chunks, all, fm, sm };
 }
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 14);

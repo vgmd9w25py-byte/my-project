@@ -17,10 +17,10 @@ export function optimize(scene) {
   big.forEach(m => splitMesh(m, m.userData.tile, m.userData.lod));
   for (const m of scene.children) if (m.isMesh && !m.isInstancedMesh && !m.position.lengthSq() && !m.rotation.x && !m.rotation.y && !m.rotation.z && m.scale.x === 1) { m.updateMatrix(); m.matrixAutoUpdate = false; }
 }
-// 실제 프레임 시간을 보고 해상도를 맞춘다. 한 번 버벅인 해상도로는 다시 올리지 않는다
+// 실제 프레임 시간을 보고 화질 단계를 정한다. 한 번 버벅인 단계로는 다시 올리지 않는다
 export class Governor {
   constructor() { this.k = 1; this.cap = 1; this.n = this.sum = 0; this.good = 0; }
   frame(ms) { if (ms > 250) return false; this.sum += ms; if (++this.n < 40) return false; const a = this.sum / this.n; this.n = this.sum = 0;
-    if (a > 21 && this.k > .5) { this.cap = this.k * .97; this.k = Math.max(.5, this.k * (a > 34 ? .74 : .87)); this.good = 0; return true; }
+    if (a > 21 && this.k > .7) { this.cap = this.k * .97; this.k = Math.max(.7, this.k * (a > 34 ? .74 : .87)); this.good = 0; return true; }
     if (a < 17.4 && this.k < 1 && ++this.good > 12) { this.good = 0; const t = Math.min(1, this.k * 1.1); if (t < this.cap) { this.k = t; return true; } } return false; }
 }
