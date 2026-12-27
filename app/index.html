@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>USAR 자금 추적</title>
-<meta name="claude:search" content="Korean-language stock tracker for USA Rare Earth (USAR). Shows company targets against actuals, a price ladder of large holders' cost levels, a combined supply-pressure view that merges holders, option open interest and typed-in order book levels by price, and short interest checks around year end. The reader updates figures, which are saved, and can ask Claude questions. Stone, black and brick styling; also called a holder overhang or exit tracker.">
+<meta name="claude:search" content="Korean-language stock tracker for USA Rare Earth (USAR). Shows remaining quarterly targets with a signal-based nowcast, a price ladder of large holders' cost levels, a combined supply-pressure view that merges holders, option open interest and typed-in order book levels by price, and short interest checks around year end. The reader updates figures, which are saved, and can ask Claude questions. Stone, black and brick styling; also called a holder overhang or exit tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700&display=swap">
 <style>
@@ -42,10 +42,12 @@ ul{padding-left:20px;margin:0 0 12px}li{margin:4px 0}
 <nav role="tablist" aria-label="화면"></nav>
 <main>
 <div id="goal">
-<section><h2>2027년 목표까지 생산을 5배로 늘려야 해요</h2><p class="s">브라질 광산의 4분기 판매 목표 325톤을 1년으로 환산한 1,300톤과 2027년 말 목표 6,400톤을 비교했어요. 판매량과 생산능력의 비교라 참고용입니다.</p><div class="panel" id="ramp"></div></section>
-<section><h2>회사가 제시한 목표</h2><p class="s">열 때마다 에이전트가 공시와 실적 발표에서 실제 수치를 찾아 넣어요. 찾은 값에는 기준일과 출처가 함께 붙고, 틀리면 직접 고칠 수 있어요.</p><div id="targets"></div></section>
+<section><h2 id="castT"></h2><p class="s" id="castS"></p><div class="panel" id="cast"></div></section>
+<section><h2>선행 지표</h2><p class="s">실적 발표를 기다리지 않고, 선적·생산·계약·건설 소식에서 진행 상황을 추론해요. 에이전트가 찾은 것만 보여주고, 추론은 확정이 아니에요.</p><div id="sig"></div></section>
+<section><h2>생산 능력을 5배로</h2><p class="s">브라질 광산의 4분기 판매 목표를 1년으로 환산한 1,300톤과 2027년 말 목표 6,400톤의 비교예요. 판매량과 생산능력의 비교라 참고용입니다.</p><div class="panel" id="ramp"></div></section>
+<section><h2 id="tgtT">남은 목표</h2><p class="s">열 때마다 에이전트가 공시와 실적 발표에서 실제 수치를 찾아 넣어요. 찾은 값에는 기준일과 출처가 함께 붙고, 틀리면 직접 고칠 수 있어요.</p><div id="targets"></div></section>
 <section><h2>목표 달성에 필요한 것</h2><div id="needs"></div></section>
-<section><h2>분기 매출</h2><p class="s">단위 백만 달러, SEC 공시 데이터. 회사가 제시한 매출 목표는 찾지 못했어요.</p><div class="panel" id="rev"></div></section>
+
 </div>
 <div id="exit" hidden>
 <section><h2 id="exitTitle"></h2><p class="s">막대 길이는 처음 받은 물량이에요. 붉은 띠는 12월 증자 투자자가 10~25% 수익을 보는 구간으로, 이 비율은 가정입니다.</p><div id="ladder"></div></section>
@@ -94,6 +96,13 @@ const N=[
 ['추가 자본 조달','2027-03-31','정부 계약상 3억 7,500만 달러에 브라질 광산 인수 현금을 더한 만큼 조달해야 해요. 12월의 3억 달러가 얼마나 인정되는지는 미확인이고, 모자라면 추가 증자가 나올 수 있어요.',Q3],
 ['2027년 투자금 약 6억 5천만 달러',null,'회사는 정부 대출 없이도 전액 마련됐다고 발표했어요.',PLAN],
 ['디스프로슘과 사마륨 원료',null,'3분기 매출이 줄어든 원인이에요. 확보하지 못하면 자석 목표도 늦어져요.',CALL]];
+const QS=[['2026-12-31','2026년 4분기'],['2027-03-31','2027년 1분기'],['2027-06-30','2027년 2분기'],['2027-09-30','2027년 3분기']];
+const SIGDEF=[
+ ['ship','선적 물량','브라질 광산의 희토류 탄산염 선적과 판매량. 분기 매출에 가장 먼저 반영돼요.'],
+ ['feed','원료 확보','디스프로슘과 사마륨. 3분기 매출이 줄어든 직접 원인이라 해소 여부가 중요해요.'],
+ ['cust','고객 승인과 계약','자석은 고객 승인을 거쳐야 매출이 돼요. 승인 소식은 다음 분기 매출의 선행 신호예요.'],
+ ['build','설비와 건설','스틸워터 라인 1b, LCM 사마륨 설비, 라운드톱 공사 진행.'],
+ ['ops','가동과 인력','가동률, 채용, 셧다운 등 현장 신호.']];
 const REV=[['2025년 4분기',1.643],['2026년 1분기',5.698],['2026년 2분기',5.821],['2026년 3분기',3.002]];
 const H=[
 {id:'dec',n:'12월 증자',p:5.42,m:55.35,src:PR+'ea031537401ex99-1.htm',j:x=>x>=5.962?['높음','10% 넘게 수익 중이라 차익을 확정하기 쉬운 구간이에요.']:x>=5.42?['중간','수익이 작아요. 10% 수익인 5.96달러부터 매도가 늘 수 있어요.']:['중간','손실 구간이에요. 반등보다 손절 매도를 조심할 때예요.']},
@@ -105,7 +114,7 @@ const D=[['2026-12-30','공매도 손실을 올해 처리할 마지막 매수일
 const SI=[['2026-11-30',69.75],['2026-12-15',101.3]];
 const PROB={dec:x=>x>=5.962?.5:x>=5.42?.2:.12,sv:()=>.3,pipe:x=>x>=21.5?.6:.12,war:x=>x>=7?.45:x>=5.42?.2:.05,doc:()=>.02};
 let loading=false;
-let st={price:6.10,priceDate:'2026-12-24',actual:{},left:{},si:{},oi:{},cover:20,auto:{}},book=[],db=null,ready=false,sample=null,tab='goal',ctl=null;
+let st={price:6.10,priceDate:'2026-12-24',actual:{},left:{},si:{},oi:{},cover:20,auto:{},sig:{}},book=[],db=null,ready=false,sample=null,tab='goal',ctl=null;
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 const dd=d=>{const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);return n>0?`${n}일 남음`:n?'지남':'오늘'};
 const say=t=>$('msg').textContent=t,num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)&&n>=0?n:null};
@@ -125,6 +134,18 @@ function show(t){tab=TABS.some(x=>x[0]===t)?t:'goal';for(const[i]of TABS){$(i).h
 for(const[i]of TABS)$('t-'+i).onclick=()=>{show(i);scrollTo(0,0)};
 
 
+
+// Projects the quarter in progress: past revenue sets the base, signals tilt it.
+function nowcast(){
+ const r=REV.map(x=>x[1]),g=[];for(let i=1;i<r.length;i++)if(r[i-1]>0)g.push(r[i]/r[i-1]-1);
+ const med=g.length?g.slice().sort((a,b)=>a-b)[Math.floor(g.length/2)]:0;
+ const base=r[r.length-1]*(1+Math.max(-0.5,Math.min(1,med)));
+ const S=st.sig||{},vals=SIGDEF.map(([k])=>S[k]).filter(x=>x&&typeof x.dir==='number');
+ const tilt=vals.length?vals.reduce((a,x)=>a+Math.max(-1,Math.min(1,x.dir)),0)/vals.length:null;
+ const q=QS.find(([d])=>d>=today())||QS[QS.length-1];
+ const mid=base*(1+(tilt??0)*0.35);
+ return{q,base,mid,lo:mid*0.6,hi:mid*1.5,tilt,n:vals.length,med}
+}
 // Where the current price sits among every level the page knows.
 function position(){
  const x=st.price,marks=[];
@@ -185,10 +206,16 @@ function drawFlow(){
 }
 function draw(){
  const x=st.price;
+ const C=nowcast(),S=st.sig||{};
+ $('castT').textContent=C.tilt==null?`${C.q[1]} 진행 상황을 아직 추론할 수 없어요`:C.tilt>0.2?`신호는 ${C.q[1]}이 목표를 향해 간다고 말해요`:C.tilt<-0.2?`신호는 ${C.q[1]}이 목표에 못 미칠 수 있다고 말해요`:`${C.q[1]} 신호가 엇갈려요`;
+ $('castS').textContent=`발표 전이라 추정이에요. 직전 분기 추세(${C.med>=0?'+':''}${f(C.med*100)}%)를 기본값으로 두고, 찾은 선행 지표 ${C.n}건으로 조정했어요. 범위가 넓으니 방향만 보세요.`;
+ $('cast').innerHTML=C.tilt==null?'<p style="margin:0">선행 지표를 찾지 못했어요. 새로고침을 눌러 보세요.</p>':`<div class="big">${f(C.lo,0)}~${f(C.hi,0)}<span style="font-size:18px"> 백만 달러</span></div><p class="s" style="margin:4px 0 10px">${C.q[1]} 매출 추정 범위. 중앙값 ${f(C.mid,1)}, 추세만 쓴 기본값 ${f(C.base,1)}.</p>`+SIGDEF.filter(([k])=>S[k]).map(([k,n])=>{const v=S[k],d=Math.max(-1,Math.min(1,v.dir));return `<div class="hb" style="grid-template-columns:96px 1fr 44px"><span>${n}</span><span style="display:flex"><i style="width:${d<0?-d*50:0}%;margin-left:auto;background:var(--hot);border-radius:4px 0 0 4px"></i><i style="width:${d>0?d*50:0}%;background:var(--bar)"></i></span><b>${d>0?'+':''}${f(d,1)}</b></div>`}).join('')+'<small>오른쪽으로 갈수록 목표 달성에 유리한 신호예요.</small>';
+ $('sig').innerHTML=SIGDEF.map(([k,n,d])=>{const v=S[k];return `<div class="item"><div class="top"><h3>${n}</h3><b class="${v&&v.dir<-0.2?'hot':''}">${v?(v.dir>0.2?'긍정':v.dir<-0.2?'부정':'중립'):(loading?'찾는 중…':'자료 없음')}</b></div><p style="margin:4px 0">${v?esc(v.note||''):d}</p>${v?`${v.fact?`<p class="s">${esc(v.fact)}</p>`:''}<small>${esc(String(v.at||'').slice(0,10))} ${link(v.src)}</small>`:''}</div>`}).join('');
  if(document.activeElement!==$('price'))$('price').value=x.toFixed(2);
  $('ramp').innerHTML=bars([['4분기 환산',1300],['2027년 2분기',4000],['2027년 말',6400]],6400,v=>f(v)+'톤');
- $('rev').innerHTML=bars(REV,6,v=>f(v,1));
- $('targets').innerHTML=T.map(t=>{const o=st.actual[t.id],a=V(o),p=t.goal&&a!=null?a/t.goal*100:null;return `<div class="item"><div class="top"><h3>${t.n}</h3><b>${t.goal?f(t.goal)+t.u:'결정'}</b></div><small>${t.d.replace(/-/g,'.')}까지, ${dd(t.d)}</small>${t.goal?`<div class="track"><i style="width:${Math.min(100,p||0)}%"></i></div><p>${p==null?(loading?'찾는 중…':'아직 공개된 실적이 없어요.'):`<b>${f(a)}${t.u}</b> · <span class="hot">${f(p)}% 달성</span>, ${p>=100?'목표 도달':f(t.goal-a)+t.u+' 더 필요'}`}</p>${o&&typeof o==='object'&&o.note?`<p class="s">${esc(o.note)}</p>`:''}<p>${t.s}. ${link(t.src,'회사 발표')} ${prov(o)}</p>${fix('a-'+t.id,'현재값('+t.u+')',o)}`:`<p>${t.s}. ${link(t.src,'회사 발표')}</p>`}</div>`}).join('');
+ const live=T.filter(t=>t.d>=today()||V(st.actual[t.id])==null);
+ $('targets').innerHTML=live.map(t=>{const o=st.actual[t.id],a=V(o),p=t.goal&&a!=null?a/t.goal*100:null;return `<div class="item"><div class="top"><h3>${t.n}</h3><b>${t.goal?f(t.goal)+t.u:'결정'}</b></div><small>${t.d.replace(/-/g,'.')}까지, ${dd(t.d)}</small>${t.goal?`<div class="track"><i style="width:${Math.min(100,p||0)}%"></i></div><p>${p==null?(loading?'찾는 중…':'아직 공개된 실적이 없어요.'):`<b>${f(a)}${t.u}</b> · <span class="hot">${f(p)}% 달성</span>, ${p>=100?'목표 도달':f(t.goal-a)+t.u+' 더 필요'}`}</p>${o&&typeof o==='object'&&o.note?`<p class="s">${esc(o.note)}</p>`:''}<p>${t.s}. ${link(t.src,'회사 발표')} ${prov(o)}</p>${fix('a-'+t.id,'현재값('+t.u+')',o)}`:`<p>${t.s}. ${link(t.src,'회사 발표')}</p>`}</div>`}).join('');
+$('tgtT').textContent=live.length?`남은 목표 ${live.length}개`:'남은 목표가 없어요';
  $('needs').innerHTML=N.map(([n,d,s,u])=>`<div class="item"><h3>${n}</h3>${d?`<small>${d.replace(/-/g,'.')}까지, ${dd(d)}</small>`:''}<p style="margin:4px 0 0">${s} ${link(u)}</p></div>`).join('');
  $('exitTitle').textContent=x>=5.962&&x<=6.775?`${x.toFixed(2)}달러는 12월 투자자의 차익 매도 구간이에요`:x<5.42?`${x.toFixed(2)}달러에서는 표시한 큰손이 모두 손실이에요`:x<5.962?'12월 투자자의 매도 구간 바로 아래예요':'12월 투자자의 예상 매도 구간을 넘었어요';
  const lo=Math.log(Math.min(4,x*.9)),hi=Math.log(Math.max(24,x*1.1)),y=v=>(hi-Math.log(v))/(hi-lo)*100;
@@ -223,7 +250,7 @@ $('siSave').onclick=()=>{const v=num($('siVal').value);if(!v||v>SHARES)return sa
 const PS=['지금 가격에서 어떤 큰손이 먼저 팔 가능성이 커?','최근 일주일 USAR 뉴스와 공시를 목표 달성 관점에서 정리해줘','1월 공매도 청산 가설의 반대 근거를 찾아줘','추가 증자 가능성을 점검해줘'];
 $('presets').innerHTML=PS.map((p,i)=>`<button class="o" data-p="${i}" style="text-align:left;padding-block:8px">${p}</button>`).join('');
 $('presets').onclick=e=>{const b=e.target.closest('[data-p]');if(b){$('q').value=PS[b.dataset.p];$('q').focus()}};
-const facts=()=>JSON.stringify({오늘:today(),주가:st.price,주가기준일:st.priceDate,목표:T.map(t=>({이름:t.n,기한:t.d,목표:t.goal,단위:t.u,현재값:st.actual[t.id]??'미확인',상황:t.s})),필요조건:N.map(n=>n.slice(0,3)),분기매출_백만달러:REV,큰손:H.map(h=>({이름:h.n,기준가:h.p,처음물량_백만주:h.m,남은물량:st.left[h.id]??'미확인',메모:h.j(st.price)[1]})),공매도_백만주:si(),공매도_성격:KIND.map(k=>k[0]+': '+k[1]),옵션_미결제약정:oi(),가격대별_순압력_백만주:levels().map(l=>({가격:l.p,순압력:+l.net.toFixed(2),내역:l.items.map(i=>i.note)})),일정:D});
+const facts=()=>JSON.stringify({오늘:today(),주가:st.price,주가기준일:st.priceDate,목표:T.map(t=>({이름:t.n,기한:t.d,목표:t.goal,단위:t.u,현재값:st.actual[t.id]??'미확인',상황:t.s})),필요조건:N.map(n=>n.slice(0,3)),분기매출_백만달러_내부참고:REV,다음분기_추정:nowcast(),선행지표:st.sig,큰손:H.map(h=>({이름:h.n,기준가:h.p,처음물량_백만주:h.m,남은물량:st.left[h.id]??'미확인',메모:h.j(st.price)[1]})),공매도_백만주:si(),공매도_성격:KIND.map(k=>k[0]+': '+k[1]),옵션_미결제약정:oi(),가격대별_순압력_백만주:levels().map(l=>({가격:l.p,순압력:+l.net.toFixed(2),내역:l.items.map(i=>i.note)})),일정:D});
 const err=e=>e?.code==='not_granted'?'클로드 사용이 허용되지 않았어요.':e?.code==='rate_limited'?'사용 한도에 걸렸어요. 잠시 뒤 다시 해 주세요.':'답을 받지 못했어요. 다시 시도해 주세요.';
 $('go').onclick=async()=>{const q=$('q').value.trim();if(!q||!sample)return;ctl=new AbortController();$('go').disabled=true;$('stop').hidden=false;$('out').hidden=false;$('ans').textContent='생각하는 중…';$('src').replaceChildren();
  try{const r=await sample(`미국 주식 USAR(USA Rare Earth)을 보는 개인 투자자를 돕는다. 한국어 존댓말로, 마크다운 기호 없이 짧은 문단으로 답한다. 확인된 사실과 추정을 구분하고, 모르면 모른다고 한다. 결론을 먼저 말하고 반대 근거도 말한다. 수익을 보장하는 표현은 쓰지 않는다.\n\n앱 데이터(검색으로 모은 것이라 틀릴 수 있음):\n${facts()}\n\n질문: ${q}`,{signal:ctl.signal,cache:false,...(web?{webSearch:true}:{}),onText:({text})=>$('ans').textContent=text});
@@ -274,15 +301,26 @@ async function fetchFacts(){
 항목1 목표별 실제 달성치(단위는 목표와 같게): ${JSON.stringify(want)}
 항목2 각 자금이 현재 보유한 주식 수(백만 주 단위, 13G/13D/Form 4 기준): ${JSON.stringify(holders)}
 항목3 FINRA 공매도 잔고(백만 주): 2026-12-31, 2027-01-15, 2027-01-29 기준일 중 이미 발표된 것
+항목4 아직 실적이 발표되지 않은 분기의 진행 상황을 보여주는 선행 지표. 실적 수치가 아니라, 발표 전에 나온 소식에서 찾아라:
+ ship=브라질 세하베르지의 선적과 판매 물량, 브라질 수출 통계, 선적 발표
+ feed=디스프로슘·사마륨 등 원료 확보 또는 부족 소식
+ cust=자석 고객 승인, 계약, 수주
+ build=스틸워터 라인 1b, LCM 사마륨 설비, 라운드톱 공사 진행
+ ops=가동률, 셧다운, 채용 등 현장 신호
+ 각 항목에 dir을 -1부터 1 사이 숫자로 매겨라. 목표 달성에 유리하면 양수, 불리하면 음수, 소식이 없거나 중립이면 0. 근거가 없으면 그 항목 전체를 넣지 마라.
 JSON만 답하라:
 {"targets":{"<id>":{"v":숫자 또는 null,"at":"YYYY-MM-DD","src":"https://...","note":"한 문장 설명 또는 null"}},
 "holders":{"<id>":{"v":숫자 또는 null,"at":"YYYY-MM-DD","src":"https://..."}},
-"si":{"YYYY-MM-DD":{"v":숫자,"at":"YYYY-MM-DD","src":"https://..."}}}`,{webSearch:true,cache:true});
+"si":{"YYYY-MM-DD":{"v":숫자,"at":"YYYY-MM-DD","src":"https://..."}},
+"signals":{"ship":{"dir":숫자,"fact":"찾은 사실을 수치와 함께 한 문장","note":"이것이 분기 목표에 주는 뜻 한 문장","at":"YYYY-MM-DD","src":"https://..."}}}`,{webSearch:true,cache:true});
   const take=(obj,keep)=>{const o={};for(const[k,x]of Object.entries(obj||{})){const v=num(x?.v);if(v!=null&&keep(k,v))o[k]={v,at:String(x.at||'').slice(0,10)||today(),src:/^https:\/\//.test(x.src||'')?x.src:'',...(x.note?{note:String(x.note).slice(0,200)}:{})}}return o};
   const a=take(r?.targets,k=>T.some(t=>t.id===k)),h=take(r?.holders,(k,v)=>H.some(x=>x.id===k&&v<=x.m*1.5)),
         si2=take(r?.si,k=>/^20\d\d-\d\d-\d\d$/.test(k)&&k>'2026-12-15'&&k<=today());
-  const n=Object.keys(a).length+Object.keys(h).length+Object.keys(si2).length;
-  if(n){const patch={actual:{...st.actual,...a},left:{...st.left,...h},si:{...st.si,...si2}};Object.assign(st,patch);draw();save(patch,`새로 찾은 값 ${n}건을 넣었어요.`)}
+  const sg={};for(const[k,x]of Object.entries(r?.signals||{})){const d=parseFloat(x?.dir);
+   if(SIGDEF.some(S=>S[0]===k)&&isFinite(d)&&/^https:\/\//.test(x?.src||''))
+    sg[k]={dir:Math.max(-1,Math.min(1,d)),fact:String(x.fact||'').slice(0,240),note:String(x.note||'').slice(0,240),at:String(x.at||'').slice(0,10)||today(),src:x.src}}
+  const n=Object.keys(a).length+Object.keys(h).length+Object.keys(si2).length+Object.keys(sg).length;
+  if(n){const patch={actual:{...st.actual,...a},left:{...st.left,...h},si:{...st.si,...si2},sig:{...st.sig,...sg}};Object.assign(st,patch);draw();save(patch,`새로 찾은 값 ${n}건을 넣었어요.`)}
   else say('새로 공개된 수치는 없었어요. 실적 발표 전이면 비어 있는 게 정상이에요.');
  }catch(e){say(err(e))}
 }
@@ -293,6 +331,6 @@ hot?.snapshot?.(()=>({tab,q:$('q').value,v:$('siVal').value,b:book}));
 $('cover').value=st.cover;draw();say(`${st.priceDate} 종가예요.`);
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 (async()=>{sample=await window.claude?.use?.('sample')??null;if(!sample){$('out').hidden=false;$('ans').textContent='이 화면에서는 클로드를 쓸 수 없어요. 클로드 앱에서 로그인한 상태로 열어 주세요.';return}$('go').disabled=false;try{web=!!(await sample.limits()).webSearch}catch(e){}loading=true;draw();auto().then(()=>{loading=false;return fetchFacts()}).then(()=>{loading=false;draw()})})();
-(async()=>{db=await window.claude?.use?.('db')??null;if(!db)return;db.doc('usar/state').onSnapshot(s=>{if(!s.metadata?.fromCache)ready=true;if(s.exists){const d=s.data();const n=num(d.price);$('cover').value=num(d.cover)??20;st={price:n||6.1,priceDate:String(d.priceDate||''),actual:{...d.actual},left:{...d.left},si:{...d.si},oi:{...d.oi},cover:num(d.cover)??20,auto:{...d.auto}};if(!document.activeElement?.matches('main input'))draw();$('nowSub').textContent=`${st.priceDate} 기준 저장된 값이에요.`}},()=>say('저장된 값을 불러오지 못했어요.'))})();
+(async()=>{db=await window.claude?.use?.('db')??null;if(!db)return;db.doc('usar/state').onSnapshot(s=>{if(!s.metadata?.fromCache)ready=true;if(s.exists){const d=s.data();const n=num(d.price);$('cover').value=num(d.cover)??20;st={price:n||6.1,priceDate:String(d.priceDate||''),actual:{...d.actual},left:{...d.left},si:{...d.si},oi:{...d.oi},cover:num(d.cover)??20,auto:{...d.auto},sig:{...d.sig}};if(!document.activeElement?.matches('main input'))draw();$('nowSub').textContent=`${st.priceDate} 기준 저장된 값이에요.`}},()=>say('저장된 값을 불러오지 못했어요.'))})();
 }
 </script></body></html>
