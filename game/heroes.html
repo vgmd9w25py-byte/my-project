@@ -37,7 +37,7 @@ h3{font:400 26px var(--big);margin:26px 0 10px;color:var(--c)}
 {
 const $=i=>document.getElementById(i),T=THREE;
 const tm=new T.DataTexture(new Uint8Array([140,212,255]),3,1,T.LuminanceFormat);tm.minFilter=tm.magFilter=T.NearestFilter;tm.needsUpdate=true;
-const mat=new T.MeshToonMaterial({vertexColors:true,gradientMap:tm}),ink=new T.MeshBasicMaterial({color:0x15121f,side:T.BackSide});
+const mat=new T.MeshToonMaterial({vertexColors:true,flatShading:true,gradientMap:tm}),ink=new T.MeshBasicMaterial({color:0x15121f,side:T.BackSide});
 const ren=new T.WebGLRenderer({antialias:true,alpha:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.1,20),sun=new T.DirectionalLight(0xfff2d8,.6);
 sun.position.set(-3,5,-5);sc.add(new T.HemisphereLight(0xffffff,0x8f9cc0,.72),sun);
 // 타격 효과: 모션의 터지는 순간에 나오는 조각들

@@ -65,14 +65,14 @@ function raw(p,n,c){const g=new THREE.BufferGeometry();for(const [k,d] of [['pos
 const dark=(c,k=.7)=>'#'+new THREE.Color(c).multiplyScalar(k).getHexString();
 
 /* ---------- 사람 모형: 약 2.5등신, 관절별 조각. 앞은 -z ---------- */
-const PIV={torso:[0,.36,0],head:[0,.42,0],armR:[.31,.35,0],armL:[-.31,.35,0],legR:[.12,.36,0],legL:[-.12,.36,0]};
+const PIV={torso:[0,.36,0],head:[0,.42,0],armR:[.36,.36,0],armL:[-.36,.36,0],legR:[.12,.36,0],legL:[-.12,.36,0]};
 function limbs(h){
   const B={torso:[],head:[],armR:[],armL:[],legR:[],legL:[]},t=(...x)=>B.torso.push(x),hd=(...x)=>B.head.push(x),M=h.metal,T=h.trim,S=h.skin,Cl=h.cloth;
-  for(const l of[B.legR,B.legL]){l.push([eg(.1,.19,.11,8),h.robe?dark(Cl):dark(Cl,.85),0,-.14,0],[bx(.17,.1,.27),dark(M,.75),0,-.31,-.04]);if(!h.robe)l.push([eg(.085,.08,.07,7),M,0,-.16,-.08])}
+  for(const l of[B.legR,B.legL]){l.push([eg(.115,.19,.125,7),h.robe?dark(Cl):dark(Cl,.85),0,-.14,0],[bx(.2,.12,.3),dark(M,.75),0,-.3,-.04]);if(!h.robe)l.push([eg(.085,.08,.07,7),M,0,-.16,-.08])}
   // 몸통
-  t(cy(.3,.19,.42,10).scale(1,1,.7),Cl,0,.2,0);t(cy(.215,.225,.08,10).scale(1,1,.8),T,0,.02,0);t(bx(.1,.1,.04),M,0,.02,-.18);
+  t(cy(.35,.2,.44,8).scale(1,1,.72),Cl,0,.21,0);t(cy(.215,.225,.08,10).scale(1,1,.8),T,0,.02,0);t(bx(.1,.1,.04),M,0,.02,-.18);
   if(h.bare){for(const q of[-1,1])t(eg(.13,.095,.07,8),S,q*.115,.28,-.155,0,0,1);t(bx(.09,.5,.05),T,0,.19,-.17,-.12,.62)}
-  else if(!h.robe||h.robe<1){t(eg(.24,.15,.11,9),M,0,.27,-.12);t(eg(.05,.05,.03,6),T,0,.27,-.235,0,0,1)}
+  else if(!h.robe||h.robe<1){t(eg(.29,.17,.13,8),M,0,.28,-.13);t(eg(.05,.05,.03,6),T,0,.28,-.262,0,0,1)}
   else{t(bx(.11,.42,.04),T,0,.19,-.2,.08);t(cy(.22,.27,.1,10).scale(1,1,.8),T,0,.37,0)}
   if(h.robe)t(cy(.2,.33*Math.max(.8,h.robe),.34*h.robe,10).scale(1,1,.85),Cl,0,-.16*h.robe,0);
   if(h.cape){t(slab([[-.24,.38],[.24,.38],[.4,-.3],[.2,-.22],[0,-.34],[-.2,-.22],[-.4,-.3]],.05),h.cape,0,0,.22,-.16)}
@@ -81,13 +81,13 @@ function limbs(h){
   if(h.ring)t(new THREE.TorusGeometry(.5,.03,5,20),T,0,.55,.3,0,0);
   // 팔
   for(const [q,l] of[[1,B.armR],[-1,B.armL]]){const a=(...x)=>l.push(x),R=h.rock;
-    if(h.pad){const c=h.padC||M;a(R?rk(h.pad*1.05):eg(h.pad*1.05,h.pad*.85,h.pad,8),c,q*.04,.03,0);if(!R)a(cy(h.pad*1.08,h.pad*1.08,.03,9),T,q*.04,-.03,0);if(h.spike)a(co(.06,.24,6),T,q*.12,.17,0,0,-q*.6)}
-    a(eg(.088,.15,.088,7),h.bare?S:Cl,0,-.09,0);a(R?rk(.12):cy(.1,.075,.17,8),R?M:h.bare?T:M,0,-.24,0);
-    const w=q>0?h.wp:h.left;if(w!=='fist')a(eg(.095,.09,.095,7),S,0,-.36,0);if(w)arm(a,w,h,q)}
+    if(h.pad){const c=h.padC||M,k=R?1.05:1.32;a(R?rk(h.pad*1.05):eg(h.pad*k,h.pad*k*.82,h.pad*k,7),c,q*.05,.04,0);if(!R)a(cy(h.pad*k*1.03,h.pad*k*1.03,.035,8),T,q*.05,-.04,0);if(h.spike)a(co(.075,.32,5),T,q*.16,.22,0,0,-q*.6)}
+    a(eg(.1,.15,.1,7),h.bare?S:Cl,0,-.09,0);a(R?rk(.12):cy(.15,.1,.21,7),R?M:h.bare?T:M,0,-.24,0);
+    const w=q>0?h.wp:h.left;if(w!=='fist')a(eg(.125,.115,.125,7),h.robe?S:dark(M,.85),0,-.37,0);if(w)arm(a,w,h,q)}
   // 머리: 중심 높이 .19
   const y=.19,H=h.head,E=h.eye,hc=h.hairC;
   const glare=(c,yy=y,z=-.235)=>{for(const q of[-1,1]){hd(slab([[-.075,.015],[.075,-.025],[.045,-.055],[-.06,-.035]].map(p=>[p[0]*-q,p[1]]),.03),c,q*.105,yy+.015,z,0,0,1)}};
-  const look=()=>{for(const q of[-1,1]){hd(slab([[-.08,.05],[.07,.01],[.055,-.05],[-.065,-.045]].map(p=>[p[0]*-q,p[1]]),.02),'#ffffff',q*.11,y,-.243,0,0,1);hd(eg(.03,.038,.02,6),E||INK,q*.098,y-.008,-.262,0,0,1);hd(bx(.15,.035,.04),H==='beard'?hc:hc&&hc!=='#e8f6ff'?dark(hc,.6):INK,q*.112,y+.065,-.25,0,q*.32,1)}hd(bx(.04,.06,.05),dark(S,.9),0,y-.05,-.255,0,0,1);hd(bx(.09,.02,.03),dark(S,.45),0,y-.13,-.24,0,0,1)};
+  const look=()=>{if(h.r>=2){hd(bx(.4,.1,.05),dark(S,.45),0,y+.01,-.225,0,0,1);glare(E||h.fx||T,y+.02,-.262);for(const q of[-1,1])hd(bx(.18,.05,.06),hc&&hc!=='#e8f6ff'?dark(hc,.6):INK,q*.11,y+.075,-.25,0,q*.3,1);hd(bx(.12,.025,.03),dark(S,.45),0,y-.13,-.24,0,0,1);return}for(const q of[-1,1]){hd(slab([[-.08,.05],[.07,.01],[.055,-.05],[-.065,-.045]].map(p=>[p[0]*-q,p[1]]),.02),'#ffffff',q*.11,y,-.243,0,0,1);hd(eg(.03,.038,.02,6),E||INK,q*.098,y-.008,-.262,0,0,1);hd(bx(.15,.035,.04),H==='beard'?hc:hc&&hc!=='#e8f6ff'?dark(hc,.6):INK,q*.112,y+.065,-.25,0,q*.32,1)}hd(bx(.04,.06,.05),dark(S,.9),0,y-.05,-.255,0,0,1);hd(bx(.09,.02,.03),dark(S,.45),0,y-.13,-.24,0,0,1)};
   if(H==='golem'){hd(rk(.25),S,0,y,0);hd(bx(.36,.1,.14),dark(S,.8),0,y+.08,-.18);hd(bx(.3,.12,.2),M,0,y-.15,-.1);glare(E,y,-.25);hd(co(.09,.2,5),T,.1,y+.27,0,0,-.3);hd(eg(.12,.05,.12,6),T,-.08,y+.22,.02);return B}
   if(H==='dragon'){hd(eg(.24,.23,.25,11),S,0,y,.02);hd(bx(.24,.12,.26),S,0,y-.05,-.26);hd(bx(.2,.06,.22),dark(S,.75),0,y-.14,-.22);for(const q of[-1,1]){hd(co(.022,.07,4),'#ffffff',q*.09,y-.12,-.35,3.14,0,1);hd(eg(.018,.018,.02,5),INK,q*.05,y,-.395,0,0,1);hd(co(.07,.42,6),h.crown?M:'#f3dfb0',q*.17,y+.3,.12,.55,-q*.35);hd(co(.045,.2,5),S,q*.27,y+.02,.06,.4,-q*1.3)}
     for(let i=0;i<3;i++)hd(co(.05,.16,4),T,0,y+.24-.07*i,.04+.1*i,.4+.4*i);glare(E,y+.07,-.23);if(h.crown){hd(cy(.17,.15,.08,8),M,0,y+.24,-.03);hd(eg(.04,.05,.03,6),T,0,y+.25,-.2,0,0,1)}return B}
@@ -127,7 +127,7 @@ function arm(a,w,h,q){
   if(w==='staff'||w==='rockstaff'){a(cy(.03,.036,1.2,6),w==='staff'?wood:'#5a3a20',0,y,-.16,fwd);if(w==='staff'){a(new THREE.OctahedronGeometry(.13),g,0,y,-.86);a(new THREE.TorusGeometry(.17,.03,5,12,4.4).rotateX(1.57).rotateY(2.4),M,0,y,-.84);if(h.bolt)for(const s of[-1,1])a(slab([[0,0],[.09,.06],[.05,.12],[.14,.24],[-.0,.13],[.03,.07]].map(p=>[p[0]*s,p[1]]),.03),h.fx,s*.15,y,-.86,fwd,0,1)}else{a(rk(.2),'#8c8577',0,y,-.8);a(co(.07,.2,5),g,0,y+.02,-1,fwd);a(co(.05,.16,5),g,.15,y,-.86,fwd)}}
   if(w==='bow'){a(new THREE.TorusGeometry(.42,.03,5,12,2.7).rotateZ(3.36).rotateY(0),wood,0,y+.3,0);a(cy(.008,.008,.8,4).rotateZ(1.57),'#ffffff',0,y+.22,0,0,0,1);a(cy(.014,.014,.5,5),'#e8dcc0',0,y-.05,0,0,0,1);a(co(.035,.1,5),'#dfe6ee',0,y-.32,0,3.14)}
   if(w==='crossbow'){a(bx(.09,.62,.11),wood,0,y-.12,0);a(slab([[-.38,.12],[0,-.04],[.38,.12],[.36,.18],[0,.05],[-.36,.18]],.06),M,0,y-.36,0);a(co(.045,.14,5),T,0,y-.5,0,3.14)}
-  if(w==='fist'){a(h.rock?rk(.22):eg(.14,.14,.14,8),h.rock?M:h.metal,0,y-.02,0);if(!h.rock){a(cy(.12,.1,.09,8),h.trim,0,y+.12,0);for(let i=-1;i<2;i++)a(co(.03,.09,4),h.fx,i*.07,y-.16,0,3.14)}}
+  if(w==='fist'){a(h.rock?rk(.22):eg(.2,.19,.2,7),h.rock?M:h.metal,0,y-.02,0);if(!h.rock){a(cy(.17,.14,.1,7),h.trim,0,y+.15,0);for(let i=-1;i<2;i++)a(co(.045,.13,4),h.fx,i*.1,y-.21,0,3.14)}}
   if(w==='shield'){a(slab([[-.24,.26],[0,.32],[.24,.26],[.22,-.08],[0,-.34],[-.22,-.08]],.07),M,q*.05,y+.1,-.13);a(slab([[-.16,.18],[0,.22],[.16,.18],[.14,-.05],[0,-.23],[-.14,-.05]],.03),T,q*.05,y+.1,-.19,0,0,1);a(eg(.06,.06,.04,7),M,q*.05,y+.11,-.21,0,0,1)}
   if(w==='orb'){a(new THREE.IcosahedronGeometry(.12,1),h.fx,0,y-.16,-.06);a(new THREE.TorusGeometry(.18,.018,4,14).rotateX(1.2),M,0,y-.16,-.06)}
 }
@@ -135,7 +135,7 @@ function arm(a,w,h,q){
 /* ---------- 관절과 모션 ---------- */
 function rig(h,mat,ink,hull=.024){
   const root=new THREE.Group(),P=limbs(h),b={root};
-  for(const k of['torso','legR','legL','head','armR','armL']){const g=b[k]=new THREE.Group();g.position.set(...PIV[k]);(k==='torso'||k[0]==='l'?root:b.torso).add(g);
+  for(const k of['torso','legR','legL','head','armR','armL']){const g=b[k]=new THREE.Group();g.position.set(...PIV[k]);if(k==='head')g.scale.setScalar(h.head==='golem'?.95:.86);(k==='torso'||k[0]==='l'?root:b.torso).add(g);
     const c=kitCache[h.id+k]=kitCache[h.id+k]||[merge(P[k]),merge(P[k],hull)];g.add(new THREE.Mesh(c[0],mat),new THREE.Mesh(c[1],ink))}
   return b;
 }
@@ -170,7 +170,7 @@ function pose(b,h,clip,t,atk=-1){
 // 관절 모형을 한 자세로 굳혀 하나의 도형으로 만든다 (병사와 적 떼용, 다리는 제외)
 function bake(h,hull,arms){
   DET=.75;const P=limbs(h);DET=1;const p=[],n=[],c=[];
-  const b={},root=new THREE.Group();for(const k of['torso','head','armR','armL']){const g=b[k]=new THREE.Group();g.position.set(...PIV[k]);(k==='torso'?root:b.torso).add(g)}
+  const b={},root=new THREE.Group();for(const k of['torso','head','armR','armL']){const g=b[k]=new THREE.Group();g.position.set(...PIV[k]);if(k==='head')g.scale.setScalar(.9);(k==='torso'?root:b.torso).add(g)}
   b.armR.rotation.set(arms[0],0,arms[2]||.1);b.armL.rotation.set(arms[1],0,arms[3]??-.1);b.torso.rotation.x=-.1;root.updateMatrixWorld(true);
   for(const k in b){const g=merge(P[k],hull).applyMatrix4(b[k].matrixWorld);for(const [a,l] of[['position',p],['normal',n],['color',c]])for(const v of g.attributes[a].array)l.push(v)}
   return raw(p,n,c);
@@ -219,6 +219,12 @@ const ZONES=[
  {name:'심야 터미널',c:'#2b2440',d:'#c2543c',sky:0x1f2540,fog:0x3c4668,sea:0x262c44,deck:0x4d5265,line:0xffd84f,rail:0x30364d,p:0x39415c,base:0x2a3048},
  {name:'감염의 근원지',c:'#4a1020',d:'#3a2a3f',sky:0x5c1f2a,fog:0x8c3f3f,sea:0x6b2026,deck:0x554a52,line:0xff8a6a,rail:0x2c2029,p:0x45313a,base:0x532a30}].map(z=>({...z,foe:'zombie',prop:'box',z:1}));
 const THEME=CHAPTERS.concat(ZONES),ZLAST=ZONES.length*10;
+// 난이도: need는 앞 난이도에서 깨야 하는 스테이지 수, lv는 적 세기, coin은 코인 배율, gem은 다이아 [첫 돌파, 보스 첫 돌파, 반복]
+const LEVELS=[
+ {need:0,lv:n=>n,coin:1,gem:[40,150,5]},
+ {need:50,lv:n=>45+n*1.1,coin:1.6,gem:[60,250,8]},
+ {need:50,lv:n=>100+n*1.6,coin:2.5,gem:[100,400,12]}];
 const DIFFS=['보통','어려움','지옥'],PER=10,LAST=CHAPTERS.length*PER*DIFFS.length;
 const stageInfo=s=>({diff:Math.floor((s-1)/(CHAPTERS.length*PER)),ch:Math.floor((s-1)/PER)%CHAPTERS.length,no:(s-1)%PER+1});
 const foeGeo=(t,hull)=>t.foe==='zombie'?zombieGeo(t,hull):merge(foe(t.foe,t.c,t.d),hull);
+const DLEN=CHAPTERS.length*PER;

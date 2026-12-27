@@ -20,6 +20,7 @@ const T={
  async '기기 저장이 사라져도 계정에서 복구'(){const c=cloud(),a=device({},c);await a.connect();await sleep(80);a.save.stage=42;a.store();await sleep(120);const b=device({},c);await b.connect();await sleep(80);assert.equal(b.save.stage,42)},
  async '새 기기가 계정 기록을 빈 기록으로 덮지 않음'(){const c=cloud(),a=device({},c);await a.connect();await sleep(60);a.save.stage=42;a.save.gems=900;a.store();await sleep(120);
    c.down=true;const b=device({},c);await b.connect();b.save.stage=2;b.store();await sleep(150);assert.equal(main(c).stage,42);c.down=false;await sleep(300);assert.equal(b.save.stage,42);assert.equal(main(c).stage,42);assert.equal(main(c).gems,900)},
+ async '난이도별 진행: 예전 기록 변환과 합치기'(){const a=device({});assert.deepEqual(a.clean({stage:7}).prog,[7,1,1]);assert.deepEqual(a.clean({stage:136}).prog,[121,16,1]);assert.deepEqual(a.mergeSave(a.clean({prog:[60,5,1]}),a.clean({prog:[52,9,1]})).prog,[60,9,1])},
  async '오프라인에서 한 것도 나중에 올라감'(){const c=cloud(),s={},a=device(s,c);await a.connect();await sleep(60);c.down=true;a.save.coins=5000;a.store();await sleep(100);assert.equal(a.status.state,'retry');c.down=false;await sleep(400);assert.equal(main(c).coins,5000);assert.equal(a.status.state,'ok')},
  async '두 기기가 갈라지면 앞선 쪽을 합침'(){const c=cloud(),a=device({},c),b=device({},c);await a.connect();await sleep(60);await b.connect();await sleep(60);
    a.save.stage=20;a.save.heroes.volt={lv:5,n:0};b.save.best=900;b.save.heroes.dking={lv:1,n:0};a.store();b.store();await sleep(500);
