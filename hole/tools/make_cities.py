@@ -15,6 +15,11 @@ C = dict(
   seoul=(37.5735, 126.9790, 750, 2.7, (9, 32), [
     ('gwang', 37.5786, 126.9770, '경복궁 근정전', 0, 15), ('gate', 37.5760, 126.9769, '광화문', 0, 9), ('sejong', 37.5727, 126.9769, '세종대왕상', 0, 4), ('admiral', 37.5710, 126.9769, '이순신 장군상', 0, 4),
     ('cityhall', 37.5668, 126.9784, '서울시청', 0, 11), ('jogye', 37.5740, 126.9820, '조계사', 0, 8)]),
+  jamsil=(37.5120, 127.1010, 750, 2.7, (14, 45), [
+    ('lotte', 37.5126, 127.1026, '롯데월드타워', 0, 11), ('magic', 37.5088, 127.1001, '롯데월드 매직아일랜드', 0, 11), ('adventure', 37.5112, 127.0981, '롯데월드 어드벤처', 0, 15)]),
+  namsan=(37.5565, 126.9805, 850, 3.0, (9, 34), [
+    ('nseoul', 37.5512, 126.9882, 'N서울타워', 0, 12), ('sungnye', 37.5600, 126.9754, '숭례문', 0, 9), ('cathedral', 37.5633, 126.9873, '명동대성당', 0, 9),
+    ('oldstation', 37.5560, 126.9716, '옛 서울역', 1.571, 10), ('bank', 37.5620, 126.9805, '한국은행 화폐박물관', .5, 8)]),
   tokyo=(35.7122, 139.8030, 850, 3.0, (8, 24), [
     ('skytree', 35.7100, 139.8107, '도쿄 스카이트리', 0, 12), ('sensoji', 35.7147, 139.7967, '센소지', 0, 13), ('pagoda', 35.7144, 139.7955, '센소지 오층탑', 0, 7), ('kaminari', 35.7111, 139.7963, '가미나리몬', 0, 4),
     ('flame', 35.7098, 139.8003, '아사히 황금 불꽃', 0, 8), ('torii', 35.7151, 139.7976, '아사쿠사 신사', 0, 4)]),
@@ -28,9 +33,11 @@ C = dict(
 W = dict(motorway=7.5, trunk=7.8, primary=7.2, secondary=6.4, tertiary=5, residential=3.7, unclassified=3.7, living_street=3.2, pedestrian=3.2, service=2)
 DRIVE = set(W) - {'pedestrian', 'service'}
 GREEN = {'park', 'horticulture', 'managed', 'recreation', 'cemetery', 'golf'}
+import os
 src, out = sys.argv[1:3]; only = sys.argv[3:]
 D = {t: pickle.load(open(f'{src}/{t}.pkl', 'rb')) for t in ('building', 'segment', 'water', 'land_use')}
 KO = {'言問通り':'고토토이도리', '雷門通り':'가미나리몬도리', '仲見世通り':'나카미세도리', '浅草通り':'아사쿠사도리', '江戸通り':'에도도리', '馬道通り':'우마미치도리', '国際通り':'고쿠사이도리', '伝法院通り':'덴보인도리', '春日通り':'가스가도리', '清澄通り':'기요스미도리', '三ツ目通り':'미쓰메도리', '隅田公園':'스미다공원', 'ホッピー通り':'홋피도리', '花やしき通り':'하나야시키도리', '千束通り':'센조쿠도리', '浅草六区通り':'아사쿠사 롯쿠도리', '新仲見世':'신나카미세', 'タワービュー通り':'타워뷰도리', '桜橋通り':'사쿠라바시도리', '墨堤通り':'보쿠테이도리', '水戸街道':'미토가도', '曳舟川通り':'히키후네가와도리', '雷門仲通り':'가미나리몬 나카도리', 'オレンジ通り':'오렌지도리', '浅草中央通り':'아사쿠사 주오도리', '観音通り':'간논도리', '小梅通り':'고우메도리', '見番通り':'겐반도리'}        # 도쿄 큰길은 한국어 발음을 함께 적는다
+if os.path.exists(f'{src}/land.pkl'): D['land'] = pickle.load(open(f'{src}/land.pkl', 'rb'))      # 산과 숲 (있을 때만)
 def ko(o):
     n = o.get('names') or {}; v = dict(n.get('common') or []).get('ko') or n.get('primary') or ''
     return '' if any(k in v for k in ('号', '交差点')) else KO[v] + ' ' + v if v in KO else v
@@ -83,7 +90,7 @@ for key, (la0, lo0, half, s, hdef, marks) in C.items():
     big = collections.Counter(find(e[0]) for e in edges if e[2] in DRIVE).most_common(1)[0][0]
     roads = unary_union([LineString(e[4]).buffer(W[e[2]] / 2, cap_style='round') for e in edges]); shapely.prepare(roads)
     # 녹지와 광장
-    lu = [(o['subtype'], G(o)) for o in D['land_use'][key]]
+    lu = [(o['subtype'], G(o)) for o in D['land_use'][key]] + [('park', G(o)) for o in D.get('land', {}).get(key, []) if o['subtype'] in ('forest', 'grass', 'shrub')]
     green = unary_union([g for t, g in lu if t in GREEN and g.geom_type.endswith('Polygon')]).intersection(B).difference(water)
     plaza = unary_union([g for t, g in lu if t == 'pedestrian' and g.geom_type.endswith('Polygon')]).intersection(B).difference(water).difference(green)
     paths = [q for f in feet for q in (lambda x: getattr(x, 'geoms', [x]))(f.intersection(green)) if q.geom_type == 'LineString' and q.length > 1.5]
@@ -112,6 +119,7 @@ for key, (la0, lo0, half, s, hdef, marks) in C.items():
             if p.area < 6.5 or not B.contains(p.centroid): continue
             p = p.intersection(B)
             m = o['height'] or (o['num_floors'] or 0) * 3.4 or rng.uniform(*hdef) * min(1, .55 + p.area / 160)
+            if not o['height'] and any(t == 'magic' and math.hypot(p.centroid.x - x, p.centroid.y - z) < 42 for t, x, z, *_ in mk): m = min(m, 8)      # 놀이공원 시설은 낮게
             u = max(2, m / s); u = u if u < 11 else min(24, 11 + (u - 11) * .16)
             for q0 in polys(p):
                 for x, z, w, d, ang in split(q0):

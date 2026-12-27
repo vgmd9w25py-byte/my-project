@@ -838,7 +838,7 @@ const choices = (id, obj, cur, set) => $(id).replaceChildren(...Object.entries(o
 const price = k => Math.round(UPS[k].cost * Math.pow(P.up[k] + 1, 1.5) / 10) * 10;
 function tab(id) { for (const t of ['tmain', 'tup', 'tset']) $(t).hidden = t !== id; }
 function menu() {
-  choices('maps', MAPS, P.map, k => { if (k !== P.map || !city || city.key !== k) { P.map = k; setTimeout(() => setup('classic', false), 30); } });
+  choices('maps', Object.fromEntries(MAP_ORDER.map(k => [k, {name: MAPS[k].tab || MAPS[k].name}])), P.map, k => { if (k !== P.map || !city || city.key !== k) { P.map = k; setTimeout(() => setup('classic', false), 30); } });
   choices('modes', MODES, P.mode, k => { P.mode = k; }); choices('diff', DIFF, P.diff, k => { P.diff = k; });
   $('skins').replaceChildren(...SKINS.map((c, i) => { const b = document.createElement('button'); b.style.setProperty('--c', c); b.setAttribute('aria-label', `구멍 색 ${i + 1}`); b.setAttribute('aria-pressed', c === P.skin); b.onclick = () => { P.skin = c; keep(); menu(); }; return b; }));
   $('ups').replaceChildren(...Object.entries(UPS).map(([k, u]) => {

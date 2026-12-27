@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>꿀꺽 시티</title>
-<meta name="claude:search" content="A 3D arcade game in Korean where the player drags a black hole around real city districts built from open map data: Seoul, New York, Tokyo, Paris, London and Rome, with real streets, buildings, rivers and landmarks. Swallow people, cars and buildings to grow and eat smaller rival holes. Four modes, boosters, missions, coins, upgrades, music and a minimap. Bright low-poly look with touch and keyboard controls. Similar to Hole.io.">
+<meta name="claude:search" content="A 3D arcade game in Korean where the player drags a black hole around real city districts built from open map data: Seoul (Gwanghwamun, Jamsil, Namsan), New York, Tokyo, Paris, London and Rome, with real streets, buildings, rivers and landmarks. Swallow people, cars and buildings to grow and eat smaller rival holes. Four modes, boosters, missions, coins, upgrades, music and a minimap. Bright low-poly look with touch and keyboard controls. Similar to Hole.io.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
@@ -37,7 +37,7 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
 .card{width:min(440px,100%);background:#fff;border-radius:28px;padding:16px;box-shadow:0 8px 0 #2a1a4a33;flex:none}
 .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .modes button{background:#eaf8fa;border-radius:16px;padding:10px 4px;font-size:17px;line-height:1.2}
-.modes button[aria-pressed=true],.three button[aria-pressed=true]{background:var(--ink);color:#fff}
+.modes button[aria-pressed=true],.cities button[aria-pressed=true]{background:var(--ink);color:#fff}
 #desc{margin:10px 2px;text-align:center;min-height:2.7em;display:grid;place-items:center;font-size:16px}
 .skins{display:flex;justify-content:space-between;margin-bottom:14px}
 .skins button{width:44px;height:44px;padding:0;border-radius:50%;background:radial-gradient(circle at 50% 60%,#160b2b 46%,var(--c) 49%);border:3px solid #fff}
@@ -50,7 +50,7 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
 #sum{text-align:center;margin:6px 0 12px}
 #final{list-style:none;margin:0 0 14px;padding:0}
 #final li{display:flex;gap:10px;padding:6px 12px;border-radius:12px}#final span{flex:1}#final .me{background:var(--sun)}
-.two{grid-template-columns:repeat(2,minmax(0,1fr))}.three{margin-bottom:8px}.three button{background:#fff1c9;padding:0}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}.cities{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}.cities button{background:#fff1c9;padding:0}
 #where,#src{margin:0 0 8px;text-align:center;font-size:14px}#src{margin:4px 0 0;font-size:13px}#src a{color:inherit}
 #street{position:absolute;right:var(--r);bottom:calc(var(--b) + 112px);background:#1f7a4d;color:#fff;border:2px solid #fff;border-radius:8px;padding:1px 10px;font-size:15px;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}#street:empty{display:none}
 #mini{position:absolute;inset:auto var(--r) var(--b) auto;width:104px;height:104px;border-radius:16px;border:3px solid #fff}
@@ -84,7 +84,7 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
   <h1>꿀꺽<br>시티</h1>
   <div class="card">
     <div id="tmain">
-      <div class="modes three" id="maps" role="group" aria-label="맵"></div>
+      <div class="modes cities" id="maps" role="group" aria-label="맵"></div>
       <p id="where"></p>
       <div class="modes two" id="modes" role="group" aria-label="모드"></div>
       <p id="desc">구멍을 끌고 다니며 도시를 삼키세요.</p>
