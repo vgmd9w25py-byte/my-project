@@ -1,0 +1,217 @@
+// 영어 원문이 키입니다. 빠진 문구는 영어로 표시됩니다.
+export const ko: Record<string, string> = {
+  'Search every question': '모든 질문 검색',
+  'Search questions': '질문 검색',
+  Categories: '분야',
+  Venue: '거래소',
+  Questions: '질문 목록',
+  'Sort by': '정렬',
+  All: '전체',
+  Tracking: '추적 중',
+  Economy: '경제',
+  Politics: '정치',
+  Sports: '스포츠',
+  Crypto: '코인',
+  Tech: '기술',
+  Weather: '날씨',
+  'Both venues': '둘 다',
+  Polymarket: '폴리마켓',
+  Kalshi: '칼시',
+  'Most traded': '거래 많은 순',
+  'Biggest price gap': '가격 차이 큰 순',
+  'Polymarket and Kalshi, side by side': '폴리마켓과 칼시를 한눈에',
+  'Open any question to research it before you decide. Sample data.':
+    '질문을 눌러 결정하기 전에 조사해 보세요. 예시 데이터예요.',
+  'Nothing tracked yet. Tap the star on a question to follow it here.':
+    '아직 추적 중인 질문이 없어요. 별을 누르면 여기에 모여요.',
+  'No questions match. Try another search or category.':
+    '맞는 질문이 없어요. 다른 검색어나 분야를 골라 보세요.',
+  'closes {d}': '{d} 마감',
+  'Track: {q}': '추적: {q}',
+  chance: '확률',
+  'Not listed': '없음',
+  '${v}M volume': '거래액 ${v}M',
+  '{g}¢ apart': '{g}¢ 차이',
+  'AI research': 'AI 리서치',
+  Details: '자세히',
+  'Ask AI': 'AI에게 묻기',
+  'Is {p}% too high?': '{p}%, 너무 높은 거 아닐까?',
+  'Is {p}% too low?': '{p}%, 너무 낮은 거 아닐까?',
+  'Already up {d} points. Too late?': '벌써 {d}%p 올랐는데, 늦었을까?',
+  'Already down {d} points. Too late?': '벌써 {d}%p 내렸는데, 늦었을까?',
+  'Prices differ by {g}¢. Same rules?': '가격이 {g}¢ 다른데, 규칙은 같을까?',
+  'What could prove you wrong?': '내 생각이 틀릴 이유는 뭘까?',
+  'A number means little without a price to compare it with. Shall we check that?':
+    '확률은 가격과 비교해야 의미가 있어요. 같이 확인해 볼까요?',
+  'You can be right about the event and still lose on the wording. Want to see how it settles?':
+    '결과를 맞혀도 판정 문구 때문에 질 수 있어요. 어떻게 판정되는지 볼까요?',
+  'It’s easy to collect reasons you’re right. Want to see the best reason you’re not?':
+    '내가 맞는 이유는 찾기 쉬워요. 틀릴 수 있는 가장 큰 이유도 볼까요?',
+  'A good view at a late price can still be a poor one. Shall we check the timing?':
+    '생각이 맞아도 늦게 들어가면 손해일 수 있어요. 타이밍을 확인해 볼까요?',
+  'Last one: want to see which events would change these odds?':
+    '마지막이에요. 어떤 일이 생기면 확률이 바뀌는지 볼까요?',
+  'How this settles': '판정 방법',
+  'AI research doesn’t cover this question yet': '이 질문은 아직 AI 리서치가 지원하지 않아요',
+  'We add questions once our models have enough data to be useful. Your request helps us choose what comes next.':
+    '모델에 쓸 데이터가 충분히 쌓이면 지원 종목을 늘려요. 요청해 주시면 다음 종목을 정할 때 참고할게요.',
+  Requested: '요청했어요',
+  'Request coverage': '지원 요청하기',
+  'Feb 2027': '2027년 2월',
+  'Mar 2027': '2027년 3월',
+  'Jan 2027': '2027년 1월',
+  'Mar 31, 2027': '2027년 3월 31일',
+  'Feb 28, 2027': '2027년 2월 28일',
+  'Jan 31, 2027': '2027년 1월 31일',
+  Close: '닫기',
+  'Track changes': '변화 추적',
+  '{a} of {b} checks done': '{b}개 중 {a}개 점검 완료',
+  Price: '가격',
+  Rules: '규칙',
+  'Counter-case': '반대 근거',
+  Timing: '타이밍',
+  Scenarios: '시나리오',
+  'Is this price fair?': '이 가격이 적당해?',
+  'How exactly does this settle?': '정확히 어떻게 판정돼?',
+  'What’s the case against my view?': '내 생각과 반대되는 근거는?',
+  'Am I too late?': '이미 늦었나?',
+  'What would change the odds?': '뭐가 확률을 바꿀까?',
+  'Before I show you our estimate:': '저희 추정치를 보여드리기 전에,',
+  'how likely do you think this is?': '얼마나 가능성이 있다고 보세요?',
+  'Setting your own number first makes it easier to spot when a price is swaying you.':
+    '내 숫자를 먼저 정하면, 시장 가격에 휩쓸리는 순간을 알아채기 쉬워요.',
+  'Your estimate': '내 예상',
+  'Set {n}% and continue': '{n}%로 정하고 계속',
+  'I’d say {n}%.': '나는 {n}%로 봐.',
+  'Noted. The market is at {p}%. What would you like to check first?':
+    '알겠어요. 시장은 {p}%예요. 뭐부터 확인할까요?',
+  'This demo isn’t connected to a research agent yet, so I can’t answer typed questions. Only the suggested checks work for now.':
+    '이 데모는 아직 AI에 연결되지 않아서 직접 입력한 질문에는 답할 수 없어요. 지금은 추천 질문만 작동해요.',
+  'Your brief is ready': '점검이 끝났어요',
+  'You started at {v}%, the market is at {p}%, and our range is {lo}–{hi}%. Has anything here changed your mind?':
+    '처음 예상은 {v}%, 시장은 {p}%, 저희 범위는 {lo}~{hi}%예요. 생각이 바뀐 부분이 있나요?',
+  'You’re tracking this question': '이 질문을 추적 중이에요',
+  'Tell me when this changes': '바뀌면 알려줘',
+  'Ask about this question': '이 질문에 대해 물어보기',
+  Ask: '질문',
+  'Sample data. Research only, not financial advice.':
+    '예시 데이터예요. 조사용이며 투자 조언이 아니에요.',
+  'Easy to miss': '놓치기 쉬워요',
+  'Market {n}%': '시장 {n}%',
+  'Our range {lo}–{hi}%': '저희 범위 {lo}~{hi}%',
+  'You {n}%': '나 {n}%',
+  'The market says {p}%. Our range is {lo}–{hi}%, so the price sits above it.':
+    '시장은 {p}%로 봐요. 저희 범위는 {lo}~{hi}%라서, 지금 가격이 더 높아요.',
+  'The market says {p}%. Our range is {lo}–{hi}%, so the price sits below it.':
+    '시장은 {p}%로 봐요. 저희 범위는 {lo}~{hi}%라서, 지금 가격이 더 낮아요.',
+  'The market says {p}%. Our range is {lo}–{hi}%, so the price sits inside it.':
+    '시장은 {p}%로 봐요. 저희 범위 {lo}~{hi}% 안에 있어요.',
+  ' The two venues are {g} points apart. Check that their rules match before comparing them.':
+    ' 두 거래소의 차이는 {g}%p예요. 비교하기 전에 판정 규칙이 같은지 확인하세요.',
+  'You’re at {v}%, above the market. Here is the best evidence the other way.':
+    '내 예상은 {v}%로 시장보다 높아요. 반대쪽의 가장 강한 근거예요.',
+  'You’re at {v}%, below the market. Here is the best evidence the other way.':
+    '내 예상은 {v}%로 시장보다 낮아요. 반대쪽의 가장 강한 근거예요.',
+  'You’re at {v}%, level with the market. Here is the best evidence the other way.':
+    '내 예상은 {v}%로 시장과 같아요. 반대쪽의 가장 강한 근거예요.',
+  'The price went from {a}% to {b}% over the period shown. Much of the news may already be in the price.':
+    '표시된 기간에 가격이 {a}%에서 {b}%로 움직였어요. 소식이 이미 가격에 많이 반영됐을 수 있어요.',
+  'The price went from {a}% to {b}% over the period shown. It has barely moved, so little new information has been priced in.':
+    '표시된 기간에 가격이 {a}%에서 {b}%로 움직였어요. 거의 그대로라 새로 반영된 정보가 적어 보여요.',
+  'Pick an event to see how our range would move.':
+    '사건을 고르면 저희 범위가 어떻게 움직이는지 볼 수 있어요.',
+  'Will January US CPI come in above 3.0%?': '미국 1월 소비자물가(CPI) 상승률이 3.0%를 넘을까?',
+  'Settles on the headline year-over-year figure in the first official release.':
+    '첫 공식 발표의 전년 대비 전체 물가 상승률로 판정해요.',
+  'The figure is rounded to one decimal. Exactly 3.0% settles as No.':
+    '소수 첫째 자리로 반올림해요. 정확히 3.0%면 ‘아니오’예요.',
+  'Fuel prices rose through the month': '한 달 내내 기름값이 올랐어요',
+  'Energy price series': '에너지 가격 자료',
+  'Shelter costs are easing slowly': '주거비가 천천히 내려가고 있어요',
+  'Rent index': '임대료 지수',
+  'Used car prices fell again': '중고차 가격이 또 떨어졌어요',
+  'Auction index': '경매 지수',
+  'Last year’s high base drops out': '작년의 높은 수치가 비교 기준에서 빠져요',
+  'Base-effect model': '기저효과 모델',
+  'Hot jobs report': '고용지표 강세',
+  'Fuel drops 5%': '기름값 5% 하락',
+  'Will the Fed cut rates at its March meeting?': '연준이 3월 회의에서 금리를 내릴까?',
+  'Settles on the target range announced after the scheduled meeting.':
+    '정기 회의 후 발표되는 목표 금리로 판정해요.',
+  'A cut made between meetings may not count. Read each venue’s wording.':
+    '회의 사이에 내린 금리는 인정되지 않을 수 있어요. 거래소별 문구를 확인하세요.',
+  'Hiring has slowed for three months': '채용이 석 달째 둔화됐어요',
+  'Payrolls series': '고용 자료',
+  'Futures lean towards a cut': '선물 시장은 인하 쪽으로 기울었어요',
+  'Rate futures': '금리 선물',
+  'Core inflation is still sticky': '근원 물가가 잘 안 내려가요',
+  'Core price series': '근원 물가 자료',
+  'Recent speeches urge patience': '최근 연설들은 신중론이 많아요',
+  'Speech tracker': '연설 기록',
+  'CPI above 3.0%': 'CPI 3.0% 초과',
+  'Unemployment jumps': '실업률 급등',
+  'Will Bitcoin set a new all-time high before April?': '비트코인이 4월 전에 사상 최고가를 넘을까?',
+  'Settles if the reference price trades above the previous record.':
+    '기준 가격이 이전 최고가를 넘으면 ‘예’예요.',
+  'The venues use different price feeds, so one could settle Yes and the other No.':
+    '거래소마다 기준 가격이 달라서 한쪽은 ‘예’, 다른 쪽은 ‘아니오’가 될 수 있어요.',
+  'Fund inflows turned positive': '펀드 자금이 순유입으로 바뀌었어요',
+  'Fund flow tracker': '펀드 자금 흐름',
+  'Implied volatility is too low for the move': '그만큼 오르기엔 예상 변동성이 낮아요',
+  'Options surface': '옵션 시장 자료',
+  'Past rallies of this size took longer': '과거 이 정도 상승은 더 오래 걸렸어요',
+  'Historical base rate': '과거 발생 비율',
+  'Rate cut confirmed': '금리 인하 확정',
+  'Two weeks of outflows': '2주 연속 자금 유출',
+  'Will a US government shutdown begin before March?': '3월 전에 미국 정부 셧다운이 시작될까?',
+  'Settles on an official lapse in funding for at least one agency.':
+    '한 곳 이상의 기관 예산이 공식적으로 끊기면 ‘예’예요.',
+  'A lapse of a few hours can count on one venue and not on the other.':
+    '몇 시간짜리 중단은 거래소에 따라 인정 여부가 다를 수 있어요.',
+  'No full-year bill has passed': '연간 예산안이 아직 통과되지 않았어요',
+  'Bill tracker': '법안 추적 자료',
+  'Short extensions are the usual outcome': '보통은 단기 연장으로 끝나요',
+  'Extension introduced': '연장안 발의',
+  'Talks break down': '협상 결렬',
+  'Will the pro football final go to overtime?': '미식축구 결승전이 연장전까지 갈까?',
+  'Settles Yes if any overtime period is played.': '연장전이 열리면 ‘예’예요.',
+  'Prices move fast in a close fourth quarter, so late entries often overpay.':
+    '4쿼터가 접전이면 가격이 급변해서 늦게 들어가면 비싸게 사기 쉬워요.',
+  'Both likely finalists play close games': '유력한 두 팀 모두 접전이 많아요',
+  'Team ratings': '팀 평가 자료',
+  'Overtime is rare in finals': '결승전 연장은 드물어요',
+  'Spread under 2 points': '예상 점수 차 2점 미만',
+  'Key player ruled out': '핵심 선수 결장',
+  'Will New York get over 10 inches of snow in January?':
+    '1월에 뉴욕에 눈이 10인치(25cm) 넘게 올까?',
+  'Settles on the monthly total from one named weather station.':
+    '지정된 관측소 한 곳의 월 합계로 판정해요.',
+  'Only that station counts. Totals elsewhere in the city don’t matter.':
+    '그 관측소만 인정돼요. 시내 다른 곳의 적설량은 상관없어요.',
+  'Long-range models favour a colder pattern': '장기 예보는 추운 날씨 쪽이에요',
+  'Ensemble forecast': '앙상블 예보',
+  'Most recent Januaries fell short': '최근 1월은 대부분 못 미쳤어요',
+  'Station history': '관측소 기록',
+  'Coastal storm forms': '해안 폭풍 발생',
+  'Mild first half': '1월 초중순 포근함',
+  'Will the top-ranked AI model change before March?': '3월 전에 1위 AI 모델이 바뀔까?',
+  'Settles on the leaderboard named in the rules, at the stated time.':
+    '규칙에 적힌 순위표를 정해진 시각에 확인해 판정해요.',
+  'Ties are broken by a rule in the fine print, not by who got there first.':
+    '동점이면 먼저 도달한 쪽이 아니라 세부 규칙으로 정해요.',
+  'The lead has changed often this year': '올해 1위가 자주 바뀌었어요',
+  'Leaderboard history': '순위표 기록',
+  'The current gap is wider than usual': '지금 격차가 평소보다 커요',
+  'Major release announced': '대형 출시 발표',
+  'No launches by February': '2월까지 출시 없음',
+  'Will Q4 US GDP growth be above 2.5%?': '미국 4분기 GDP 성장률이 2.5%를 넘을까?',
+  'Settles on the first estimate of annualised quarterly growth.':
+    '분기 성장률(연율) 첫 발표치로 판정해요.',
+  'Later revisions are ignored, even large ones.': '나중에 크게 수정돼도 반영하지 않아요.',
+  'Consumer spending held up': '소비가 잘 버텼어요',
+  'Card spending index': '카드 사용 지수',
+  'Net trade is likely to subtract': '무역이 성장률을 깎을 것 같아요',
+  'Trade balance series': '무역수지 자료',
+  'Strong retail sales': '소매판매 호조',
+  'Wide trade gap': '무역적자 확대',
+};
