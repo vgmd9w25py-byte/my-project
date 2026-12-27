@@ -17,5 +17,5 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 열면 현재가와 옵션 미결제 약정을 자동으로 불러오고, 가격대별로 매물과 매수 수요를 합산합니다.
 
 ## 예측 마켓 리서치 (Openline)
-`openline/` — 폴리마켓과 칼시의 질문을 나란히 보고 다섯 가지를 점검하는 React 화면 데모. 데이터는 모두 예시입니다.
+`openline/` — 미국 물가와 기준금리 질문을 거래 전에 다섯 가지로 점검하는 React 화면. 클리블랜드 연은의 공개 자료를 씁니다.
 실행 방법과 구조는 `openline/CLAUDE.md`에 있습니다.

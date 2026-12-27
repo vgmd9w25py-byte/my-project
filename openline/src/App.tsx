@@ -1,148 +1,143 @@
-import { useState } from 'react';
-import { MarketCard } from './components/MarketCard';
-import { ResearchSheet } from './components/ResearchSheet';
-import { markets, venues } from './data/markets';
-import { savedLang, saveLang, setLang, t } from './i18n';
-import { priceGap } from './pricing';
-import { useTracked } from './tracking';
-import type { Market, StepId } from './types';
+import { useEffect, useState } from 'react';
+import { Home } from './components/Home';
+import { Positions } from './components/Positions';
+import { QuestionPage } from './components/QuestionPage';
+import { emptyDraft, priceOf, type Draft } from './components/Ticket';
+import { saveLang, savedLang, setLang, t, type Lang } from './i18n';
+import { usePositions } from './positions';
+import { questions } from './questions';
+import { nowcast } from './stats';
+import { useWatched } from './watched';
 
-const categories = [
-  'All',
-  'AI research',
-  'Tracking',
-  'Economy',
-  'Politics',
-  'Sports',
-  'Crypto',
-  'Tech',
-  'Weather',
-];
-const venueFilters = ['Both venues', ...venues] as const;
+/** 화면을 다시 불러와도 쓰던 내용을 잃지 않게 넘기는 값 */
+export interface Saved {
+  drafts?: Record<string, Draft>;
+  sheet?: boolean;
+}
 
-export function App() {
-  const [lang, changeLang] = useState(savedLang);
+const pageFromHash = () => location.hash.slice(1) || 'home';
+
+export function App({ saved }: { saved: Saved }) {
+  const [lang, chooseLang] = useState<Lang>(savedLang);
   setLang(lang);
+  const [page, setPage] = useState(pageFromHash);
+  const [drafts, setDrafts] = useState(saved.drafts ?? {});
+  const [sheet, setSheet] = useState(saved.sheet ?? false);
+  const [positions, setPositions] = usePositions();
+  const [watched, watch] = useWatched();
 
-  const [category, setCategory] = useState('All');
-  const [venue, setVenue] = useState<(typeof venueFilters)[number]>('Both venues');
-  const [sort, setSort] = useState('volume');
-  const [query, setQuery] = useState('');
-  const [tracked, toggleTracked] = useTracked();
-  const [requested, setRequested] = useState<string[]>([]);
-  const [open, setOpen] = useState<{ market: Market; start?: StepId } | null>(null);
+  useEffect(() => {
+    const go = () => {
+      setPage(pageFromHash());
+      window.scrollTo(0, 0);
+    };
+    addEventListener('hashchange', go);
+    return () => removeEventListener('hashchange', go);
+  }, []);
+  useEffect(() => {
+    window.claude?.hot?.snapshot?.(() => ({ drafts, sheet }));
+  }, [drafts, sheet]);
 
-  const inCategory = (market: Market) => {
-    if (category === 'All') return true;
-    if (category === 'Tracking') return tracked.includes(market.id);
-    if (category === 'AI research') return market.covered;
-    return market.category === category;
+  const question = questions.find((q) => q.id === page);
+  const draftOf = (id: string) =>
+    drafts[id] ?? emptyDraft(questions.find((q) => q.id === id)!.start);
+  const change = (id: string, part: Partial<Draft>) =>
+    setDrafts((all) => ({
+      ...all,
+      [id]: { ...(all[id] ?? emptyDraft(questions.find((q) => q.id === id)!.start)), ...part },
+    }));
+  const open = (id: string) => {
+    location.hash = id;
   };
-  const visible = markets
-    .filter(inCategory)
-    .filter((market) => venue === 'Both venues' || market.prices[venue] !== null)
-    .filter((market) => t(market.question).toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) =>
-      sort === 'gap' ? (priceGap(b) ?? -1) - (priceGap(a) ?? -1) : b.volume - a.volume,
-    );
-  const otherLang = lang === 'ko' ? 'en' : 'ko';
 
   return (
     <>
       <header className="top">
-        <div className="wrap">
-          <strong className="brand">Openline</strong>
-          <input
-            id="search"
-            type="search"
-            aria-label={t('Search questions')}
-            placeholder={t('Search every question')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <button
-            className="lang"
-            lang={otherLang}
-            onClick={() => {
-              changeLang(otherLang);
-              saveLang(otherLang);
-            }}
+        <a className="logo" href="#home" onClick={() => setSheet(false)}>
+          Openline
+        </a>
+        <nav>
+          <a
+            href="#home"
+            aria-current={page !== 'positions' ? 'page' : undefined}
+            onClick={() => setSheet(false)}
           >
-            {otherLang === 'en' ? 'English' : '한국어'}
-          </button>
-        </div>
+            {t('Questions', '질문')}
+          </a>
+          <a
+            href="#positions"
+            aria-current={page === 'positions' ? 'page' : undefined}
+            onClick={() => setSheet(false)}
+          >
+            {t('Positions', '포지션')}
+            {positions.length > 0 && ` ${positions.length}`}
+          </a>
+        </nav>
+        <button
+          className="lang"
+          lang={lang === 'en' ? 'ko' : 'en'}
+          onClick={() => {
+            const next = lang === 'en' ? 'ko' : 'en';
+            saveLang(next);
+            chooseLang(next);
+          }}
+        >
+          {lang === 'en' ? '한국어' : 'English'}
+        </button>
       </header>
-
-      <nav className="cats" aria-label={t('Categories')}>
-        <div className="wrap">
-          {categories.map((name) => (
-            <button key={name} aria-pressed={name === category} onClick={() => setCategory(name)}>
-              {t(name)}
-              {name === 'Tracking' && tracked.length > 0 ? ` ${tracked.length}` : ''}
-            </button>
-          ))}
-        </div>
-      </nav>
-
-      <main className="wrap">
-        <div className="intro">
-          <div>
-            <h1>{t('Polymarket and Kalshi, side by side')}</h1>
-            <p>{t('Open any question to research it before you decide. Sample data.')}</p>
-          </div>
-          <div className="tools">
-            <div className="seg" role="group" aria-label={t('Venue')}>
-              {venueFilters.map((name) => (
-                <button key={name} aria-pressed={name === venue} onClick={() => setVenue(name)}>
-                  {t(name)}
-                </button>
-              ))}
-            </div>
-            <select
-              id="sort"
-              aria-label={t('Sort by')}
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-            >
-              <option value="volume">{t('Most traded')}</option>
-              <option value="gap">{t('Biggest price gap')}</option>
-            </select>
-          </div>
-        </div>
-
-        {visible.length > 0 ? (
-          <section className="grid" aria-label={t('Questions')}>
-            {visible.map((market) => (
-              <MarketCard
-                key={market.id}
-                market={market}
-                tracked={tracked.includes(market.id)}
-                onOpen={(start) => setOpen({ market, start })}
-                onTrack={() => toggleTracked(market.id)}
-              />
-            ))}
-          </section>
-        ) : (
-          <p className="empty">
-            {t(
-              category === 'Tracking' && tracked.length === 0
-                ? 'Nothing tracked yet. Tap the star on a question to follow it here.'
-                : 'No questions match. Try another search or category.',
-            )}
-          </p>
-        )}
-      </main>
-
-      {open && (
-        <ResearchSheet
-          key={open.market.id}
-          market={open.market}
-          start={open.start}
-          tracked={tracked.includes(open.market.id)}
-          requested={requested.includes(open.market.id)}
-          onTrack={() => toggleTracked(open.market.id)}
-          onRequest={() => setRequested([...requested, open.market.id])}
-          onClose={() => setOpen(null)}
+      {question ? (
+        <QuestionPage
+          key={question.id}
+          question={question}
+          draft={draftOf(question.id)}
+          sheet={sheet}
+          watched={watched.includes(question.id)}
+          onSheet={setSheet}
+          onDraft={(part) => change(question.id, part)}
+          onWatch={(on) => watch(question.id, on)}
+          onSave={() => {
+            const draft = draftOf(question.id);
+            const price = priceOf(draft);
+            if (!draft.side || price === null) return;
+            const now = new Date();
+            setPositions([
+              {
+                id: String(now.getTime()),
+                question: question.id,
+                outcome: draft.outcome,
+                side: draft.side,
+                price,
+                reason: draft.reason.trim(),
+                savedAt: now.toISOString(),
+                nowcast: nowcast(question.series),
+              },
+              ...positions,
+            ]);
+            change(question.id, emptyDraft(question.start));
+            setSheet(false);
+            open('positions');
+          }}
+        />
+      ) : page === 'positions' ? (
+        <Positions
+          positions={positions}
+          onRemove={(id) => setPositions(positions.filter((p) => p.id !== id))}
+        />
+      ) : (
+        <Home
+          watched={watched}
+          onWatch={(id) => watch(id)}
+          onPick={(id, outcome, side) => {
+            const same = draftOf(id).outcome === outcome;
+            change(id, {
+              outcome,
+              side,
+              decision: null,
+              ...(!same && { price: '', checked: false }),
+            });
+            setSheet(true);
+            open(id);
+          }}
         />
       )}
     </>
