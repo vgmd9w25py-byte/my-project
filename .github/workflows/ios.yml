@@ -24,7 +24,7 @@ jobs:
           -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet
   testflight:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     env:
       KEY_ID: ${{ secrets.ASC_KEY_ID }}
