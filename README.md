@@ -22,3 +22,8 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 - `game/save.js` 세이브. 바뀔 때마다 기기에 이중 저장하고, 클로드에서 열면 계정 저장소에도 올립니다. 저장 형식을 바꿀 때는 `SAVE_V`를 올리고 `clean()`에서 옛 기록을 변환하세요.
 - `node tests/test_save.js` 세이브 유실 시나리오 검사
 - 3D는 `game/three.min.js`(three.js r128, MIT)
+
+### 게임 파일 구성
+- `game/rig.js`: 캐릭터 모형, 관절, 영웅별 스킬 모션(`CLIPS`)과 무기별 기본 공격(`BASIC`)
+- `game/heroes.js`: 영웅 능력치(사거리 `rg`, 초당 공격 `as`, 동시 타격 `hit`), 고유 스킬 `UNIQ`, 진화 `EVO`, 스테이지
+- `game/fx.js`: 공격과 스킬 효과, `game/sound.js`: 효과음과 배경음, `game/stand.js`: 영웅 카드의 3D 전시대

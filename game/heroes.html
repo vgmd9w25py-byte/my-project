@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>영웅 디자인 시안</title>
-<meta name="claude:search" content="숫자게이트 돌격대 영웅 22명의 3D 캐릭터 디자인 시안. 일반, 희귀, 영웅, 전설, 신화 등급별로 전사, 마법사, 용족 등을 보고, 돌려 보며 대기, 달리기, 공격 모션을 재생한다. 굵은 외곽선의 만화풍 캐릭터 도감.">
+<meta name="claude:search" content="숫자게이트 돌격대 영웅 22명의 3D 캐릭터 디자인 시안. 일반, 희귀, 영웅, 전설, 신화 등급별로 전사, 마법사, 용족 등을 보고, 돌려 보며 대기, 달리기, 기본 공격, 스킬 모션과 진화 모습을 재생한다. 굵은 외곽선의 만화풍 캐릭터 도감.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
 <style>
@@ -16,7 +16,7 @@ h1{font:400 34px/1.05 var(--big);margin:0}
 .info b{display:inline-block;background:#15121f;border-radius:10px;padding:3px 12px;font:400 17px var(--big)}
 .info h2{font:400 clamp(32px,7vw,50px)/1.05 var(--big);margin:10px 0 8px}
 .info p{margin:0 0 14px;font-weight:700}
-.btn{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:18px}
+.btn{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:12px}[hidden]{display:none!important}
 button{font:400 18px var(--big);color:inherit;border:3px solid #15121f;cursor:pointer;border-radius:14px;min-height:46px}
 .btn button{background:#fff;color:#15121f;padding:6px 18px}.btn .on{background:#ffd23c}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -30,43 +30,33 @@ h3{font:400 26px var(--big);margin:26px 0 10px;color:var(--c)}
 @media(max-width:620px){.st{grid-template-columns:1fr;gap:0}#v{height:44vh}.info{text-align:center}.btn{justify-content:center}.g{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.g button{font-size:15px}}
 </style></head><body>
 <header id="top"><div class="in"><h1>영웅 디자인 시안</h1><div class="st"><canvas id="v" aria-label="선택한 영웅. 좌우로 끌면 돌아갑니다"></canvas>
-<div class="info"><b id="tier"></b><h2 id="nm"></h2><p id="sk"></p><div class="btn" id="clips"></div></div></div></div></header>
+<div class="info"><b id="tier"></b><h2 id="nm"></h2><p id="sk"></p><div class="btn" id="evo"></div><div class="btn" id="clips"></div></div></div></div></header>
 <main><div class="in" id="list"></div></main>
-<script src="three.min.js"></script><script src="heroes.js"></script>
+<script src="three.min.js"></script><script src="rig.js"></script><script src="heroes.js"></script><script src="fx.js"></script><script src="stand.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),T=THREE;
-const tm=new T.DataTexture(new Uint8Array([140,212,255]),3,1,T.LuminanceFormat);tm.minFilter=tm.magFilter=T.NearestFilter;tm.needsUpdate=true;
-const mat=new T.MeshToonMaterial({vertexColors:true,flatShading:true,gradientMap:tm}),ink=new T.MeshBasicMaterial({color:0x15121f,side:T.BackSide});
-const ren=new T.WebGLRenderer({antialias:true,alpha:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.1,20),sun=new T.DirectionalLight(0xfff2d8,.6);
-sun.position.set(-3,5,-5);sc.add(new T.HemisphereLight(0xffffff,0x8f9cc0,.72),sun);
-// 타격 효과: 모션의 터지는 순간에 나오는 조각들
-const fxM=new T.MeshBasicMaterial({color:0xffffff,transparent:true}),fx=new T.Group();for(let i=0;i<14;i++)fx.add(new T.Mesh(new T.OctahedronGeometry(.07),fxM));sc.add(fx);
-const rigs={};for(const h of HEROES)rigs[h.id]=rig(h,mat,ink);
-function draw(h,w,ht,clip,t,atk,ry,cv,zoom=1){
-  const b=rigs[h.id];sc.add(b.root);b.root.scale.setScalar(h.size||1);b.root.rotation.y=ry;pose(b,h,clip,t,atk);
-  const q=(atk-.42)/.4;fx.visible=q>0&&q<1;if(fx.visible){fxM.color.set(h.fx||'#fff2b0');fxM.opacity=1-q*q;fx.rotation.y=ry;fx.children.forEach((m,i)=>{const a=i*2.4,r=.15+q*(.35+i%4*.12);m.position.set(Math.cos(a)*r,.55+Math.sin(a)*r*.9,-.95-q*.35);m.scale.setScalar(1.5-q)})}
-  cam.aspect=w/ht;const d=4.9/zoom*(cam.aspect<.9?.9/cam.aspect:1);cam.position.set(0,1.25,-d);cam.lookAt(0,.74,0);cam.updateProjectionMatrix();
-  if(ren.domElement.width!==w||ren.domElement.height!==ht)ren.setSize(w,ht,false);
-  ren.render(sc,cam);sc.remove(b.root);const c=cv.getContext('2d');if(cv.width!==w||cv.height!==ht){cv.width=w;cv.height=ht}c.clearRect(0,0,w,ht);c.drawImage(ren.domElement,0,0);
-}
-let cur=HERO.dking,clip='atk',t0=0,turn=.45,px=null;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const [mat,ink]=heroMaterials();
+const ren=new T.WebGLRenderer({antialias:true,alpha:true}),stand=makeStand(ren,mat,ink);
+let cur=HERO.dking,evo=0,clip='idle',turn=.4,px=null;const now3=()=>form(cur,evo),play=()=>stand.show(now3(),clip);const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 $('list').innerHTML=[...RAR].map((r,i)=>[r,i]).reverse().map(([r,i])=>`<section style="--c:${r.c}"><h3>${r.n} 등급</h3><div class="g">${HEROES.filter(h=>h.r===i).map(h=>`<button data-h="${h.id}"><canvas></canvas>${h.n}<small>${h.job}</small></button>`).join('')}</div></section>`).join('');
 const cards=[...document.querySelectorAll('.g button')].map(b=>({b,h:HERO[b.dataset.h],cv:b.firstChild,on:true,done:false}));
 const io=new IntersectionObserver(l=>l.forEach(e=>{cards.find(c=>c.b===e.target).on=e.isIntersecting}));cards.forEach(c=>io.observe(c.b));
 const SK={bomb:'폭발',bolt:'연쇄 번개',beam:'관통',ice:'빙결',heal:'병력 증원',rage:'공격 강화',gold:'코인 획득',gate:'게이트 강화'};
-function show(){const r=RAR[cur.r];$('top').style.setProperty('--c',r.c);$('tier').textContent=`${r.n} · ${cur.job}`;$('nm').textContent=cur.n;$('sk').textContent=`스킬 계열: ${SK[cur.k]}`;
-  $('clips').innerHTML=[['atk','공격'],['idle','대기'],['run','달리기']].map(([k,n])=>`<button data-k="${k}" class="${k===clip?'on':''}">${n}</button>`).join('');cards.forEach(c=>c.b.classList.toggle('on',c.h===cur))}
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=HERO[b.dataset.h];t0=performance.now();show();if(scrollY>300)scrollTo({top:0,behavior:still?'auto':'smooth'})};
-$('clips').onclick=e=>{const b=e.target.closest('button');if(b){clip=b.dataset.k;t0=performance.now();show()}};
+function show(){const r=RAR[cur.r],f=now3(),u=UNIQ[cur.id];$('top').style.setProperty('--c',r.c);$('tier').textContent=`${r.n} · ${cur.job}`;$('nm').textContent=f.n;
+  $('sk').innerHTML=`${cur.far?'원거리':'근접'}, 사거리 ${cur.rg}, 초당 ${cur.as}회, 한 번에 ${cur.hit}마리<br>${u?`고유 스킬 ${u.n}: ${u.t}`:`스킬: ${SK[cur.k]}`}`;
+  $('evo').hidden=!u;$('evo').innerHTML=u?['기본','1차 진화','2차 진화'].map((n,k)=>`<button data-e="${k}" class="${k===evo?'on':''}">${n}</button>`).join(''):'';
+  $('clips').innerHTML=[['idle','대기'],['atk','기본 공격'],['skill','스킬'],['run','달리기']].map(([k,n])=>`<button data-k="${k}" class="${k===clip?'on':''}">${n}</button>`).join('');cards.forEach(c=>c.b.classList.toggle('on',c.h===cur))}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=HERO[b.dataset.h];evo=0;play();show();if(scrollY>300)scrollTo({top:0,behavior:still?'auto':'smooth'})};
+$('evo').onclick=e=>{const b=e.target.closest('button');if(b){evo=+b.dataset.e;play();show()}};
+$('clips').onclick=e=>{const b=e.target.closest('button');if(b){const was=stand.fighting();clip=b.dataset.k;play();if(was!==stand.fighting())turn=stand.fighting()?1.12:.4;show()}};
 const V=$('v');V.onpointerdown=e=>{px=e.clientX;V.setPointerCapture(e.pointerId)};V.onpointermove=e=>{if(px!==null){turn+=(e.clientX-px)*.012;px=e.clientX}};V.onpointerup=V.onpointercancel=()=>px=null;
-const at=(h,t)=>{const d=TIME[h.m],c=t%(d+.55);return c<d?c/d:-1};
 let n=0;
-function frame(now){requestAnimationFrame(frame);n++;const dpr=Math.min(2,devicePixelRatio||1),t=(now-t0)/1000,W=Math.round(V.clientWidth*dpr),H=Math.round(V.clientHeight*dpr);
-  if(W&&H&&scrollY<innerHeight)draw(cur,W,H,clip==='run'?'run':'idle',t,clip==='atk'?at(cur,t):-1,turn,V,1.12);
-  // 작은 카드는 나눠서 갱신한다
-  const vis=cards.filter(c=>c.on&&(!still||!c.done));for(let i=0;i<Math.min(3,vis.length);i++){const c=vis[(n*3+i)%vis.length],s=Math.round(Math.min(200,c.cv.clientWidth*dpr));if(s){draw(c.h,s,s,'idle',now/1000,-1,.35,c.cv,c.h.r<3?1.3:1.12);c.done=true}}
+function frame(now){requestAnimationFrame(frame);n++;const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(V.clientWidth*dpr),H=Math.round(V.clientHeight*dpr);
+  if(W&&H&&scrollY<innerHeight)stand.tick(V,W,H,turn,now);
+  // 작은 카드는 한 번에 하나씩 갱신한다
+  const vis=cards.filter(c=>c.on&&(!still||!c.done));if(vis.length){const c=vis[n%vis.length],s=Math.round(Math.min(200,c.cv.clientWidth*dpr));if(s){stand.snap(c.h,c.cv,s,.38,now/1000);c.done=true}}
 }
-show();requestAnimationFrame(frame);
+play();show();requestAnimationFrame(frame);
 }
 </script></body></html>

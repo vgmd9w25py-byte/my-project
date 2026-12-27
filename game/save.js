@@ -9,7 +9,7 @@ const saveBox=(()=>{
     o=o&&typeof o==='object'?JSON.parse(JSON.stringify(o)):{};
     const lv={},heroes={},src=o.heroes&&typeof o.heroes==='object'?o.heroes:{};
     for(const k of['men','dmg','rate','gold'])lv[k]=num(o.lv?.[k]);
-    for(const id in src)if(/^[a-z0-9]{1,20}$/.test(id))heroes[id]={lv:num(src[id]?.lv,1,1),n:num(src[id]?.n)};
+    for(const id in src)if(/^[a-z0-9]{1,20}$/.test(id)){heroes[id]={lv:num(src[id]?.lv,1,1),n:num(src[id]?.n)};const e=Math.min(2,num(src[id]?.evo));if(e)heroes[id].evo=e}
     if(!heroes.rookie)heroes.rookie={lv:1,n:0};
     const team=(Array.isArray(o.team)?o.team:['rookie']).filter((id,i,a)=>HERO[id]&&heroes[id]&&a.indexOf(id)===i).slice(0,3),s=o.shop||{};
     // 난이도별로 다음에 깰 스테이지(1~121). 예전 기록은 이어진 번호 하나라서 나눠 담는다
@@ -22,7 +22,7 @@ const saveBox=(()=>{
     for(const k of['coins','gems','stage','z','best','pulls'])m[k]=Math.max(a[k],b[k]);
     m.prog=a.prog.map((x,i)=>Math.max(x,b.prog[i]));
     for(const k in m.lv)m.lv[k]=Math.max(a.lv[k],b.lv[k]);
-    for(const id of new Set([...Object.keys(a.heroes),...Object.keys(b.heroes)])){const x=a.heroes[id]||{lv:0,n:0},y=b.heroes[id]||{lv:0,n:0};m.heroes[id]=x.lv!==y.lv?{...(x.lv>y.lv?x:y)}:{lv:x.lv,n:Math.max(x.n,y.n)}}
+    for(const id of new Set([...Object.keys(a.heroes),...Object.keys(b.heroes)])){const x=a.heroes[id]||{lv:0,n:0},y=b.heroes[id]||{lv:0,n:0};m.heroes[id]=x.lv!==y.lv?{...(x.lv>y.lv?x:y)}:{lv:x.lv,n:Math.max(x.n,y.n)};const e=Math.max(x.evo||0,y.evo||0);if(e)m.heroes[id].evo=e}
     if(a.shop.day===b.shop.day)m.shop={day:a.shop.day,roll:Math.max(a.shop.roll,b.shop.roll),got:[...new Set([...a.shop.got,...b.shop.got])]};
     return m;
   }
