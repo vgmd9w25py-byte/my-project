@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>USAR 자금 추적</title>
+<meta name="claude:search" content="Korean-language stock tracker for USA Rare Earth (USAR). Shows company targets against actuals, a price ladder of large holders' cost levels, a combined supply-pressure view that merges holders, option open interest and typed-in order book levels by price, and short interest checks around year end. The reader updates figures, which are saved, and can ask Claude questions. Stone, black and brick styling; also called a holder overhang or exit tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#000,#f3efe9);--panel:light-dark(#fff,#24211e);--soft:light-dark(#57524b,#b9b1a6);--line:light-dark(#c9c4bb,#443f39);--hot:light-dark(#b8301a,#ff8468);--bar:light-dark(#2b2825,#d9d2c8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+header,main{max-width:860px;margin:auto;padding:20px 16px}
+header{padding-bottom:12px}
+h1{font-size:32px;line-height:1.1;margin:0 0 14px}h2{font-size:23px;line-height:1.25;margin:0 0 6px}h3{font-size:17px;margin:0}
+p{margin:0 0 12px;max-width:66ch}small,.s{font-size:14px;color:var(--soft)}a{color:inherit}
+nav{position:sticky;top:0;z-index:3;background:var(--ink);display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{background:none;color:var(--bg);border:0;border-radius:0;min-height:50px;padding:0}
+nav [aria-selected=true]{background:var(--hot);color:light-dark(#fff,#171513);font-weight:700}
+button{font:inherit;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer}
+button.o{background:none;color:var(--ink)}button:disabled{opacity:.5}
+input,select,textarea{font:inherit;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--soft);border-radius:4px;background:var(--panel);color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>label{flex:1 1 120px}label{font-size:14px;color:var(--soft)}
+section{margin-bottom:36px}.panel{background:var(--panel);padding:16px;border-radius:4px}
+.item{background:var(--panel);padding:16px;border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.top b{white-space:nowrap}
+.track{height:12px;background:var(--line);border-radius:2px;margin:10px 0 6px}.track i{display:block;height:100%;background:var(--bar);border-radius:2px}
+.big{font-size:40px;line-height:1.1;font-weight:700}.hot{color:var(--hot);font-weight:700}
+#ladder{position:relative;height:460px;background:var(--panel);border-radius:4px;overflow:hidden}
+.lv{position:absolute;left:12px;right:8px;height:20px;margin-top:-10px;display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;white-space:nowrap}
+.lv b{width:46px;text-align:right;flex:none}.lv i{height:14px;background:var(--bar);border-radius:0 4px 4px 0;flex:none}
+#now{position:absolute;left:0;right:0;border-top:2px solid var(--hot)}#now b{position:absolute;right:0;bottom:0;background:var(--hot);color:light-dark(#fff,#171513);font-size:14px;padding:1px 8px}
+#zone{position:absolute;left:0;right:0;background:var(--hot);opacity:.14}
+.hb{display:grid;grid-template-columns:92px 1fr 74px;gap:8px;align-items:center;font-size:14px;margin:8px 0}.hb i{display:block;height:18px;background:var(--bar);border-radius:0 4px 4px 0}.hb b{text-align:right}
+ul{padding-left:20px;margin:0 0 12px}li{margin:4px 0}
+#ans{white-space:pre-wrap}[hidden]{display:none!important}
+</style></head><body>
+<header><h1>USAR 자금 추적</h1>
+<div class="row" style="align-items:center"><div><div class="big" id="now0">—</div><small id="nowSub">불러오는 중…</small></div><button id="refresh" style="margin-left:auto">새로고침</button></div>
+<details style="margin-top:10px"><summary class="s" style="cursor:pointer;min-height:44px;display:flex;align-items:center">가격 직접 넣기</summary><div class="row" style="margin-top:8px"><label>주가(달러)<input id="price" inputmode="decimal" autocomplete="off"></label><button id="savePrice">저장</button></div></details>
+<p class="s" id="msg" role="status" style="margin:8px 0 0"></p></header>
+<nav role="tablist" aria-label="화면"></nav>
+<main>
+<div id="goal">
+<section><h2>2027년 목표까지 생산을 5배로 늘려야 해요</h2><p class="s">브라질 광산의 4분기 판매 목표 325톤을 1년으로 환산한 1,300톤과 2027년 말 목표 6,400톤을 비교했어요. 판매량과 생산능력의 비교라 참고용입니다.</p><div class="panel" id="ramp"></div></section>
+<section><h2>회사가 제시한 목표</h2><p class="s">새 실적이 나오면 현재값을 넣어 저장하세요. 달성률이 다시 계산돼요.</p><div id="targets"></div></section>
+<section><h2>목표 달성에 필요한 것</h2><div id="needs"></div></section>
+<section><h2>분기 매출</h2><p class="s">단위 백만 달러, SEC 공시 데이터. 회사가 제시한 매출 목표는 찾지 못했어요.</p><div class="panel" id="rev"></div></section>
+</div>
+<div id="exit" hidden>
+<section><h2 id="exitTitle"></h2><p class="s">막대 길이는 처음 받은 물량이에요. 붉은 띠는 12월 증자 투자자가 10~25% 수익을 보는 구간으로, 이 비율은 가정입니다.</p><div id="ladder"></div></section>
+<section><h2>자금별 매도 가능성</h2><p class="s">남은 물량은 아직 공시로 확인되지 않았어요. 2월 중순 기관 공시가 나오면 넣어 주세요. 비워 두면 처음 물량으로 계산합니다.</p><div id="holders"></div></section>
+<section><h2>매수 쪽 신호</h2><div class="panel"><p>블리처 이사가 12월 16일 4.66달러에 60만 주를 샀어요. 매수 후 6개월 안에 팔아 얻은 차익은 회사에 돌려줘야 해서 당분간 팔 가능성이 낮아요. <a href="https://www.sec.gov/Archives/edgar/data/0001970622/000145842326000014/wk-form4_1797505660.xml">Form 4</a></p></div></section>
+<section><h2>눈여겨볼 날짜</h2><div id="dates"></div></section>
+</div>
+<div id="flow" hidden>
+<section><h2 id="where"></h2><div class="panel" id="pos"></div></section>
+<section><h2>옵션 자금의 성격</h2><div id="okind"></div><div class="panel" id="oread" hidden><div id="oreadT" aria-live="polite"></div><ul id="oreadS" class="s"></ul></div></section>
+<section><h2 id="flowTitle"></h2><p class="s">가격대마다 자금을 모두 더해 순압력을 계산해요. 매물은 양수(빨강), 매수 수요는 음수로 보고, 각 자금의 매도 확률은 제가 정한 가정이에요.</p><div class="panel" id="press"></div></section>
+<section><h2>가격대별 내역</h2><div id="levels"></div></section>
+<section><h2>미결제 약정</h2><p class="s" id="oSrc"></p><div id="opt"></div>
+<div class="row"><label>만기<select id="oExp"><option>2027-01-15</option><option>2027-02-19</option><option>2027-03-19</option></select></label><label>행사가<input id="oK" inputmode="decimal" autocomplete="off"></label><label>종류<select id="oT"><option value="call">콜</option><option value="put">풋</option></select></label><label>미결제 약정(계약)<input id="oOI" inputmode="numeric" autocomplete="off"></label><button id="oSave">저장</button></div></section>
+<section><h2>호가창</h2><p class="s">실시간 호가는 받을 수 없어서, 보신 호가를 직접 넣으면 계산에 더해요. 넣은 값은 15분 동안만 반영돼요.</p><div id="book"></div>
+<div class="row"><label>가격<input id="bP" inputmode="decimal" autocomplete="off"></label><label>수량(주)<input id="bQ" inputmode="numeric" autocomplete="off"></label><label>구분<select id="bS"><option value="ask">매도</option><option value="bid">매수</option></select></label><button id="bSave">저장</button><button id="bClear" class="o">비우기</button></div></section>
+</div>
+<div id="short" hidden>
+<section><h2 id="siTitle"></h2><p class="s" id="siSub"></p><div class="panel" id="si"></div></section>
+<section><h2>새 잔고 넣기</h2><div class="row"><label>기준일<select id="siDate"><option value="2026-12-31">2026-12-31</option><option value="2027-01-15">2027-01-15</option><option value="2027-01-29">2027-01-29</option></select></label><label>공매도 잔고(백만 주)<input id="siVal" inputmode="decimal" autocomplete="off"></label><button id="siSave">저장</button></div></section>
+<section><h2>1월 청산 가설 판정</h2><div class="panel"><p id="verdict"></p><p class="s" style="margin:0">판정 기준은 제가 정했어요. 12월 말 9,500만 주 이상이면 유지, 8,000만 주 이하면 약화. 1월 중순에 12월 말보다 15% 이상 줄면 지지로 봅니다.</p></div></section>
+<section><h2>청산되면 얼마나 살까</h2><div class="panel"><label for="cover">공매도 중 청산 비율</label><input id="cover" type="range" min="5" max="100" step="5" value="20" style="padding:0"><p id="coverOut" style="margin:8px 0 0"></p></div></section>
+<section><h2>공매도의 성격</h2><div id="siKind"></div></section>
+<section><h2>세금 원리</h2><ul><li><b>이익 난 공매도</b>는 되사는 거래일 기준이라, 1월에 청산하면 내년 소득이 돼요. <a href="https://www.lexology.com/library/detail.aspx?g=33618acc-6f6a-435d-8b30-7002bc169024">근거</a></li><li><b>손실 난 공매도</b>는 결제일 기준이라, 올해 손실로 쓰려면 12월 30일까지 되사야 해요.</li><li>연말 시가로 과세받는 펀드와 헤지 목적의 공매도는 1월까지 기다릴 이유가 적어요.</li></ul></section>
+</div>
+<div id="ask" hidden>
+<section><h2>클로드에게 묻기</h2><p class="s">앱에 있는 숫자와 웹 검색을 함께 써서 답해요. 답이 틀릴 수 있으니 출처를 확인하세요.</p><div class="row" id="presets" style="margin-bottom:12px"></div><label for="q">질문</label><textarea id="q" rows="3"></textarea><p style="margin-top:8px"><button id="go" disabled>물어보기</button> <button id="stop" class="o" hidden>멈추기</button></p><div class="panel" id="out" hidden><div id="ans" aria-live="polite"></div><ul id="src" class="s"></ul></div></section>
+</div>
+<p class="s">2026년 12월 27일 기준 자료예요. 매출과 발행 주식 수는 SEC 데이터로 확인했고, 나머지는 검색으로 확인해 공시 원문과 대조하지 않았어요. 매도 구간은 추정이며 투자 권유가 아닙니다.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const f=(n,d=0)=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const man=m=>m>=100?`${Math.floor(m/100)}억 ${f(m%100*100)}만 주`:`${f(m*100)}만 주`;
+const PR='https://www.sec.gov/Archives/edgar/data/0001970622/000121390026129151/',Q3='https://www.sec.gov/Archives/edgar/data/0001970622/000197062226000072/usar-20260930.htm',CALL='https://www.fool.com/earnings/call-transcripts/2026/11/10/usa-rare-earth-usar-q3-2026-earnings-call-transcript/',PLAN=PR+'ea031537401ex99-2.htm';
+const VOL=22.82,SHARES=430.4;
+const T=[
+{id:'sv4',n:'브라질 광산 4분기 판매',d:'2026-12-31',goal:325,u:'톤',s:'10월 선적 시작, 11월 첫 판매',src:CALL},
+{id:'sv27a',n:'브라질 광산 연 생산능력',d:'2027-06-30',goal:4000,u:'톤',s:'4분기 목표를 연 환산하면 1,300톤',src:PLAN},
+{id:'st1b',n:'스틸워터 자석 라인 1b 추가',d:'2027-06-30',goal:600,u:'톤',s:'첫 상업 판매는 했지만 원료 부족으로 생산 제한',src:PLAN},
+{id:'lcm',n:'영국 LCM 생산능력 증가',d:'2027-09-30',goal:30,u:'%',s:'사마륨 금속 설비 설치 예정',src:PLAN},
+{id:'sv27b',n:'브라질 광산 연 생산능력',d:'2027-12-31',goal:6400,u:'톤',s:'2분기 4,000톤 달성이 먼저',src:PLAN},
+{id:'rt',n:'라운드톱 광산 투자 결정',d:'2027-12-31',s:'기술 보고서가 2027년 3분기로 밀리면서 하반기로 지연',src:CALL}];
+const N=[
+['추가 자본 조달','2027-03-31','정부 계약상 3억 7,500만 달러에 브라질 광산 인수 현금을 더한 만큼 조달해야 해요. 12월의 3억 달러가 얼마나 인정되는지는 미확인이고, 모자라면 추가 증자가 나올 수 있어요.',Q3],
+['2027년 투자금 약 6억 5천만 달러',null,'회사는 정부 대출 없이도 전액 마련됐다고 발표했어요.',PLAN],
+['디스프로슘과 사마륨 원료',null,'3분기 매출이 줄어든 원인이에요. 확보하지 못하면 자석 목표도 늦어져요.',CALL]];
+const REV=[['2025년 4분기',1.643],['2026년 1분기',5.698],['2026년 2분기',5.821],['2026년 3분기',3.002]];
+const H=[
+{id:'dec',n:'12월 증자',p:5.42,m:55.35,src:PR+'ea031537401ex99-1.htm',j:x=>x>=5.962?['높음','10% 넘게 수익 중이라 차익을 확정하기 쉬운 구간이에요.']:x>=5.42?['중간','수익이 작아요. 10% 수익인 5.96달러부터 매도가 늘 수 있어요.']:['중간','손실 구간이에요. 반등보다 손절 매도를 조심할 때예요.']},
+{id:'sv',n:'브라질 광산 매각 측',p:19.7,m:126.85,src:'https://www.riotimesonline.com/usa-rare-earth-shares-serra-verde-sellers-brazil-mine/',j:()=>['중간','가격보다 날짜가 중요해요. 3분의 2는 매도 제한이 풀렸고, 나머지 약 4,228만 주는 2027년 3월 2일경 풀려요. 19.7달러는 인수가 환산값이고 실제 취득가는 공개되지 않았어요.']},
+{id:'pipe',n:'1월 투자자',p:21.5,m:69.8,src:'https://www.sec.gov/Archives/edgar/data/1970622/000197062226000009/ex991pressrelease2026-0129.htm',j:x=>x>=21.5?['높음','본전을 회복해 매도가 몰릴 수 있어요.']:today()<='2026-12-31'?['중간','손실이 커서 12월 31일까지 절세 매도가 나올 수 있어요. 이후에는 반등할 때 나눠 팔 가능성이 있어요.']:['낮음','손실이 커요. 반등할 때 나눠 팔 가능성이 있고, 본전인 21.50달러가 큰 벽이에요.']},
+{id:'war',n:'2025년 워런트',p:7,m:10.7,src:'https://secwatch.observer/filing/0001213900-26-129151',j:x=>x>=7?['높음','행사가 7달러를 넘어 행사 후 매도할 유인이 있어요.']:x>=5.42?['중간','행사가가 5.42달러로 내려갔다는 자료가 있어요. 맞다면 이미 행사 가능한 구간이에요.']:['낮음','행사가보다 낮아 행사할 유인이 적어요.']},
+{id:'doc',n:'미국 상무부',p:17.17,m:33.7,src:Q3,j:()=>['낮음','주식 1,610만 주와 행사가 17.17달러 워런트 1,760만 주예요. 정책 목적의 지분이라 단기 매도 가능성은 낮게 봤어요.']}];
+const D=[['2026-12-30','공매도 손실을 올해 처리할 마지막 매수일'],['2026-12-31','절세 매도 마지막 거래일'],['2027-02-16','기관의 12월 말 보유량 공시 마감(예상)'],['2027-03-02','브라질 광산 매각 측 마지막 매도 제한 해제(보도 기준)'],['2027-03-31','정부 계약상 자본 조달 기한']];
+const SI=[['2026-11-30',69.75],['2026-12-15',101.3]];
+const PROB={dec:x=>x>=5.962?.5:x>=5.42?.2:.12,sv:()=>.3,pipe:x=>x>=21.5?.6:.12,war:x=>x>=7?.45:x>=5.42?.2:.05,doc:()=>.02};
+let st={price:6.10,priceDate:'2026-12-24',actual:{},left:{},si:{},oi:{},cover:20,auto:{}},book=[],db=null,ready=false,sample=null,tab='goal',ctl=null;
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+const dd=d=>{const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);return n>0?`${n}일 남음`:n?'지남':'오늘'};
+const say=t=>$('msg').textContent=t,num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)&&n>=0?n:null};
+const link=u=>`<a href="${esc(u)}">출처</a>`;
+const bars=(a,max,fmt)=>a.map(([l,v])=>`<div class="hb"><span>${esc(l)}</span><i style="width:${Math.max(1,v/max*100)}%"></i><b>${fmt(v)}</b></div>`).join('');
+const oi=()=>{const m=new Map(OPT.map(o=>[o[0]+'|'+o[1]+'|'+o[2],o]));for(const[k,v]of Object.entries(st.oi)){const p=k.split('|');m.set(k,[p[0],+p[1],p[2],+v])}return[...m.values()].filter(o=>o[3]>0).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1])};
+const si=()=>{const m=new Map(SI);for(const[k,v]of Object.entries(st.si))m.set(k,+v);return[...m].sort((a,b)=>a[0]<b[0]?-1:1)};
+const TABS=[['goal','목표'],['exit','큰손'],['flow','수급'],['short','공매도'],['ask','클로드']];
+const OPT=[['2027-01-15',7.5,'call',5571],['2027-01-15',6,'put',4521],['2027-01-15',6,'call',2053],['2027-01-15',7.5,'put',360],['2027-01-15',12,'call',5763],['2027-01-15',3,'put',3823]];
+const KIND=[['헤지성','12월 증자 투자자가 5.42달러 물량의 위험을 줄이려 판 물량. 주식을 받으면 갚아요.','세금과 무관하게 빨리 닫혀요'],['차익거래','전환사채나 워런트와 묶인 공매도. 제인스트리트 같은 시장조성자 물량이 여기 섞여요.','가격 방향과 무관해요'],['방향성','주가 하락에 거는 물량. 올해 초 20달러대에서 들어왔다면 큰 이익이에요.','1월로 미룰 이유가 가장 큰 쪽']];
+document.querySelector('nav').innerHTML=TABS.map(([i,n])=>`<button role="tab" id="t-${i}" aria-controls="${i}">${n}</button>`).join('');
+function show(t){tab=TABS.some(x=>x[0]===t)?t:'goal';for(const[i]of TABS){$(i).hidden=i!==tab;$('t-'+i).setAttribute('aria-selected',i===tab)}}
+for(const[i]of TABS)$('t-'+i).onclick=()=>{show(i);scrollTo(0,0)};
+
+
+// Where the current price sits among every level the page knows.
+function position(){
+ const x=st.price,marks=[];
+ for(const h of H)marks.push({p:h.p,n:h.n,t:'큰손'});
+ for(const[e,k,t,c]of oi())if(c>=2000)marks.push({p:k,n:`${e.slice(5)} ${k}달러 ${t==='call'?'콜':'풋'}`,t:'옵션'});
+ marks.sort((a,b)=>a.p-b.p);
+ const below=marks.filter(m=>m.p<x).slice(-2).reverse(),above=marks.filter(m=>m.p>=x).slice(0,2);
+ return{below,above,x}
+}
+// Reads the option book: who is likely on each side at today's price.
+function optionKind(){
+ const x=st.price,O=oi(),out=[];
+ const sum=f2=>O.filter(f2).reduce((a,o)=>a+o[3],0);
+ const otmC=sum(o=>o[2]==='call'&&o[1]>x*1.05),itmC=sum(o=>o[2]==='call'&&o[1]<=x),
+       otmP=sum(o=>o[2]==='put'&&o[1]<x*.95),nearP=sum(o=>o[2]==='put'&&o[1]>=x*.95&&o[1]<=x*1.05),
+       far=sum(o=>o[2]==='call'&&o[1]>=x*1.8),tot=sum(()=>true)||1;
+ if(otmC)out.push(['상승에 거는 콜 매수',otmC,'현재가보다 높은 행사가의 콜이에요. 시장조성자는 이를 팔면서 주식을 사 두는 쪽이라, 주가가 오를수록 매수가 따라붙어요.']);
+ if(far)out.push(['멀리 거는 복권성 콜',far,'현재가의 1.8배가 넘는 행사가예요. 비용이 싸서 소액 투기나 꼬리 위험 대비로 쓰여요. 주가를 끌어올리는 힘은 약해요.']);
+ if(otmP)out.push(['하락 대비 풋',otmP,'현재가보다 낮은 행사가의 풋이에요. 보유자의 보험일 수도, 하락에 거는 쪽일 수도 있어요. 시장조성자는 이를 사면서 주식을 파는 쪽이에요.']);
+ if(nearP)out.push(['현재가 부근 풋',nearP,'가격이 이 근처에 머물면 가치가 빠르게 줄어요. 만기까지 눌림목이 생기기 쉬운 자리예요.']);
+ if(itmC)out.push(['이미 수익 구간의 콜',itmC,'행사가를 넘긴 콜이에요. 차익 실현 매도가 나오기 쉬워요.']);
+ return{out,tot,ratio:sum(o=>o[2]==='put')/(sum(o=>o[2]==='call')||1)}
+}
+// Everything the page knows, gathered per price level: holder supply, option
+// positioning and any order book the person typed in.
+function levels(){
+ const x=st.price,out=[];
+ const add=(p,kind,qty,note)=>{const k=Math.round(p*2)/2,r=out.find(o=>o.p===k)||(out.push({p:k,items:[],net:0}),out[out.length-1]);r.items.push({kind,qty,note});r.net+=qty};
+ for(const h of H){const m=st.left[h.id]??h.m,q=m*PROB[h.id](x);if(q>=.3)add(h.p,'holder',q,`${h.n} 매물, 보유 ${man(m)}의 ${f(PROB[h.id](x)*100)}%`)}
+ const s=si(),sh=s[s.length-1][1];
+ add(x*1.12,'short',-sh*st.cover/100,`공매도 ${f(st.cover)}% 청산 매수`);
+ for(const[e,k,t,c]of oi()){const sh2=c*100/1e6;
+  if(t==='call'&&k>=x)add(k,'opt',-sh2*.35,`${e.slice(5)} ${k}달러 콜 ${f(c)}계약, 시장조성자 매수 추정`);
+  if(t==='put'&&k<=x)add(k,'opt',sh2*.35,`${e.slice(5)} ${k}달러 풋 ${f(c)}계약, 시장조성자 매도 추정`)}
+ for(const b of book){const age=(Date.now()-b.t)/6e4;if(age>15)continue;add(b.p,'book',(b.s==='ask'?1:-1)*b.q/1e6,`직접 넣은 ${b.s==='ask'?'매도':'매수'} 호가 ${f(b.q)}주, ${f(age)}분 전`)}
+ return out.sort((a,b)=>a.p-b.p)
+}
+function drawFlow(){
+ const x=st.price,P=position(),K=optionKind();
+ const up=P.above[0],dn=P.below[0];
+ $('where').textContent=up&&dn?`현재가는 ${dn.p.toFixed(2)}달러와 ${up.p.toFixed(2)}달러 사이에 있어요`:up?`현재가 바로 위에 ${up.p.toFixed(2)}달러가 있어요`:'현재가가 표시된 모든 가격대 위에 있어요';
+ $('pos').innerHTML=[...P.above.slice().reverse().map(m=>[m,'위']),[{p:x,n:'현재가',t:''},'now'],...P.below.map(m=>[m,'아래'])].map(([m,w])=>`<div class="hb" style="grid-template-columns:62px 1fr auto"><b style="text-align:left${w==='now'?';color:var(--hot)':''}">${m.p.toFixed(2)}</b><span class="${w==='now'?'hot':''}">${esc(m.n)}</span><small>${w==='now'?'지금':m.t+' · '+(m.p>x?'+':'')+f((m.p/x-1)*100)+'%'}</small></div>`).join('')+`<small>위쪽은 저항, 아래쪽은 지지가 되기 쉬운 자리예요. 큰손은 매입가, 옵션은 미결제 약정 2,000계약 이상인 행사가예요.</small>`;
+ $('okind').innerHTML=K.out.map(([n,c,d])=>`<div class="item"><div class="top"><h3>${n}</h3><b>${f(c)}계약</b></div><div class="track"><i style="width:${c/K.tot*100}%"></i></div><p style="margin:0">${d}</p></div>`).join('')+`<div class="item"><p style="margin:0">풋콜 비율 ${f(K.ratio,2)}. ${K.ratio<.7?'콜이 많아요. 상승에 거는 자금이 우세하고, 주가가 오르면 시장조성자의 매수가 더 붙는 구조예요.':'풋이 적지 않아요. 방어 수요가 함께 있어 한쪽으로 쏠린 상태는 아니에요.'}</p></div>`;
+ $('oSrc').innerHTML=st.auto?.oiNote?esc(st.auto.oiNote):'아래 숫자는 날짜가 표시되지 않은 자료라 지금과 다를 수 있어요. 직접 넣으면 계산에 바로 반영돼요.';
+ const L=levels(),near=L.filter(l=>l.p>=x*.8&&l.p<=x*1.45);
+ const wall=near.filter(l=>l.net>0).sort((a,b)=>b.net-a.net)[0];
+ const sum=near.reduce((a,l)=>a+l.net,0);
+ $('flowTitle').textContent=wall?`${wall.p.toFixed(2)}달러에 가장 두꺼운 매물이 있어요`:'가까운 가격대에 뚜렷한 매물벽이 없어요';
+ const mx=Math.max(...L.map(l=>Math.abs(l.net)),1);
+ $('press').innerHTML=L.map(l=>{const w=Math.abs(l.net)/mx*50,sell=l.net>0;return `<div class="hb" style="grid-template-columns:52px 1fr 70px"><span>${l.p.toFixed(2)}</span><span style="display:flex"><i style="width:${sell?0:w}%;margin-left:auto;background:var(--soft);border-radius:4px 0 0 4px"></i><i style="width:${sell?w:0}%;background:var(--hot)"></i></span><b>${l.net>0?'+':''}${f(l.net,1)}M</b></div>`}).join('')+`<small>왼쪽 회색은 매수 수요, 오른쪽 빨강은 매물. 단위 백만 주. 현재가 ±20~45% 구간 합계는 ${sum>0?'매물 우위':'매수 우위'} ${f(Math.abs(sum),1)}M주예요.</small>`;
+ $('levels').innerHTML=near.slice().reverse().map(l=>`<div class="item"><div class="top"><h3>${l.p.toFixed(2)}달러</h3><b class="${l.net>0?'hot':''}">${l.net>0?'매물 +':'매수 '}${f(l.net,1)}M</b></div><ul style="margin:6px 0 0">${l.items.map(i=>`<li>${esc(i.note)} <span class="s">${i.qty>0?'+':''}${f(i.qty,1)}M</span></li>`).join('')}</ul></div>`).join('')||'<p>이 구간에 쌓인 물량이 없어요.</p>';
+ const O=oi(),tc=O.filter(o=>o[2]==='call').reduce((a,o)=>a+o[3],0),tp=O.filter(o=>o[2]==='put').reduce((a,o)=>a+o[3],0);
+ const mxo=Math.max(...O.map(o=>o[3]),1);
+ $('opt').innerHTML=`<div class="panel"><p style="margin:0 0 8px">콜 ${f(tc)}계약 대 풋 ${f(tp)}계약, 풋콜 비율 ${f(tp/tc,2)}. ${tp/tc<.7?'콜이 많아 상승에 거는 쪽이 우세해요.':'풋이 적지 않아 방어 수요도 있어요.'}</p>`+O.map(o=>`<div class="hb" style="grid-template-columns:118px 1fr 70px"><span>${o[0].slice(5)} ${o[1]} ${o[2]==='call'?'콜':'풋'}</span><i style="width:${o[3]/mxo*100}%;background:${o[2]==='call'?'var(--bar)':'var(--hot)'}"></i><b>${f(o[3])}</b></div>`).join('')+`<small>미결제 약정이 쌓인 행사가는 가격이 머무는 자리가 되기 쉬워요. <a href="https://www.insiderfinance.io/open-interest-levels/USAR">출처</a>, <a href="https://www.schwab.com/learn/story/todays-options-market-update">1월물 활동</a></small></div>`;
+ const b=book.filter(b=>(Date.now()-b.t)/6e4<=15).sort((a,b2)=>b2.p-a.p);
+ $('book').innerHTML=b.length?`<div class="panel">`+b.map(r=>`<div class="hb" style="grid-template-columns:62px 1fr 92px"><span>${r.p.toFixed(2)}</span><i style="width:${r.q/Math.max(...b.map(z=>z.q))*100}%;background:${r.s==='ask'?'var(--hot)':'var(--bar)'}"></i><b>${f(r.q)}</b></div>`).join('')+'</div>':'<p class="s">넣은 호가가 없어요.</p>';
+ $('siKind').innerHTML=KIND.map(([n,d,w])=>`<div class="item"><div class="top"><h3>${n}</h3><b class="s">${w}</b></div><p style="margin:4px 0 0">${d}</p></div>`).join('')+`<div class="item"><p style="margin:0">제인스트리트가 12월 14일 기준 5.5%(2,367만 주)를 보유한다고 신고했어요. 시장조성 성격이 강해 방향성 자금으로 보기 어려워요. ${link('https://6ix.com/filings/usa-rare-earth-schedule-13g-jane-street-group-llc-2026-12-18/f-5db0892d0c92')}</p></div>`;
+}
+function draw(){
+ const x=st.price;
+ if(document.activeElement!==$('price'))$('price').value=x.toFixed(2);
+ $('ramp').innerHTML=bars([['4분기 환산',1300],['2027년 2분기',4000],['2027년 말',6400]],6400,v=>f(v)+'톤');
+ $('rev').innerHTML=bars(REV,6,v=>f(v,1));
+ $('targets').innerHTML=T.map(t=>{const a=st.actual[t.id],p=t.goal&&a!=null?a/t.goal*100:null;return `<div class="item"><div class="top"><h3>${t.n}</h3><b>${t.goal?f(t.goal)+t.u:'결정'}</b></div><small>${t.d.replace(/-/g,'.')}까지, ${dd(t.d)}</small>${t.goal?`<div class="track"><i style="width:${Math.min(100,p||0)}%"></i></div><p>${p==null?'아직 넣은 실적이 없어요.':`<span class="hot">${f(p)}% 달성</span>, ${p>=100?'목표 도달':f(t.goal-a)+t.u+' 더 필요'}`} ${t.s}. ${link(t.src)}</p><div class="row"><label>현재값(${t.u})<input id="a-${t.id}" inputmode="decimal" autocomplete="off" value="${a!=null?esc(a):''}"></label><button data-a="${t.id}">저장</button></div>`:`<p>${t.s}. ${link(t.src)}</p>`}</div>`}).join('');
+ $('needs').innerHTML=N.map(([n,d,s,u])=>`<div class="item"><h3>${n}</h3>${d?`<small>${d.replace(/-/g,'.')}까지, ${dd(d)}</small>`:''}<p style="margin:4px 0 0">${s} ${link(u)}</p></div>`).join('');
+ $('exitTitle').textContent=x>=5.962&&x<=6.775?`${x.toFixed(2)}달러는 12월 투자자의 차익 매도 구간이에요`:x<5.42?`${x.toFixed(2)}달러에서는 표시한 큰손이 모두 손실이에요`:x<5.962?'12월 투자자의 매도 구간 바로 아래예요':'12월 투자자의 예상 매도 구간을 넘었어요';
+ const lo=Math.log(Math.min(4,x*.9)),hi=Math.log(Math.max(24,x*1.1)),y=v=>(hi-Math.log(v))/(hi-lo)*100;
+ $('ladder').innerHTML=`<div id="zone" style="top:${y(6.775)}%;height:${y(5.962)-y(6.775)}%"></div>`+H.map(h=>`<div class="lv" style="top:${y(h.p)}%"><b>${h.p.toFixed(2)}</b><i style="width:${h.m/126.85*28}%"></i><span>${h.n}</span></div>`).join('')+`<div id="now" style="top:${y(x)}%"><b>현재 ${x.toFixed(2)}</b></div>`;
+ $('holders').innerHTML=H.map(h=>{const[l,w]=h.j(x),left=st.left[h.id],m=left??h.m,g=(x/h.p-1)*100;return `<div class="item"><div class="top"><h3>${h.n}</h3><b class="${l==='높음'?'hot':''}">가능성 ${l}</b></div><p style="margin:4px 0">${h.id==='war'||h.id==='doc'?'행사가':h.id==='sv'?'환산가':'매입가'} ${h.p.toFixed(2)}달러, 현재 ${g>=0?'+':''}${f(g)}%<br>${left!=null?'남은 물량':'처음 물량'} ${man(m)}, 하루 평균 거래량의 ${f(m/VOL,1)}배</p><p>${w} ${link(h.src)}</p><div class="row"><label>남은 물량(백만 주)<input id="l-${h.id}" inputmode="decimal" autocomplete="off" value="${left!=null?esc(left):''}"></label><button data-l="${h.id}">저장</button></div></div>`}).join('');
+ $('dates').innerHTML=D.map(([d,n])=>`<div class="item top"><span>${n}</span><b>${d.slice(2).replace(/-/g,'.')}<br><small>${dd(d)}</small></b></div>`).join('');
+ const s=si(),[ld,lv]=s[s.length-1],pv=s[s.length-2][1],ch=(lv/pv-1)*100;
+ $('siTitle').textContent=`공매도 잔고가 직전보다 ${f(Math.abs(ch))}% ${ch>=0?'늘었어요':'줄었어요'}`;
+ $('siSub').textContent=`${ld} 기준 ${man(lv)}, 발행 주식의 약 ${f(lv/SHARES*100)}%. 발행 주식은 9월 말 공시에 12월 증자를 더한 추정치예요.`;
+ $('si').innerHTML=bars(s,Math.max(...s.map(a=>a[1])),v=>f(v,1)+'M')+'<small>M은 백만 주. <a href="https://massive.com/quote/usar">12월 15일 출처</a>, <a href="https://wiseek.ai/ticker/usar/">11월 30일 출처</a></small>';
+ const a=st.si['2026-12-31'],b=st.si['2027-01-15'];
+ $('verdict').innerHTML=a==null?'<b>아직 판단할 수 없어요.</b> 1월 중순에 나오는 12월 말 잔고가 필요해요.':b==null?(a>=95?'<b>가설 유지.</b> 공매도가 해를 넘겨 남아 있어요.':a<=80?'<b>가설 약화.</b> 12월에 이미 많이 청산됐어요.':'<b>판단 보류.</b> 일부만 줄었어요. 1월 중순 잔고를 기다리세요.'):(b<=a*.85?'<b>가설 지지.</b> 1월 들어 공매도가 뚜렷하게 줄었어요. 다만 이유가 세금인지는 이 숫자로 알 수 없어요.':'<b>지지하지 않음.</b> 1월 들어 공매도가 크게 줄지 않았어요.');
+ const au=st.auto||{};
+ $('now0').textContent=x.toFixed(2)+' 달러';
+ $('nowSub').textContent=`${st.priceDate||'날짜 미상'} 기준${au.chg!=null?`, 전일 대비 ${au.chg>0?'+':''}${f(au.chg,2)}%`:''}${au.vol?`, 거래량 ${f(au.vol/1e6,1)}M주`:''}${au.at?' · 자동 조회':''}`;
+ cover();drawFlow();
+}
+function cover(){const s=si(),v=s[s.length-1][1],c=+$('cover').value,m=v*c/100;$('coverOut').innerHTML=`<span class="big">${man(m)}</span><br>${c}%가 청산되면 하루 평균 거래량의 ${f(m/VOL,1)}배를 사들여요. 12월 증자 물량 5,535만 주${m>=55.35?'보다 많거나 같아요.':'의 '+f(m/55.35*100)+'%예요.'}`}
+$('cover').oninput=()=>{st.cover=+$('cover').value;cover();drawFlow()};
+$('cover').onchange=()=>save({cover:+$('cover').value},'청산 비율을 저장했어요.');
+$('oSave').onclick=()=>{const k=num($('oK').value),c=num($('oOI').value);if(!k||c==null)return say('행사가와 계약 수를 숫자로 넣어 주세요.');save({oi:{...st.oi,[$('oExp').value+'|'+k+'|'+$('oT').value]:c}},'옵션 미결제 약정을 저장했어요.');$('oK').value=$('oOI').value=''};
+$('bSave').onclick=()=>{const p=num($('bP').value),q=num($('bQ').value);if(!p||!q)return say('가격과 수량을 숫자로 넣어 주세요.');book.push({p,q,s:$('bS').value,t:Date.now()});$('bP').value=$('bQ').value='';draw();say('호가를 넣었어요. 15분 동안 반영돼요.')};
+$('bClear').onclick=()=>{book=[];draw();say('넣은 호가를 비웠어요.')};
+async function save(patch,ok){
+ const next={...st,...patch};
+ if(!db||!ready){st=next;draw();say('화면에는 반영했지만 저장소에 연결되지 않아 저장하지 못했어요.');return}
+ try{await db.doc('usar/state').set(next);st=next;draw();say(ok)}catch(e){say('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.')}
+}
+$('savePrice').onclick=()=>{const v=num($('price').value);if(!v)return say('주가를 숫자로 넣어 주세요.');save({price:v,priceDate:today()},`주가 ${v.toFixed(2)}달러를 저장했어요.`)};
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-l]');if(!b)return;const k=b.dataset.a?'actual':'left',id=b.dataset.a||b.dataset.l,raw=$((b.dataset.a?'a-':'l-')+id).value.trim(),v=num(raw),o={...st[k]};if(raw&&v==null)return say('숫자로 넣어 주세요.');if(raw)o[id]=v;else delete o[id];save({[k]:o},'저장했어요.')});
+$('siSave').onclick=()=>{const v=num($('siVal').value);if(!v||v>SHARES)return say('백만 주 단위로 넣어 주세요. 예: 95.2');save({si:{...st.si,[$('siDate').value]:v}},'공매도 잔고를 저장했어요.');$('siVal').value=''};
+const PS=['지금 가격에서 어떤 큰손이 먼저 팔 가능성이 커?','최근 일주일 USAR 뉴스와 공시를 목표 달성 관점에서 정리해줘','1월 공매도 청산 가설의 반대 근거를 찾아줘','추가 증자 가능성을 점검해줘'];
+$('presets').innerHTML=PS.map((p,i)=>`<button class="o" data-p="${i}" style="text-align:left;padding-block:8px">${p}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('[data-p]');if(b){$('q').value=PS[b.dataset.p];$('q').focus()}};
+const facts=()=>JSON.stringify({오늘:today(),주가:st.price,주가기준일:st.priceDate,목표:T.map(t=>({이름:t.n,기한:t.d,목표:t.goal,단위:t.u,현재값:st.actual[t.id]??'미확인',상황:t.s})),필요조건:N.map(n=>n.slice(0,3)),분기매출_백만달러:REV,큰손:H.map(h=>({이름:h.n,기준가:h.p,처음물량_백만주:h.m,남은물량:st.left[h.id]??'미확인',메모:h.j(st.price)[1]})),공매도_백만주:si(),공매도_성격:KIND.map(k=>k[0]+': '+k[1]),옵션_미결제약정:oi(),가격대별_순압력_백만주:levels().map(l=>({가격:l.p,순압력:+l.net.toFixed(2),내역:l.items.map(i=>i.note)})),일정:D});
+const err=e=>e?.code==='not_granted'?'클로드 사용이 허용되지 않았어요.':e?.code==='rate_limited'?'사용 한도에 걸렸어요. 잠시 뒤 다시 해 주세요.':'답을 받지 못했어요. 다시 시도해 주세요.';
+$('go').onclick=async()=>{const q=$('q').value.trim();if(!q||!sample)return;ctl=new AbortController();$('go').disabled=true;$('stop').hidden=false;$('out').hidden=false;$('ans').textContent='생각하는 중…';$('src').replaceChildren();
+ try{const r=await sample(`미국 주식 USAR(USA Rare Earth)을 보는 개인 투자자를 돕는다. 한국어 존댓말로, 마크다운 기호 없이 짧은 문단으로 답한다. 확인된 사실과 추정을 구분하고, 모르면 모른다고 한다. 결론을 먼저 말하고 반대 근거도 말한다. 수익을 보장하는 표현은 쓰지 않는다.\n\n앱 데이터(검색으로 모은 것이라 틀릴 수 있음):\n${facts()}\n\n질문: ${q}`,{signal:ctl.signal,cache:false,...(web?{webSearch:true}:{}),onText:({text})=>$('ans').textContent=text});
+  $('ans').textContent=r.text+(r.truncated?'\n\n(답이 길어 중간에 끊겼어요.)':'');
+  for(const s of r.sources||[])if(/^https?:\/\//.test(s.url)){const li=document.createElement('li'),a=document.createElement('a');a.href=s.url;a.textContent=s.title||s.url;li.append(a);$('src').append(li)}
+ }catch(e){$('ans').textContent=ctl.signal.aborted?'멈췄어요.':err(e)}
+ $('go').disabled=false;$('stop').hidden=true};
+$('stop').onclick=()=>ctl?.abort();
+// Pulls today's price and option book, then writes a reading of them.
+async function auto(){
+ if(!sample||!web){$('nowSub').textContent='자동 조회를 쓸 수 없어요. 가격을 직접 넣어 주세요.';return}
+ $('refresh').disabled=true;$('nowSub').textContent='현재 시세와 옵션 수급을 불러오는 중…';
+ try{
+  const r=await sample.json(`웹에서 나스닥 USAR(USA Rare Earth)의 최신 정보를 찾아라. 찾지 못한 값은 null로 둔다. 추측하지 마라. JSON만 답하라.
+{"price":최근 정규장 종가 숫자,"date":"YYYY-MM-DD","changePct":전일 대비 퍼센트 숫자,"volume":거래량 주식수 숫자,
+"expiry":"가장 가까운 월물 만기 YYYY-MM-DD","oi":[{"strike":숫자,"type":"call 또는 put","contracts":미결제약정 숫자}],
+"oiAsOf":"옵션 데이터 기준일 YYYY-MM-DD 또는 null","note":"옵션 수급을 한 문장으로"}`,{webSearch:true,cache:false});
+  const p=num(r?.price),d=String(r?.date||'').slice(0,10);
+  if(p){st.price=p;st.priceDate=/^\d{4}-\d\d-\d\d$/.test(d)?d:today();st.auto={...st.auto,chg:num(r.changePct)??(r.changePct<0?r.changePct:null),vol:num(r.volume),at:today()}}
+  if(Array.isArray(r?.oi)&&r.oi.length){const o={},e=String(r.expiry||'').slice(0,10);
+   for(const row of r.oi){const k=num(row?.strike),c=num(row?.contracts),t=row?.type==='put'?'put':'call';
+    if(k&&c!=null&&/^\d{4}-\d\d-\d\d$/.test(e))o[e+'|'+k+'|'+t]=c}
+   if(Object.keys(o).length){st.oi={...st.oi,...o};st.auto={...st.auto,oiNote:`옵션 데이터는 ${String(r.oiAsOf||'').slice(0,10)||'기준일 미상'}에 자동으로 불러온 값이에요. ${String(r.note||'')}`}}}
+  draw();say(p?'자동으로 불러왔어요. 숫자가 이상하면 직접 넣어 주세요.':'시세를 찾지 못했어요. 직접 넣어 주세요.');
+  if(p)save({price:st.price,priceDate:st.priceDate,oi:st.oi},'자동으로 불러온 값을 저장했어요.');
+  reading();
+ }catch(e){say(err(e));$('nowSub').textContent=st.priceDate?`${st.priceDate} 기준 저장된 값이에요.`:'가격을 직접 넣어 주세요.'}
+ $('refresh').disabled=false;
+}
+async function reading(){
+ if(!sample)return;const K=optionKind();$('oread').hidden=false;$('oreadT').textContent='읽는 중…';$('oreadS').replaceChildren();
+ try{const r=await sample(`미국 주식 USAR의 옵션 수급을 개인 투자자에게 설명한다. 한국어 존댓말, 마크다운 기호 없이 3~4문장. 어떤 성격의 자금이 들어와 있는지, 주가에 어떤 힘으로 작용하는지 말하고, 확실하지 않으면 그렇다고 말한다. 수익을 보장하는 표현은 쓰지 않는다.
+현재가 ${st.price} 달러. 미결제 약정: ${JSON.stringify(oi())}. 분류: ${JSON.stringify(K.out.map(o=>[o[0],o[1]]))}. 풋콜 비율 ${K.ratio.toFixed(2)}.
+최근 보도된 흐름도 웹에서 확인해 반영하라.`,{webSearch:true,cache:true,modelTier:'default',onText:({text})=>$('oreadT').textContent=text});
+  $('oreadT').textContent=r.text;
+  for(const sc of r.sources||[])if(/^https?:\/\//.test(sc.url)){const li=document.createElement('li'),a=document.createElement('a');a.href=sc.url;a.textContent=sc.title||sc.url;li.append(a);$('oreadS').append(li)}
+ }catch(e){$('oreadT').textContent=err(e)}
+}
+$('refresh').onclick=auto;
+let web=false;
+const hot=window.claude?.hot,boot=d=>{show(d?.tab||'goal');if(d?.q)$('q').value=d.q;if(d?.v)$('siVal').value=d.v;if(d?.b)book=d.b};
+hot?.snapshot?.(()=>({tab,q:$('q').value,v:$('siVal').value,b:book}));
+$('cover').value=st.cover;draw();say(`${st.priceDate} 종가예요.`);
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+(async()=>{sample=await window.claude?.use?.('sample')??null;if(!sample){$('out').hidden=false;$('ans').textContent='이 화면에서는 클로드를 쓸 수 없어요. 클로드 앱에서 로그인한 상태로 열어 주세요.';return}$('go').disabled=false;try{web=!!(await sample.limits()).webSearch}catch(e){}auto()})();
+(async()=>{db=await window.claude?.use?.('db')??null;if(!db)return;db.doc('usar/state').onSnapshot(s=>{if(!s.metadata?.fromCache)ready=true;if(s.exists){const d=s.data();const n=num(d.price);$('cover').value=num(d.cover)??20;st={price:n||6.1,priceDate:String(d.priceDate||''),actual:{...d.actual},left:{...d.left},si:{...d.si},oi:{...d.oi},cover:num(d.cover)??20,auto:{...d.auto}};if(!document.activeElement?.matches('main input'))draw();$('nowSub').textContent=`${st.priceDate} 기준 저장된 값이에요.`}},()=>say('저장된 값을 불러오지 못했어요.'))})();
+}
+</script></body></html>
