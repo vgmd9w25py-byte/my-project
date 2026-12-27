@@ -211,6 +211,10 @@ const fmt=n=>{n=Math.round(n);const a=Math.abs(n);return a<1e4?''+n:a<1e8?+(n/1e
 
 /* ---------- 저장과 강화 ---------- */
 const {save,store}=saveBox;
+// 시험용: 코인과 다이아를 늘 가득 채운다. 출시 전에 false로 바꾸면 원래 가지고 있던 재화로 돌아간다 (주소에 ?real을 붙여도 꺼짐)
+const TEST=true&&!location.search.includes('real'),RICH=99999999;
+function rich(){if(TEST){save.real=save.real||{coins:save.coins,gems:save.gems};save.coins=save.gems=RICH}else if(save.real){save.coins=+save.real.coins||0;save.gems=+save.real.gems||0;delete save.real;store()}}
+rich();
 const UPS=[
  ['men','병력',l=>`시작 ${6+2*l}명, 한도 ${100+4*l}%`],
  ['dmg','공격력',l=>`${100+12*l}%`],
@@ -808,7 +812,7 @@ let sel=topSel(),page='play',em=false;
 const DC=['#2f8fff','#ff8a1f','#e02f4f'];
 let zm=false;const zsel=()=>Math.min(DLEN,save.z);
 const sName=(s,z)=>{if(z)return `좀비 ${s}스테이지`;const i=stageInfo(s);return `${i.diff?DIFFS[i.diff]+' ':''}${i.no}스테이지`};
-function hud(){const p=$('prog'),B=G.boss,i=p.children[0],b=p.children[1],m=mode==='menu';p.className='prog'+(B?' boss':'');p.style.visibility=m?'hidden':'';
+function hud(){if(TEST&&(save.coins<RICH||save.gems<RICH))rich();const p=$('prog'),B=G.boss,i=p.children[0],b=p.children[1],m=mode==='menu';p.className='prog'+(B?' boss':'');p.style.visibility=m?'hidden':'';
   $('coin').textContent=fmt(save.coins+(mode==='run'&&!G.over?Math.floor(G.coins):0));$('gem').textContent=fmt(save.gems);$('gem').hidden=$('disk').hidden=!m;
   if(m){$('wall').hidden=true;$('gun').textContent='';return}
   const f=B?B.hp/B.max:G.endless?(G.P%352)/352:G.z?((G.sec-1)%PART+1-clamp(G.waveT/WAVE,0,1))/PART:(G.P-G.s0)/Math.max(1,(G.obj.find(o=>o.k==='mark'&&!o.used)?.d||G.P+1)-G.s0);i.style.width=`calc(${clamp(f,0,1)*100}% - 6px)`;
@@ -849,7 +853,7 @@ function diskCard(){if(mode!=='menu')return;closeCard();$('over').hidden=false;$
 $('disk').onclick=diskCard;
 saveBox.on(k=>{
   if(k==='state'){$('disk').classList.toggle('warn',['fail','retry','old'].includes(saveBox.status.state));if(!$('code').hidden)$('oP').textContent=saveText();return}
-  sel=topSel();muted();if(mode==='menu'){lobby();tab(page)}});
+  rich();sel=topSel();muted();if(mode==='menu'){lobby();tab(page)}});
 
 /* 영웅 */
 const hc=(h,x={})=>{const o=save.heroes[h.id];return `<${x.tag||'button'} class="hc ${x.cls||''}" data-h="${h.id}" style="--c:${RAR[h.r].c};${x.st||''}"><i>${RAR[h.r].n}</i>${x.tr||''}<img src="${faceOf(h)}" alt="">${look3(h).n}${x.foot??(o?`<span>Lv.${o.lv}</span>`:'')}</${x.tag||'button'}>`};
