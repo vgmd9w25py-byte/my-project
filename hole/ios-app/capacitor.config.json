@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.gulpcity.app",
+  "appName": "꿀꺽 시티",
+  "webDir": "www",
+  "backgroundColor": "#35c3d6",
+  "ios": {"contentInset": "never", "scrollEnabled": false}
+}
