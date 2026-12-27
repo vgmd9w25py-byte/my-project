@@ -197,7 +197,7 @@ button.poor{background:#c3cad6!important;color:#5a6474}
 <div id="toast" role="status" hidden></div>
 <div class="over" id="over" hidden><div class="card"><h2 id="oT"></h2><p id="oP"></p><p class="big" id="oC"></p><textarea id="code" aria-label="백업 코드" spellcheck="false" hidden></textarea><canvas id="hv" hidden></canvas><div id="oX"></div><button class="evo" id="o3" hidden></button><button class="main" id="o1"></button><button class="sub" id="o2"></button></div></div>
 <script src="three.min.js"></script>
-<script src="rig.js"></script>
+<script src="look.js"></script><script src="rig.js"></script>
 <script src="heroes.js"></script>
 <script src="foes.js"></script>
 <script src="fx.js"></script>
@@ -992,7 +992,7 @@ function frame(now){
   draw(paused?0:mode==='run'&&pref.x2&&hasPass('x2')?dt*2:dt);if((hudT-=dt)<=0){hudT=.08;hud()}
   ren.render(scene,cam);
 }
-size();menu();requestAnimationFrame(frame);saveBox.connect();
+size();menu();requestAnimationFrame(frame);saveBox.connect();setTimeout(()=>warmRigs(HEROES.map(look3)),400);
 window.gateGame={summon,fuse,sumCost,dex,setMode:m=>mode=m,HERO,form,ren,pref,PASS,BAL,canEvo,setTheme,kinds,evoBusy:()=>evoBusy,clearStage,sound,heroCard,hitObj,aim,get crew(){return crew},THEME,get dpr(){return dpr},get G(){return G},store,myDps:()=>myDps(),give,draw10,needN,needC,tab,setCrew,save,run,step,airstrike,menu,cost,HALF};
 }
 </script>

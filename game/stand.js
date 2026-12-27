@@ -15,10 +15,12 @@ function makeStand(ren,mat,ink){
       const b=rigs[H.id]=rigs[H.id]||rig(H,mat,ink),asp=w/ht,show=main&&S.fighting(),z=H.size||1;stage.add(b.root);b.root.scale.setScalar(z);pose(b,H,c,t,atk,name);
       dummy.visible=show;ped.forEach((p,i)=>{p.visible=main&&i===H.r;p.scale.setScalar(z)});const hid=[];if(!main)for(const m of stage.children)if(m.isMesh&&m.visible){m.visible=false;hid.push(m)}
       stage.rotation.y=ry;stage.position.set(show?Math.sin(ry)*FAR*.5:0,0,show?Math.cos(ry)*FAR*.5:0);
-      cam.aspect=asp;const d=main?(show?Math.max(6.4,9.2/asp):4.5*Math.max(1,1/asp)*(z>1?1.12:1)):H.r<3?3.5:4.1*z**.6;cam.position.set(0,main?1.4:1.15,-d);cam.lookAt(0,main?.74+(z-1)*.6:.72+(z-1)*.5,0);cam.updateProjectionMatrix();
+      cam.aspect=asp;const d=main?(show?Math.max(6.4,9.2/asp):4.5*Math.max(1,1/asp)*(z>1?1.12:1)):H.r<3?3.7:(H.wings||H.head==='storm'?4.75:4.35)*z**.6*(H.wk?1+(H.wk-1)*.3:1);cam.position.set(0,main?1.4:1.15,-d);cam.lookAt(0,main?.74+(z-1)*.6:.72+(z-1)*.5,0);cam.updateProjectionMatrix();
       if(ren.domElement.width!==w||ren.domElement.height!==ht){ren.setPixelRatio(1);ren.setSize(w,ht,false)}
       ren.setClearColor(0,0);ren.render(sc,cam);stage.remove(b.root);hid.forEach(m=>m.visible=true);
-      const q=cv.getContext('2d');if(cv.width!==w||cv.height!==ht){cv.width=w;cv.height=ht}q.clearRect(0,0,w,ht);q.drawImage(ren.domElement,0,0)},
+      const q=cv.getContext('2d');if(cv.width!==w||cv.height!==ht){cv.width=w;cv.height=ht}q.clearRect(0,0,w,ht);q.drawImage(ren.domElement,0,0);
+      // 작은 그림에서 날개나 뿔이 칸을 넘으면 네모로 잘리지 않고 스르르 사라지게 한다
+      if(plain){q.globalCompositeOperation='destination-in';for(const v of[0,1]){const g=q.createLinearGradient(0,0,v?0:w,v?ht:0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.09,'#000');g.addColorStop(v?1:.91,'#000');if(!v)g.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=g;q.fillRect(0,0,w,ht)}q.globalCompositeOperation='source-over'}},
     // 매 프레임: 모션이 타격 시점에 닿으면 효과를 쏜다
     tick(cv,w,ht,ry,now){
       const dt=Math.min(.05,(now-prev)/1000||0),t=(now-t0)/1000;prev=now;let atk=-1,name='skill';
