@@ -27,6 +27,8 @@ const T={
    for(const d of[a.save,b.save,main(c)]){assert.equal(d.stage,20);assert.equal(d.best,900);assert.equal(d.heroes.volt.lv,5);assert.ok(d.heroes.dking)}},
  async '쓴 재화가 되살아나지 않음'(){const c=cloud(),s={};let a=device(s,c);await a.connect();await sleep(60);a.save.gems=450;a.store();await sleep(100);a.save.gems=0;a.store();await sleep(100);a=device(s,c);await a.connect();await sleep(100);assert.equal(a.save.gems,0);assert.equal(main(c).gems,0)},
  async '백업 코드 왕복, 틀린 코드는 거절'(){const a=device({});a.save.stage=33;const k=a.code(),b=device({});assert.ok(b.load(' '+k+'\n'));assert.equal(b.save.stage,33);assert.ok(!b.load(k.slice(0,-3)));assert.ok(!b.load('hello'));assert.equal(b.save.stage,33)},
+ async '처음부터 시작하면 다른 기기에서도 새 기록이고, 코드로 되돌아감'(){const c=cloud(),a=device({},c);await a.connect();await sleep(60);a.save.stage=30;a.save.coins=99;a.save.heroes.dking={lv:9,n:0};a.store();await sleep(120);const k=a.code();a.reset();await sleep(120);
+   assert.equal(main(c).stage,1);const b=device({},c);await b.connect();await sleep(80);assert.equal(b.save.stage,1);assert.ok(!b.save.heroes.dking);assert.equal(b.save.gems,500);assert.ok(a.load(k));assert.equal(a.save.heroes.dking.lv,9)},
  async '저장이 막힌 브라우저에서도 게임은 됨'(){const a=device({__full:true});a.save.coins=1;a.store();assert.equal(a.status.localOK,false)},
  async '이상한 값이 와도 망가지지 않음'(){const a=device({});const d=a.clean({coins:'x',gems:-5,stage:null,heroes:{volt:{lv:NaN},'<b>':{lv:1}},team:['zzz','volt','volt'],lv:7});assert.deepEqual([d.coins,d.gems,d.stage,d.team],[0,0,1,['volt']]);assert.ok(!d.heroes['<b>'])},
 };

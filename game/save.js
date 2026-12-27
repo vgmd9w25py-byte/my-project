@@ -89,6 +89,7 @@ const saveBox=(()=>{
   document.addEventListener('visibilitychange',()=>document.hidden&&flush());addEventListener('pagehide',flush);addEventListener('online',()=>dirty&&plan(300));
   const sum=t=>{let h=7;for(const c of t)h=Math.imul(h,31)+c.charCodeAt(0)>>>0;return h.toString(36)};
   return {save,store,connect,clean,mergeSave,on:f=>cb=f,
+    reset(){adopt({});store()},
     code(){const b=btoa(unescape(encodeURIComponent(JSON.stringify(clean(save)))));return `GS2.${sum(b)}.${b}`},
     load(t){const m=/^GS2\.([a-z0-9]+)\.([A-Za-z0-9+/=]+)$/.exec(t.replace(/\s/g,''));if(!m||sum(m[2])!==m[1])return false;try{const d=JSON.parse(decodeURIComponent(escape(atob(m[2]))));adopt(d);store();return true}catch{return false}},
     get status(){return {state,lastAt,localOK,dirty}}};
