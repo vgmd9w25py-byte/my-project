@@ -17,7 +17,8 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 열면 현재가와 옵션 미결제 약정을 자동으로 불러오고, 가격대별로 매물과 매수 수요를 합산합니다.
 
 ## 꿀꺽 시티 (게임)
-`hole/index.html` — 구멍으로 도시를 삼키는 3D 게임. 2분 대결, 생존전, 느긋하게, 혼자 싹쓸이 네 모드에 도시, 눈마을, 사막, 놀이공원, 오크 대군 다섯 맵.
-빌드 없이 `python3 -m http.server`로 열면 됩니다. 크기·속도·점수 조절값은 `hole/game.js` 맨 위에, 맵은 `hole/maps.js`에 있습니다.
+`hole/index.html` — 구멍으로 도시를 삼키는 3D 게임. 2분 대결, 생존전, 느긋하게, 혼자 싹쓸이 네 모드에 서울, 뉴욕, 도쿄, 파리, 런던, 로마 실제 도심 여섯 곳.
+빌드 없이 `python3 -m http.server`로 열면 됩니다. 크기·속도·점수 조절값은 `hole/game.js` 맨 위에, 물건·명소 모형과 도시별 색은 `hole/maps.js`에 있습니다.
+도로·건물·강·공원은 실제 지도입니다. `hole/tools/download.py`로 받아 `make_cities.py`로 `hole/cities/*.js`를 만듭니다. 지도 출처: © OpenStreetMap contributors, Overture Maps Foundation (ODbL). 게임 화면의 출처 표시는 지우면 안 됩니다.
 아이폰 앱과 TestFlight 방법은 `hole/ios-app/README.md`에 있습니다.
 상대는 모두 컴퓨터입니다. 기록은 기기에 저장되고, 클로드에서 열면 내 계정에도 저장됩니다.

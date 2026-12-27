@@ -11,8 +11,8 @@ defaults:
 jobs:
   check:
     if: github.event_name == 'push'
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: macos-26-intel    # ARM 맥은 자리가 없어 자주 취소된다
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

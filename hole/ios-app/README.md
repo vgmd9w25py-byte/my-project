@@ -1,6 +1,6 @@
 # 꿀꺽 시티 아이폰 앱
 
-`../index.html`, `../maps.js`, `../game.js`를 그대로 담는 Capacitor 앱입니다. 인터넷 없이 실행됩니다.
+`../index.html`, `../maps.js`, `../game.js`, `../cities/`를 그대로 담는 Capacitor 앱입니다. 인터넷 없이 실행됩니다.
 푸시할 때마다 GitHub의 Mac이 빌드되는지 확인합니다. TestFlight 업로드는 아래 준비를 마친 뒤 직접 눌러야 시작됩니다.
 
 ## TestFlight에 올리기 (Mac 없이)

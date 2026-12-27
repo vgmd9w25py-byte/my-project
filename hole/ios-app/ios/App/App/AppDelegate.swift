@@ -1,3 +1,4 @@
+import AVFoundation
 import UIKit
 import Capacitor
 
@@ -7,7 +8,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // 무음 스위치가 켜져 있어도 게임 소리가 나게 한다
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
         return true
     }
 

@@ -1,12 +1,12 @@
 'use strict';
-// 꿀꺽 시티 — 구멍으로 도시를 삼키는 게임. 화면은 Three.js r128, 나머지는 이 파일 하나.
+// 꿀꺽 시티 — 실제 도시 지도 위에서 구멍으로 도시를 삼키는 게임. 화면은 Three.js r128.
+// maps.js: 모형과 색, cities/*.js: 실제 지도, tools/: 지도 만드는 도구
 
 /* ---------- 조절값 ---------- */
-const N = 7, PITCH = 36, MAXH = 10;              // 한 변의 블록 수(홀수), 블록 간격, 최대 구멍 수
-const HALF = (N - 1) / 2 * PITCH + 25;           // 맵 반지름
-const cross = () => ((Math.random() * (N - 1) | 0) - (N - 2) / 2) * PITCH;   // 아무 교차로
-const RADII  = [1, 1.35, 1.8, 2.4, 3.1, 3.9, 4.8, 5.8, 6.9, 8.1, 9.6];      // 레벨별 구멍 크기
-const LEVELS = [0, 10, 28, 60, 110, 190, 310, 480, 700, 1000, 1400];        // 레벨별 필요 점수
+let HALF = 270;                                  // 맵 반지름 (지도마다 다름)
+const MAXH = 10, CELL = 24, CITY = {};           // 최대 구멍 수, 격자 한 칸, 불러온 지도
+const RADII  = [1, 1.35, 1.8, 2.4, 3.1, 3.9, 4.8, 5.8, 6.9, 8.1, 9.6, 11.6, 13.6];      // 레벨별 구멍 크기
+const LEVELS = [0, 10, 28, 60, 110, 190, 310, 480, 700, 1000, 1400, 2100, 3100];        // 레벨별 필요 점수
 const MODES = {
   classic: {name: '2분 대결', time: 120, bots: 8, respawn: true,  desc: '2분 동안 가장 많이 삼키면 승리. 먹혀도 다시 나와요.'},
   battle:  {name: '생존전',   time: 180, bots: 8, respawn: false, desc: '먹히면 끝. 마지막까지 남은 구멍이 이겨요.'},
@@ -39,11 +39,11 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem('gulp-' + 
 const save = (k, v) => { try { localStorage.setItem('gulp-' + k, JSON.stringify(v)); } catch {} };
 
 /* ---------- 내 기록: 이 기기와 (가능하면) 내 계정 저장소에 함께 보관 ---------- */
-const P = {rev: 0, name: '나', coins: 0, up: {size: 0, speed: 0, boost: 0}, best: {}, skin: SKINS[0], mode: 'classic', map: 'city', diff: 'normal', eco: false, games: 0, wins: 0};
+const P = {rev: 0, name: '나', coins: 0, up: {size: 0, speed: 0, boost: 0}, best: {}, skin: SKINS[0], mode: 'classic', map: 'seoul', diff: 'normal', eco: false, music: true, games: 0, wins: 0};
 function adopt(d) {
   if (!d || typeof d !== 'object') return;
   for (const k of ['rev', 'coins', 'games', 'wins']) if (Number.isFinite(d[k])) P[k] = Math.max(0, d[k]);
-  P.eco = d.eco === true;
+  P.eco = d.eco === true; P.music = d.music !== false;
   if (typeof d.name === 'string') P.name = d.name.slice(0, 8);
   if (MODES[d.mode]) P.mode = d.mode; if (MAPS[d.map]) P.map = d.map; if (DIFF[d.diff]) P.diff = d.diff; if (SKINS.includes(d.skin)) P.skin = d.skin;
   for (const k in UPS) P.up[k] = clamp(d.up?.[k] | 0, 0, UPS[k].max);
@@ -68,23 +68,69 @@ async function push() {
   } catch (e) { console.warn('계정 저장소를 쓸 수 없어요', e); }
 })();
 
-/* ---------- 소리 ---------- */
-let AC = null, muted = load('muted', false), lastPop = 0;
-function tone(f0, f1, dur, vol, type = 'sine', delay = 0) {
-  if (muted || !AC || AC.state !== 'running') return;
-  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur);
-}
+/* ---------- 소리: 모두 코드로 만든다 (음원 파일 없음) ---------- */
+let AC = null, bus = null, musicBus = null, noiseBuf = null, muted = load('muted', false), lastPop = 0, silent = null;
 function wakeAudio() {
-  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume().catch(() => {}); } catch {}
+  try {
+    if (!AC) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}   // 아이폰 무음 스위치가 켜져 있어도 들리게
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = AC.createDynamicsCompressor(); comp.connect(AC.destination);
+      bus = AC.createGain(); bus.gain.value = 1.3; bus.connect(comp);
+      musicBus = AC.createGain(); musicBus.gain.value = .5; musicBus.connect(comp);
+      noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (!navigator.audioSession && !silent) {      // 구형 아이폰용: 소리 없는 음원을 틀어 두면 무음 스위치의 영향을 받지 않는다
+      const n = 4000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+      silent = new Audio(URL.createObjectURL(new Blob([b], {type: 'audio/wav'}))); silent.loop = true;
+    }
+    if (silent && !muted) silent.play().catch(() => {});
+    if (AC.state !== 'running') AC.resume().catch(() => {});
+  } catch (e) { console.warn('소리를 켤 수 없어요', e); }
 }
-function popSound(fit) {
-  const n = performance.now(); if (n - lastPop < 45) return; lastPop = n;
-  window.buzz?.(fit > 3 ? 'HEAVY' : fit > 1 ? 'MEDIUM' : 'LIGHT');         // 아이폰 앱에서만 진동
-  const f = 620 / (1 + fit * .5); tone(f, f * .4, .13 + fit * .03, .16, fit > 3 ? 'triangle' : 'sine');
+const audible = () => !muted && AC && AC.state === 'running';
+function tone(f0, f1, dur, vol, type = 'sine', delay = 0, out = bus, at = 0) {
+  if (!audible()) return;
+  const t = at || AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(out); o.start(t); o.stop(t + dur + .02);
 }
+function noise(dur, vol, f, type = 'lowpass', at = 0, out = bus) {
+  if (!audible()) return;
+  const t = at || AC.currentTime, s = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; q.type = type; q.frequency.setValueAtTime(f, t); if (type === 'lowpass') q.frequency.exponentialRampToValueAtTime(Math.max(60, f * .2), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  s.connect(q).connect(g).connect(out); s.start(t, Math.random() * .4, dur + .02);
+}
+function eatSound(t) {                              // 삼킨 물건마다 다른 소리
+  const n = performance.now(), big = t.fit > 1.8; if (n - lastPop < (big ? 60 : 45)) return; lastPop = n;
+  window.buzz?.(t.fit > 3 ? 'HEAVY' : t.fit > 1 ? 'MEDIUM' : 'LIGHT');         // 아이폰 앱에서만 진동
+  if (/^(car|taxi|van|bus|ddbus)$/.test(t.name)) { tone(415, 400, .16, .1, 'square'); tone(523, 505, .16, .08, 'square'); tone(240, 80, .25, .22, 'sine', .08); }
+  else if (/^(person|guard)$/.test(t.name)) tone(rnd(620, 820), rnd(300, 380), .17, .2, 'triangle');
+  else if (/tree|pine|poplar|cypress|bush|flower/.test(t.name)) { noise(.14, .16, 2600, 'bandpass'); tone(520, 210, .12, .16); }
+  else if (big) { noise(.3 + Math.min(.5, t.h * .02), Math.min(.6, .22 + t.fit * .04), 900); tone(150 - t.fit * 5, 42, .4, .4, 'sine'); }
+  else tone(620 / (1 + t.fit * .5), 240 / (1 + t.fit * .5), .13, .22);
+}
+/* 배경음악: 도시마다 다른 음계와 빠르기 */
+let beat = 0, beatAt = 0, tune = [];
+function startMusic() {
+  const m = MAPS[P.map]; beat = 0; beatAt = 0; tune = [];
+  for (let i = 0; i < 32; i++) tune.push(i % 2 && Math.random() < .55 || Math.random() < .18 ? null : i >= 16 && i < 28 ? tune[i - 16] : pick(m.notes) + (Math.random() < .3 ? 12 : 0));
+}
+setInterval(() => {
+  if (!audible() || !P.music || !G.on || G.paused) { beatAt = 0; return; }
+  const m = MAPS[P.map], len = 60 / m.bpm / 2 * (G.left < 15 ? .8 : 1);          // 끝나갈 때 빨라진다
+  if (!beatAt) beatAt = AC.currentTime + .05;
+  while (beatAt < AC.currentTime + .3) {
+    const i = beat % 32, hz = n => 220 * Math.pow(2, n / 12), root = [0, 0, m.notes[3] - 12, m.notes[2] - 12][(beat / 8 | 0) % 4];
+    if (tune[i] != null) { tone(hz(tune[i] + 12), hz(tune[i] + 12), .22, .16, 'triangle', 0, musicBus, beatAt); tone(hz(tune[i] + 24), hz(tune[i] + 24), .1, .035, 'square', 0, musicBus, beatAt); }
+    if (i % 4 === 0 || i % 8 === 6) tone(hz(root - 12), hz(root - 12), .3, .3, 'triangle', 0, musicBus, beatAt);
+    if (i % 4 === 0) tone(130, 45, .12, .34, 'sine', 0, musicBus, beatAt); if (i % 4 === 2) noise(.07, .12, 1800, 'highpass', beatAt, musicBus); if (i % 2) noise(.03, .05, 6000, 'highpass', beatAt, musicBus);
+    beatAt += len; beat++;
+  }
+}, 90);
 
 /* ---------- 모형 만들기: 색칠한 도형들을 한 덩어리로 합친다 ---------- */
 const box = (c, w, h, d, x = 0, y = 0, z = 0, ry = 0) => ({g: new THREE.BoxGeometry(w, h, d), c, x, y: y + h / 2, z, ry});
@@ -159,7 +205,7 @@ function defineTypes() {
 }
 
 /* ---------- 장면 ---------- */
-let last = 0, idle = 0, renderer, scene, camera, sun, ground, solidMat, city = null;
+let last = 0, idle = 0, renderer, scene, camera, sun, groundMat, solidMat, city = null;
 const uH = {value: []};
 const small = Math.min(innerWidth, innerHeight) < 600;
 
@@ -168,17 +214,16 @@ function initScene() {
   renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: devicePixelRatio < 2.5});
   renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = small ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   scene = new THREE.Scene(); scene.background = new THREE.Color('#35c3d6');
-  camera = new THREE.PerspectiveCamera(42, 1, 1, 420);
+  camera = new THREE.PerspectiveCamera(42, 1, 4, 520);
   scene.add(new THREE.HemisphereLight('#ffffff', '#c9b8ff', .68));
   sun = new THREE.DirectionalLight('#fff2d9', .5); sun.castShadow = true;
   sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   sun.shadow.bias = -.0012; sun.shadow.normalBias = .04;
   scene.add(sun, sun.target);
   solidMat = new THREE.MeshLambertMaterial({vertexColors: true});
-  ground = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({vertexColors: true}));
-  ground.receiveShadow = true; ground.frustumCulled = false; scene.add(ground);
+  groundMat = new THREE.MeshLambertMaterial({vertexColors: true});
   // 구멍 자리의 땅은 그리지 않는다. 그래서 떨어지는 물건이 땅 아래로 실제로 보인다.
-  ground.material.onBeforeCompile = s => {
+  groundMat.onBeforeCompile = s => {
     s.uniforms.uH = uH;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=position.xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vG;uniform vec3 uH[${MAXH}];`)
@@ -209,164 +254,231 @@ function watchSpeed(ms) {
   perf.prev = avg; perf.from = perf.tier; perf.tier += perf.tier ? 1 : 2; perf.skip = 20; applyTier(); save('tier', perf.tier);
 }
 
-/* ---------- 도시 만들기 ---------- */
-const quad = (c, w, d, x, y, z) => ({g: new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), c, x, y, z});
-const disc = (c, r, x, y, z) => ({g: new THREE.CircleGeometry(r, 32).rotateX(-Math.PI / 2), c, x, y, z});
-
-// 블록을 시계 방향으로 도는 길. 이웃 블록의 차와는 자연스럽게 반대 차선이 된다.
-function loopAt(m, s) {
-  const e = m.off, c = Math.min(2, e / 3), L = 2 * (e - c), A = Math.PI / 2 * c, seg = L + A;
-  s = ((s % (4 * seg)) + 4 * seg) % (4 * seg);
-  const k = s / seg | 0; let u = s - k * seg, x, z, a;
-  if (u < L) { x = -e + c + u; z = -e; a = Math.PI / 2; }
-  else { const t = (u - L) / c; x = e - c + Math.sin(t) * c; z = -e + c - Math.cos(t) * c; a = Math.PI / 2 - t; }
-  const q = [[x, z], [-z, x], [-x, -z], [z, -x]][k];
-  return [m.cx + q[0], m.cz + q[1], a - k * Math.PI / 2];
+/* ---------- 지도 불러오기 ---------- */
+const loading = {};
+function loadCity(key) {
+  if (CITY[key]) return Promise.resolve();
+  return loading[key] = loading[key] || new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = `cities/${key}.js`;
+    s.onload = () => CITY[key] ? ok() : no(new Error('지도')); s.onerror = no; document.head.append(s);
+  }).catch(e => { delete loading[key]; throw e; });
 }
 
-let deco = null, squads = [], waveNo = 0, waveT = 0, squadT = 0;
-/* ---------- 몰려오는 부대 ---------- */
-// 한 부대: 대열을 맞춰 걷다가 구멍 쪽으로 천천히 방향을 튼다. 먹힌 병사는 대기열로 돌아가 다음 부대가 된다.
-function addSquad(target, angle, plan) {
-  const far = Math.min(75, cam.d * .75 + 14), lim = HALF - 8; let x, z;
-  for (let i = 0; i < 10; i++) {
-    x = clamp(target.x + Math.sin(angle) * far, -lim, lim); z = clamp(target.z + Math.cos(angle) * far, -lim, lim);
-    if (Math.hypot(x - target.x, z - target.z) > far * .8) break; angle += .7;
-  }
-  const s = {x, z, a: Math.atan2(target.x - x, target.z - z), sp: plan.sp * rnd(.9, 1.1), age: 0, target, men: []};
-  let row = 0;
-  for (const [t, n, cols, gap] of plan.rows) {
-    const free = city.horde.filter(o => o.t.name === t && o.st === 2 && !o.sq).slice(0, n);
-    free.forEach((o, i) => {
-      Object.assign(o, {st: 0, sc: .01, y: 0, tilt: 0, vy: 0, by: null, loose: false, shake: 0, paid: false, sq: s, ox: (i % cols - (cols - 1) / 2) * gap + rnd(-.15, .15), oz: -row - (i / cols | 0) * gap, ph: rnd(6)}); s.men.push(o);
-    });
-    row += Math.ceil(n / cols) * gap + .8;
-  }
-  if (s.men.length) { squads.push(s); marchMen(s); }
+/* ---------- 건물: 실제 폭·깊이·높이로 늘인 상자. 창문은 셰이더가 그려서 건물 하나가 삼각형 열두 개뿐이다 ---------- */
+const BLD = {};
+// 구멍과 카메라 사이를 가리는 건물은 구멍 둘레만 뚫어서 보여 준다
+const uSee = {value: new THREE.Vector4()}, uEye = {value: new THREE.Vector3()};
+function seeThrough(s) {
+  s.uniforms.uSee = uSee; s.uniforms.uEye = uEye;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSee;varying float vFall;').replace('#include <project_vertex>', `#include <project_vertex>
+    vec4 sw=vec4(transformed,1.);vFall=0.;
+    #ifdef USE_INSTANCING
+    vFall=-instanceMatrix[3].y;
+    sw=instanceMatrix*sw;
+    #endif
+    vSee=(modelMatrix*sw).xyz;`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSee;varying float vFall;uniform vec4 uSee;uniform vec3 uEye;')
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    if(uSee.w>0.&&vFall<.01&&vSee.y>1.6){vec3 e=uSee.xyz-uEye;float k=dot(vSee-uEye,e)/dot(e,e);
+      if(k<1.){float q=length(vSee-uEye-e*k)/max(k,.05)/uSee.w;if(q<.88||(q<1.&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5))discard;}}`);
 }
-function planFor(lv) {
-  const c = ['orc', 'orc', 'guard']; if (lv >= 2) c.push('wolf', 'wolf'); if (lv >= 4) c.push('ogre', 'ogre'); if (lv >= 6) c.push('chief', 'mammoth');
-  return {
-    orc: {sp: 3.6, rows: [['orc', 40, 8, 1.15]]}, guard: {sp: 3.2, rows: [['orcguard', 14, 7, 1.3], ['orc', 21, 7, 1.15]]},
-    wolf: {sp: 6, rows: [['wolf', 9, 3, 2.4]]}, ogre: {sp: 2.8, rows: [['ogre', 4, 4, 4], ['orc', 24, 12, 1.15]]},
-    chief: {sp: 2.8, rows: [['orcguard', 10, 10, 1.3], ['chief', 1, 1, 5], ['orc', 24, 12, 1.15]]}, mammoth: {sp: 3, rows: [['mammoth', 2, 2, 9], ['orc', 20, 10, 1.15]]},
-  }[pick(c)];
-}
-function marchMen(s) {
-  const sa = Math.sin(s.a), ca = Math.cos(s.a), lim = HALF - 1.5;
-  for (const o of s.men) if (o.st === 0 && !o.loose) {
-    o.x = clamp(s.x + o.ox * ca + o.oz * sa, -lim, lim); o.z = clamp(s.z - o.ox * sa + o.oz * ca, -lim, lim);
-    o.ry = s.a; o.y = Math.abs(Math.sin(G.t * s.sp * 2.4 + o.ph)) * .14 * Math.min(2.5, o.t.fit + .5);
+function initBuildings() {
+  solidMat.onBeforeCompile = seeThrough;
+  const slope = (t, y0, over) => { const g = new THREE.CylinderGeometry(.7071 * t, .7071 * over, 1 - y0, 4).rotateY(Math.PI / 4).translate(0, (1 + y0) / 2, 0).toNonIndexed(); g.computeVertexNormals(); return g; };
+  const join = list => { const p = [], n = []; for (const q of list) { const g = q.index ? q.toNonIndexed() : q; p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return g; };
+  const wall = h => new THREE.BoxGeometry(1, h, 1).translate(0, h / 2, 0);
+  const geo = {flat: wall(1), hip: join([wall(.78), slope(.5, .78, 1.1)]), hanok: join([wall(.55).scale(.86, 1, .84), slope(.42, .5, 1.12)])};
+  const compile = u => s => {
+    seeThrough(s);
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;varying vec3 vN;varying float vHt;varying float vSeed;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 sz=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vL=position*sz;vN=normal;vHt=sz.y;vSeed=floor(fract(sz.x*7.31+sz.z*3.17+sz.y*1.7)*32.);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;varying vec3 vN;varying float vHt;varying float vSeed;uniform vec3 uRoof;uniform float uBody;uniform float uPitch;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      if(vN.y>.15){diffuseColor.rgb=mix(uRoof,diffuseColor.rgb,uPitch);}
+      else{float u=abs(vN.x)>.5?vL.z:vL.x;vec2 c=vec2(u/1.35,(vL.y-1.35)/1.6);vec2 f=fract(c);float k=clamp(1.3-fwidth(c.y)*2.2,0.,1.);
+        float in1=step(.24,f.x)*step(f.x,.76)*step(.22,f.y)*step(f.y,.78)*step(1.35,vL.y)*step(vL.y,vHt*uBody-.45);
+        float lit=step(.84,fract(sin(dot(floor(c)+floor(vSeed+.5),vec2(12.98,78.23)))*43758.5));
+        vec3 win=mix(vec3(.36,.5,.68),vec3(1.,.9,.6),lit);
+        diffuseColor.rgb=mix(diffuseColor.rgb,win,in1*k+(1.-k)*.22*step(1.35,vL.y));
+        if(vL.y<1.15&&vL.y>.12&&vHt>4.&&abs(fract(u/2.4)-.5)<.42)diffuseColor.rgb=mix(vec3(.3,.34,.46),.5+.5*cos(6.28*(floor(vSeed+.5)*.31+floor(u/2.4)*.13+vec3(0.,.33,.67))),step(.75,vL.y));}`);
+  };
+  for (const [k, body, pitch] of [['flat', 1, .35], ['hip', .78, 0], ['hanok', .5, 0]]) {
+    const u = {uRoof: {value: new THREE.Color('#888')}, uBody: {value: body}, uPitch: {value: pitch}}, mat = new THREE.MeshLambertMaterial(); mat.onBeforeCompile = compile(u);
+    BLD[k] = {geo: geo[k], mat, u};
   }
 }
-function stepHorde(dt) {
-  const alive = holes.filter(h => h.alive); if (!alive.length) return;
-  const focus = me && me.alive ? me : pick(alive);
-  if ((squadT -= dt) <= 0) {                       // 평소에도 부대가 끊이지 않는다
-    squadT = .9; const near = squads.filter(s => Math.hypot(s.x - focus.x, s.z - focus.z) < 90).reduce((n, s) => n + s.men.length, 0);
-    if (near < 170 + focus.lv * 14) addSquad(focus, rnd(6.28), planFor(focus.lv));
+
+/* ---------- 땅: 실제 도로·강·공원을 타일별로 나눠 화면에 걸리는 타일만 그린다 ---------- */
+function buildGround(d, map) {
+  const H = d.half, TN = 6, TS = 2 * H / TN, tiles = Array.from({length: TN * TN}, () => ({p: [], c: []})), col = {};
+  const C = c => col[c] || (col[c] = new THREE.Color(c));
+  const tri = (c, y, ax, az, bx, bz, cx, cz) => {
+    if ((bx - ax) * (cz - az) - (bz - az) * (cx - ax) > 0) [bx, bz, cx, cz] = [cx, cz, bx, bz];
+    const i = clamp(((ax + bx + cx) / 3 + H) / TS | 0, 0, TN - 1), j = clamp(((az + bz + cz) / 3 + H) / TS | 0, 0, TN - 1), t = tiles[j * TN + i], k = C(c);
+    t.p.push(ax, y, az, bx, y, bz, cx, y, cz); for (let n = 0; n < 3; n++) t.c.push(k.r, k.g, k.b);
+  };
+  const quad4 = (c, y, x, z, ux, uz, l, w) => { const vx = -uz * w / 2, vz = ux * w / 2, ex = ux * l / 2, ez = uz * l / 2; tri(c, y, x - ex - vx, z - ez - vz, x + ex - vx, z + ez - vz, x + ex + vx, z + ez + vz); tri(c, y, x - ex - vx, z - ez - vz, x + ex + vx, z + ez + vz, x - ex + vx, z - ez + vz); };
+  const area = (c, y, polys) => { for (const rings of polys) {
+    const [out, ...holes] = rings.map(r => { const v = []; for (let i = 0; i < r.length; i += 2) v.push(new THREE.Vector2(r[i] / 10, r[i + 1] / 10)); return v; });
+    if (THREE.ShapeUtils.isClockWise(out)) out.reverse(); holes.forEach(h => { if (!THREE.ShapeUtils.isClockWise(h)) h.reverse(); });
+    const all = [out, ...holes].flat(); for (const [a, b, e] of THREE.ShapeUtils.triangulateShape(out, holes)) tri(c, y, all[a].x, all[a].y, all[b].x, all[b].y, all[e].x, all[e].y);
+  } };
+  const strip = (c, y, pts, w, joint) => { for (let i = 0; i < pts.length; i += 2) {
+    const x = pts[i], z = pts[i + 1];
+    if (joint) for (let k = 0; k < 8; k++) { const a = k * .7854, b = a + .7854; tri(c, y, x, z, x + Math.cos(a) * w / 2, z + Math.sin(a) * w / 2, x + Math.cos(b) * w / 2, z + Math.sin(b) * w / 2); }
+    if (i + 2 < pts.length) { const dx = pts[i + 2] - x, dz = pts[i + 3] - z, l = Math.hypot(dx, dz); if (l > .01) quad4(c, y, x + dx / 2, z + dz / 2, dx / l, dz / l, l, w); }
+  } };
+  for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) quad4(map.walk, 0, -H + TS * (i + .5), -H + TS * (j + .5), 1, 0, TS, TS);
+  area(map.plaza, .02, d.plaza); area(map.green, .04, d.green); area(map.water, .06, d.water);
+  for (const p of d.paths) strip('#ecd9ae', .05, p.map(v => v / 10), 1.1, false);
+  const deg = new Uint8Array(d.nodes); for (const e of d.edges) { deg[e[0]]++; deg[e[1]]++; }
+  for (const e of city.edges) strip(map.road, .08, e.p, e.w, true);
+  for (const e of city.edges) {
+    if (e.w < 4.8 || e.len < 7) continue;
+    for (let s = 5; s < e.len - 4.5; s += 4) { const [x, z, ux, uz] = along(e, s); quad4(map.line, .1, x, z, ux, uz, 1.6, .22); }
+    if (e.len > 13) for (const [n, s] of [[e.a, 4.4], [e.b, e.len - 4.4]]) if (deg[n] > 2) { const [x, z, ux, uz] = along(e, s), c = Math.floor(e.w / 1.3); for (let q = 0; q < c; q++) { const o = (q - (c - 1) / 2) * 1.25; quad4('#ffffff', .11, x - uz * o, z + ux * o, ux, uz, 2, .62); } }
   }
-  if ((waveT -= dt) <= 0) {                        // 20초마다 한 방향에서 대군
-    waveT = 20; waveNo++; const a = rnd(6.28);
-    for (let i = -2; i <= 2; i++) addSquad(focus, a + i * .3, planFor(focus.lv));
-    if (G.on) { say(`오크 대군 ${waveNo}진!`, 1500); [110, 110, 147].forEach((f, i) => tone(f, f * .97, .4, .16, 'sawtooth', i * .28)); }
+  const R = 420, far = '#cfd3dc';                  // 지도 밖: 도시가 이어지는 듯한 배경
+  const list = tiles.map(t => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(t.p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(t.c, 3)); const m = new THREE.Mesh(g, groundMat); m.receiveShadow = true; return m; });
+  const D = [box('#f6d365', 2 * H + 1.6, .5, .8, 0, 0, -H - .4), box('#f6d365', 2 * H + 1.6, .5, .8, 0, 0, H + .4), box('#f6d365', .8, .5, 2 * H, -H - .4), box('#f6d365', .8, .5, 2 * H, H + .4)];
+  for (const s of [-1, 1]) D.push(box(far, 2 * R + 2 * H, .1, R, 0, -.15, s * (H + R / 2 + .4)), box(far, R, .1, 2 * H + .8, s * (H + R / 2 + .4), -.15, 0));
+  for (let i = 0; i < 460; i++) { const side = i % 4, u = rnd(-H - 60, H + 60), v = H + 7 + Math.pow(Math.random(), 1.6) * 75, w = rnd(5, 11), h = rnd(3, 13), [x, z] = [[u, -v], [v, u], [u, v], [-v, u]][side]; D.push(box(pick(['#c3c9d6', '#b7bfce', '#cdd0d8']), w, side === 2 ? h * .4 : h, rnd(5, 11), x, -.1, z)); }
+  list.push(new THREE.Mesh(merge(D), solidMat)); return list;
+}
+// 길을 따라 s만큼 간 곳의 위치와 방향
+function along(e, s) {
+  const p = e.p, L = e.l; let i = 0; while (i < L.length - 2 && L[i + 1] < s) i++;
+  const k = (s - L[i]) / Math.max(.001, L[i + 1] - L[i]), x = p[i * 2], z = p[i * 2 + 1], dx = p[i * 2 + 2] - x, dz = p[i * 2 + 3] - z, l = Math.hypot(dx, dz) || 1;
+  return [x + dx * k, z + dz * k, dx / l, dz / l];
+}
+function moveObj(o, dt) {
+  const m = o.mv; m.s += m.sp * dt;
+  while (m.s > m.e.len) {                          // 교차로: 이어지는 다른 길을 고른다
+    m.s -= m.e.len; const node = m.dir > 0 ? m.e.b : m.e.a, next = city.adj[node].filter(e => e !== m.e && (m.walk || e.drive));
+    if (next.length) { m.e = pick(next); m.dir = m.e.a === node ? 1 : -1; } else m.dir = -m.dir;
+    if (m.e.len < .3) { m.s = 0; break; }
   }
-  for (const s of squads) {
-    s.age += dt; if (!s.target.alive) s.target = focus;
-    const dx = s.target.x - s.x, dz = s.target.z - s.z, d = Math.hypot(dx, dz);
-    if (d > 4) { let da = Math.atan2(dx, dz) - s.a; da = Math.atan2(Math.sin(da), Math.cos(da)); s.a += clamp(da, -.6 * dt, .6 * dt); }
-    s.x = clamp(s.x + Math.sin(s.a) * s.sp * dt, -HALF + 3, HALF - 3); s.z = clamp(s.z + Math.cos(s.a) * s.sp * dt, -HALF + 3, HALF - 3);
-    const gone = s.age > 40 && d > cam.d * .8 + 25;
-    s.men = s.men.filter(o => { if (gone && o.st === 0) { o.st = 2; o.sc = 0; } if (o.st === 2) o.sq = null; return o.st !== 2; });
-    marchMen(s);
-  }
-  squads = squads.filter(s => s.men.length);
+  const [x, z, ux, uz] = along(m.e, m.dir > 0 ? m.s : m.e.len - m.s), dx = ux * m.dir, dz = uz * m.dir, off = (m.walk ? m.e.w / 2 + 1 : m.e.w * .24) * m.side;
+  const tx = x - dz * off, tz = z + dx * off, k = dt ? Math.min(1, dt * 6) : 1; o.x += (tx - o.x) * k; o.z += (tz - o.z) * k;
+  const a = Math.atan2(dx, dz) - o.ry; o.ry += Math.atan2(Math.sin(a), Math.cos(a)) * k;
+}
+function streetSpot() { const e = pick(city.wide), [x, z] = along(e, e.len / 2), l = HALF - 20; return [clamp(x, -l, l), clamp(z, -l, l)]; }
+function streetName(x, z) {
+  let best = 9, name = ''; const c = city.names[cellOf(x, z)] || [];
+  for (const [px, pz, n, w] of c) { const d = Math.hypot(px - x, pz - z) - w / 2; if (d < best) { best = d; name = n; } }
+  return name;
+}
+
+/* ---------- 도시 세우기 ---------- */
+const cellOf = (x, z) => clamp((z + HALF) / CELL | 0, 0, city.K - 1) * city.K + clamp((x + HALF) / CELL | 0, 0, city.K - 1);
+function wake(o) { if (!o.on) { o.on = true; city.act.push(o); } }
+// 가까운 칸의 물건만 훑는다. still이면 고정된 물건만.
+function nearby(x, z, r, fn, still) {
+  const K = city.K, i0 = clamp((x - r + HALF) / CELL | 0, 0, K - 1), i1 = clamp((x + r + HALF) / CELL | 0, 0, K - 1), j0 = clamp((z - r + HALF) / CELL | 0, 0, K - 1), j1 = clamp((z + r + HALF) / CELL | 0, 0, K - 1);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const o of city.cells[j * K + i]) fn(o);
+  if (!still) for (const o of city.movers) if (Math.abs(o.x - x) < r && Math.abs(o.z - z) < r) fn(o);
 }
 function buildCity(key) {
-  if (city) for (const m of city.meshes) { scene.remove(m); m.dispose(); }
-  if (deco) { scene.remove(deco); deco.geometry.dispose(); }
-  const map = MAPS[key], F = [], D = [], objs = [], W = HALF;
-  scene.background.set(map.sea); document.body.style.background = map.sea;
-  for (let i = 0; i < 26; i++) {                   // 바깥 풍경
-    const a = i / 26 * 6.283 + rnd(.2), d = W * 1.42 + rnd(20, 60), x = Math.cos(a) * d, z = Math.sin(a) * d, y = -1.5;
-    if (map.boats && i % 3) D.push(box('#fff', 3, 1.2, 7, x, y, z), box('#ff5470', 3.1, .4, 7.1, x, y + .8, z), box('#ffd23f', .2, 7, .2, x, y, z), box('#fff', .15, 5, 3, x, y + 2, z + 1.6));
-    else D.push(cyl(map.isle[0], 9, 12, 1.6, x, y, z, 14), cyl(map.isle[1], 5, 8, 2, x, y + 1.4, z, 12), cyl(map.isle[2], 0, 2.4, 6, x + 1, y + 3, z, 7), cyl(map.isle[2], 0, 1.9, 4, x - 3, y + 2.6, z + 1, 7));
+  if (city && city.key === key) return resetCity();
+  if (city) { for (const m of [...city.meshes, ...city.ground]) scene.remove(m); for (const m of city.meshes) m.dispose(); for (const m of city.ground) m.geometry.dispose(); for (const m of city.marks) m.el.remove(); }
+  const d = CITY[key], map = MAPS[key], objs = []; HALF = d.half;
+  scene.background.set('#cfd3dc'); document.body.style.background = '#cfd3dc';
+  const K = Math.ceil(2 * HALF / CELL); city = {key, K, cells: Array.from({length: K * K}, () => []), names: Array.from({length: K * K}, () => []), adj: Array.from({length: d.nodes}, () => []), act: [], movers: [], marks: [], tick: 0};
+  city.edges = d.edges.map(([a, b, w, n, drive, ...q]) => { const p = q.map(v => v / 10), l = [0]; for (let i = 2; i < p.length; i += 2) l.push(l[l.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); return {a, b, w: w / 10, n, drive: !!drive, p, l, len: l[l.length - 1]}; });
+  for (const e of city.edges) {
+    city.adj[e.a].push(e); if (e.b !== e.a) city.adj[e.b].push(e);
+    if (e.n) for (let s = 0; s <= e.len; s += 4) { const [x, z] = along(e, s); for (const c of new Set([[-8, 0], [8, 0], [0, -8], [0, 8], [0, 0]].map(([a, b]) => cellOf(x + a, z + b)))) city.names[c].push([x, z, d.names[e.n], e.w]); }
   }
-  deco = new THREE.Mesh(merge(D), solidMat); scene.add(deco);
-  F.push(quad(map.road, W * 2, W * 2, 0, 0, 0));
-  for (const s of [-1, 1]) {                       // 가장자리 길, 옹벽, 바다
-    F.push(quad(map.shore, W * 2, 3, 0, .03, s * (W - 1.5)), quad(map.shore, 3, W * 2, s * (W - 1.5), .03, 0));
-    F.push(box(map.wall, W * 2, 1.6, .1, 0, -1.61, s * W), box(map.wall, .1, 1.6, W * 2, s * W, -1.61, 0));
-    F.push(quad(map.sea, 1000, 300, 0, -1.2, s * (W + 150)), quad(map.sea, 300, W * 2, s * (W + 150), -1.2, 0));
-    F.push(quad(map.foam, W * 2 + 8, 4, 0, -1.1, s * (W + 2)), quad(map.foam, 4, W * 2, s * (W + 2), -1.1, 0));
+  city.wide = city.edges.filter(e => e.drive && e.w > 4.8 && e.len > 3 && Math.max(Math.abs(e.p[0]), Math.abs(e.p[1])) < HALF - 22);
+  const put = (t, x, z, ry, extra) => { const v = t.geos ? map.skin[t.name] ?? Math.random() * t.geos.length | 0 : 0, o = {t, v, id: objs.length, x, z, y: 0, ry, ry0: ry, x0: x, z0: z, st: 0, vy: 0, tilt: 0, ax: 1, az: 0, sc: 1, shake: 0, back: 0, by: null, m: new Float32Array(16), ...extra}; objs.push(o); return o; };
+  const B = d.blds;
+  for (let i = 0; i < B.length; i += 7) {          // 실제 건물
+    const w = B[i + 2] / 10, dp = B[i + 3] / 10, h = B[i + 5] / 10, fit = .3 * (w + dp) + .2, hk = B[i + 6] === 1, hip = !hk && h < 13 && (i * 7919 % 1000) / 1000 < map.roof[2];
+    put({name: hk ? 'hanok' : 'bld', fit, h, pts: Math.max(2, Math.round(1.1 * Math.pow(fit, 1.65) * (.7 + h / 22)))}, B[i] / 10, B[i + 1] / 10, B[i + 4] / 100, {w, d: dp, kind: hk ? 'hanok' : hip ? 'hip' : 'flat', color: new THREE.Color(hk ? '#f6ecd8' : map.walls[(i * 31 + (w * 10 | 0)) % map.walls.length])});
   }
-  const put = (t, x, z, ry = 0, extra) => {
-    const o = {t: T[t], v: Math.random() * T[t].geos.length | 0, x, z, y: 0, ry, x0: x, z0: z, st: 0, vy: 0, tilt: 0, ax: 1, az: 0, sc: 1, shake: 0, back: 0, by: null, m: new Float32Array(16), ...extra};
-    objs.push(o); return o;
-  };
-  const inner = shuffle([...map.inner]), outer = shuffle([...map.outer]), mid = (N - 1) / 2;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const ring = Math.max(Math.abs(i - mid), Math.abs(j - mid)), kind = ring === 0 ? map.center : ring < mid ? inner.pop() : outer.pop();
-    const cx = (i - mid) * PITCH, cz = (j - mid) * PITCH, first = objs.length, [floor, fill] = BLOCKS[kind];
-    F.push(quad(map.walk, 26, 26, cx, .02, cz), quad(floor, 21, 21, cx, .035, cz));
-    if (!map.wild) for (const s of [-1, 1]) for (let q = 0; q < 5; q++) F.push(quad('#fff', .7, 2.4, cx + 14.2 + q * 1.9, .02, cz + s * 11), quad('#fff', 2.4, .7, cx + s * 11, .02, cz + 14.2 + q * 1.9));
-    if (!map.wild) for (let q = -3; q <= 3; q++) F.push(quad(map.line, .25, 1.5, cx + 18, .02, cz + q * 2.8), quad(map.line, 1.5, .25, cx + q * 2.8, .02, cz + 18));
-    const P = (t, x, z, ry, e) => put(t, cx + x, cz + z, ry, e);
-    for (let side = 0; side < 4; side++) {         // 보도 위 소품
-      const a = side * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), at = (t, u, v = 12.2) => P(t, u * ca + v * sa, -u * sa + v * ca, a);
-      at(map.corner, 11.9, 11.9);
-      for (let u = -9.5; u < 11; u += 2.4) at(pick(map.street), u + rnd(-.4, .4));
-    }
-    let layer = .04; const lift = () => layer += .005;
-    fill({P,
-      scatter(t, c, e = 9.5) {
-        for (let n = 0, tries = 0; n < c && tries < c * 12; tries++) {
-          const x = rnd(-e, e), z = rnd(-e, e), f = T[t].fit; let hit = false;
-          for (let k = first; k < objs.length && !hit; k++) { const o = objs[k], g = f + o.t.fit; hit = Math.abs(o.x - cx - x) < g && Math.abs(o.z - cz - z) < g; }
-          if (!hit) { P(t, x, z, rnd(6.28)); n++; }
-        }
-      },
-      rect: (c, w, d, x, z) => F.push(quad(c, w, d, cx + x, layer, cz + z)),
-      disc: (c, rad, x, z) => F.push(disc(c, rad, cx + x, lift(), cz + z)),
-    });
-    const nc = 2 + (Math.random() < .5), sp = rnd(4, 6);   // 돌아다니는 차와 사람
-    for (let n = 0; n < nc; n++) put(pick(map.cars), 0, 0, 0, {mv: {cx, cz, off: 15.6, s: n * 40, sp}});
-    for (let n = 0; n < 3; n++) put(pick(map.walkers), 0, 0, 0, {mv: {cx, cz, off: 11.1, s: rnd(88), sp: rnd(1, 1.7) * (n % 2 ? -1 : 1)}});
-  }
-  for (const [t, n] of Object.entries(map.horde || {})) for (let i = 0; i < n; i++) put(t, 0, 0, 0, {horde: true, st: 2, sc: 0});
-  squads = []; waveNo = 0; waveT = 6; squadT = 0;
-  ground.geometry.dispose(); ground.geometry = merge(F);
-  const meshes = [], groups = new Map();
-  for (const o of objs) { const g = o.t.geos[o.v]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(o); }
+  for (const [t, x, z, label, a] of d.marks) { const o = put(T[t], x / 10, z / 10, a, {label}); o.el = document.createElement('div'); o.el.className = 'mark'; o.el.textContent = label; $('labels').append(o.el); city.marks.push(o); }
+  const W = d.walk; for (let i = 0; i < W.length; i += 3) put(T[pick(map.street)], W[i] / 10, W[i + 1] / 10, W[i + 2] / 10);
+  const strew = (l, kinds) => { for (let i = 0; i < l.length; i += 2) put(T[pick(kinds)], l[i] / 10, l[i + 1] / 10, rnd(6.28)); };
+  strew(d.gp, map.greens); strew(d.pp, map.plazaItems); strew(d.wp, ['sailboat', 'sailboat', 'ferry', 'duckboat', 'duckboat']);
+  const drive = city.edges.filter(e => e.drive && e.len > 1), walkE = city.edges.filter(e => e.len > 1), longer = l => { let e = pick(l); for (let i = 0; i < 3; i++) { const f = pick(l); if (f.len * f.w > e.len * e.w) e = f; } return e; };
+  city.drive = drive; city.walkE = walkE; city.longer = longer;
+  for (let i = 0; i < 230; i++) put(T[pick(map.cars)], 0, 0, 0, {mv: {walk: false, side: map.left ? -1 : 1, sp: rnd(4.5, 7)}});
+  for (let i = 0; i < 170; i++) put(T[pick(map.walkers)], 0, 0, 0, {mv: {walk: true, side: pick([-1, 1]), sp: rnd(1, 1.7)}});
+  for (const o of objs) if (o.mv) city.movers.push(o); else city.cells[cellOf(o.x, o.z)].push(o);
+  BLD.flat.u.uRoof.value.set(map.roof[0]); BLD.hip.u.uRoof.value.set(map.roof[1]); BLD.hanok.u.uRoof.value.set('#4a5266');
+  const groups = new Map(); for (const o of objs) { const g = o.kind ? BLD[o.kind].geo : o.t.geos[o.v]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(o); }
+  city.meshes = [];
   for (const [g, list] of groups) {
-    const m = new THREE.InstancedMesh(g, solidMat, list.length);
-    m.castShadow = true; m.receiveShadow = list[0].t.fit > 2; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    m.userData.list = list; meshes.push(m); scene.add(m);
-    list.forEach((o, i) => { if (o.mv) moveObj(o, 0); place(o); m.instanceMatrix.array.set(o.m, i * 16); });
+    const kind = list[0].kind, m = new THREE.InstancedMesh(g, kind ? BLD[kind].mat : solidMat, list.length);
+    m.castShadow = true; m.receiveShadow = !!kind || list[0].t.fit > 2; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (kind) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+    m.userData.n = 0; for (const o of list) o.mesh = m; city.meshes.push(m); scene.add(m);
   }
-  city = {objs, meshes, total: objs.filter(o => !o.horde).length, eaten: 0, warm: true, horde: map.horde ? objs.filter(o => o.horde) : null};
+  city.objs = objs; city.total = objs.length;
+  city.ground = buildGround(d, map); for (const m of city.ground) scene.add(m);
+  miniBase = null; resetCity();
 }
-// 화면(과 그림자)에 걸리는 물건만 골라 GPU로 보낸다. 맵이 넓어져도 그리는 양은 그대로다.
+function resetCity() {                              // 같은 도시에서 다시 시작할 때는 새로 만들지 않고 제자리로 돌려놓는다
+  city.act = []; city.eaten = 0; city.warm = true;
+  for (const o of city.objs) {
+    if (o.mv || !o.placed || o.st || o.x !== o.x0 || o.z !== o.z0 || o.tilt || o.sc !== 1) {
+      Object.assign(o, {x: o.x0, z: o.z0, y: 0, ry: o.ry0, st: 0, vy: 0, tilt: 0, sc: 1, shake: 0, back: 0, by: null, loose: false, placed: true});
+      if (o.mv) { o.mv.e = city.longer(o.mv.walk ? city.walkE : city.drive); o.mv.dir = pick([-1, 1]); o.mv.s = rnd(o.mv.e.len); moveObj(o, 0); }
+      place(o);
+    }
+    o.on = false; if (o.mv) wake(o);
+  }
+}
+// 화면(과 그림자)에 걸리는 칸의 물건만 골라 GPU로 보낸다. 도시가 아무리 넓어도 그리는 양은 그대로다.
 function cull() {
-  if (city.warm) { city.warm = false; return; }    // 첫 장면에서 전부 한 번 그려 두면 플레이 중에 새 물건이 나타나도 멈칫하지 않는다
-  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const c = camera.position;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const c = camera.position, meshes = city.meshes;
+  for (const m of meshes) m.userData.n = 0;
+  if (city.warm) { city.warm = false; const seen = new Set(); for (const o of city.objs) if (!seen.has(o.mesh)) { seen.add(o.mesh); show(o); } }   // 모든 모형을 미리 한 번씩 그려 두면 처음 나타날 때 멈칫하지 않는다
   for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     V.set(a, b, .5).unproject(camera).sub(c); const k = -c.y / Math.min(V.y, -.05), x = c.x + V.x * k, z = c.z + V.z * k;
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
   }
-  for (const mesh of city.meshes) {
-    const list = mesh.userData.list, t = list[0].t, g = t.h + t.fit + 1, arr = mesh.instanceMatrix.array; let n = 0;
-    for (const o of list) if (o.st !== 2 && o.x > x0 - g && o.x < x1 + g && o.z > z0 - g && o.z < z1 + g) arr.set(o.m, n++ * 16);
-    mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.updateRange.count = n * 16; mesh.instanceMatrix.needsUpdate = true;
+  const K = city.K, g = 14, i0 = clamp((x0 - g + HALF) / CELL | 0, 0, K - 1), i1 = clamp((x1 + g + HALF) / CELL | 0, 0, K - 1), j0 = clamp((z0 - g + HALF) / CELL | 0, 0, K - 1), j1 = clamp((z1 + 24 + HALF) / CELL | 0, 0, K - 1);
+  const inView = o => { const p = o.t.h * .75 + o.t.fit + 1; return o.x > x0 - p && o.x < x1 + p && o.z > z0 - p && o.z < z1 + p; };
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const o of city.cells[j * K + i]) if (!o.on && !o.st && inView(o)) show(o);
+  for (const o of city.act) if (o.st !== 2 && inView(o)) show(o);
+  for (const o of city.marks) if (!o.on && !o.st && o.t.h > 18 && !(o.x > x0 - g && o.x < x1 + g && o.z > z0 - g && o.z < z1 + 24) && inView(o)) show(o);
+  for (const m of meshes) {
+    const n = m.userData.n; m.count = n; m.visible = n > 0; if (!n) continue;
+    m.instanceMatrix.updateRange.count = n * 16; m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) { m.instanceColor.updateRange.count = n * 3; m.instanceColor.needsUpdate = true; }
   }
 }
-function moveObj(o, dt) { o.mv.s += o.mv.sp * dt; const [x, z, a] = loopAt(o.mv, o.mv.s); o.x = x; o.z = z; o.ry = o.mv.sp < 0 ? a + Math.PI : a; }
+function show(o) {
+  const m = o.mesh, n = m.userData.n; if (n >= m.instanceMatrix.count) return; m.userData.n = n + 1;
+  m.instanceMatrix.array.set(o.m, n * 16);
+  if (o.color) { const a = m.instanceColor.array; a[n * 3] = o.color.r; a[n * 3 + 1] = o.color.g; a[n * 3 + 2] = o.color.b; }
+}
+
+/* ---------- 미니맵 ---------- */
+let miniBase = null;
+function drawMini() {
+  const cv = $('mini'), W = cv.width, k = W / (2 * HALF), d = CITY[P.map], map = MAPS[P.map], X = v => (v + HALF) * k;
+  if (!miniBase) {
+    miniBase = document.createElement('canvas'); miniBase.width = miniBase.height = W; const g = miniBase.getContext('2d');
+    g.fillStyle = map.walk; g.fillRect(0, 0, W, W);
+    for (const [c, l] of [[map.green, d.green], [map.water, d.water]]) { g.fillStyle = c; for (const rings of l) { g.beginPath(); for (const r of rings) { for (let i = 0; i < r.length; i += 2) g[i ? 'lineTo' : 'moveTo'](X(r[i] / 10), X(r[i + 1] / 10)); g.closePath(); } g.fill('evenodd'); } }
+    g.strokeStyle = map.road; for (const e of city.edges) { if (e.w < 3.5) continue; g.lineWidth = Math.max(.7, e.w * k * .8); g.beginPath(); for (let i = 0; i < e.p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](X(e.p[i]), X(e.p[i + 1])); g.stroke(); }
+  }
+  const g = cv.getContext('2d'); g.drawImage(miniBase, 0, 0);
+  const dot = (x, z, r, c) => { g.beginPath(); g.arc(X(x), X(z), r, 0, 6.3); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#2a1a4a'; g.stroke(); };
+  for (const m of city.marks) if (!m.st) dot(m.x, m.z, 4.5, '#ffd23f');
+  for (const h of holes) if (h.alive && !h.isMe) dot(h.x, h.z, 3 + h.r * .5, h.color);
+  if (me && me.alive) { dot(me.x, me.z, 6 + me.r * .5, me.color); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); }
+}
 
 let M, Q, Q2, V, S, UP;
 function place(o) {
   Q.setFromAxisAngle(UP, o.ry);
   if (o.tilt) Q.premultiply(Q2.setFromAxisAngle(V.set(o.ax, 0, o.az), o.tilt));
-  M.compose(V.set(o.x, o.y, o.z), Q, S.setScalar(o.sc));
+  M.compose(V.set(o.x, o.y, o.z), Q, o.w ? S.set(o.w * o.sc, o.t.h * o.sc, o.d * o.sc) : S.setScalar(o.sc));
   o.m.set(M.elements);
 }
 
@@ -393,7 +505,7 @@ function makeHole(name, color, isMe) {
 function spawn(h) {
   let best = null, bd = -1;
   for (let i = 0; i < 14; i++) {                   // 다른 구멍에서 가장 먼 교차로
-    const x = cross(), z = cross();
+    const [x, z] = streetSpot();
     let d = 999; for (const o of holes) if (o !== h && o.alive) d = Math.min(d, Math.hypot(o.x - x, o.z - z));
     if (d > bd) { bd = d; best = [x, z]; }
   }
@@ -416,14 +528,16 @@ function botThink(h) {
   }
   if (flee) {                                      // 벽에 몰리지 않게 중앙 쪽으로 비껴 달아난다
     const a = Math.atan2(h.z - flee.z, h.x - flee.x);
-    h.goal = {x: clamp(h.x + Math.cos(a) * 20, -HALF + 17, HALF - 17) * .9, z: clamp(h.z + Math.sin(a) * 20, -HALF + 17, HALF - 17) * .9}; return;
+    h.goal = {x: clamp(h.x + Math.cos(a) * 20, -HALF + 3, HALF - 3) * .9, z: clamp(h.z + Math.sin(a) * 20, -HALF + 3, HALF - 3) * .9}; return;
   }
   if (prey && Math.random() < DIFF[P.diff].hunt) { h.goal = prey; return; }
   let bs = 0;
-  for (const o of city.objs) if (!o.st && o.t.fit < h.r * .97) {
+  nearby(h.x, h.z, 30 + h.r * 2, o => {
+    if (o.st || o.t.fit >= h.r * .97) return;
     const d = Math.hypot(o.x - h.x, o.z - h.z), s = o.t.pts / (d + 2 + h.r) * rnd(.75, 1.25);
     if (s > bs) { bs = s; h.goal = o; }
-  }
+  });
+  if (!h.goal) { const [x, z] = streetSpot(); h.goal = {x, z}; h.think = 3; }   // 주변을 다 먹었으면 다른 동네로
 }
 
 /* ---------- 부스터와 미션 ---------- */
@@ -435,7 +549,7 @@ function initGems() {
   const keepWarm = new THREE.Mesh(gemGeo.core, gemGeo.magnet); keepWarm.scale.setScalar(.001); keepWarm.position.y = -3; keepWarm.frustumCulled = false; scene.add(keepWarm);   // 부스터 셰이더를 미리 준비
 }
 function addGem() {
-  const kinds = Object.keys(BOOST).filter(k => k !== 'freeze' || holes.length > 1), k = pick(kinds), a = cross(), b = cross() + pick([-12, 0, 12]);
+  const kinds = Object.keys(BOOST).filter(k => k !== 'freeze' || holes.length > 1), k = pick(kinds), [a, b] = streetSpot();
   if (gems.some(g => Math.hypot(g.x - a, g.z - b) < 8) || Math.hypot(me.x - a, me.z - b) < 8) return;
   const m = new THREE.Group(), c = new THREE.Mesh(gemGeo.core, gemGeo[k]);
   c.castShadow = true; m.add(c, new THREE.Mesh(gemGeo.ring, gemGeo.white)); m.position.set(a, .2, b); scene.add(m);
@@ -470,6 +584,7 @@ function clearHoles() {
   holes = []; me = null;
 }
 function setup(mode, play) {
+  if (!CITY[P.map]) return loadCity(P.map).then(() => setup(mode, play), () => { $('desc').textContent = '지도를 불러오지 못했어요. 인터넷 연결을 확인하고 도시를 다시 눌러 주세요.'; });
   clearHoles(); buildCity(P.map);
   Object.assign(G, {mode, on: play, paused: false, left: MODES[mode].time, t: 0, over: false});
   const names = shuffle([...NAMES]), cols = shuffle(RIVALS.filter(c => c !== P.skin));
@@ -483,10 +598,60 @@ function setup(mode, play) {
   $('hud').hidden = !play; $('menu').hidden = play; $('over').hidden = true;
   cam.snap = true; gain.n = 0; perf.skip = 60; perf.sum = perf.n = 0;
   $('pause').textContent = '일시정지'; $('quit').hidden = true; if (!play) menu();
-  if (play) say(mode === 'solo' ? '싹 비우자!' : '출발!', 1200);
+  if (play) { say(MAPS[P.map].name + '\n' + MAPS[P.map].area, 1800); startMusic(); }
 }
 let sayT = 0;
 function say(t, ms = 1600) { const m = $('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => m.classList.remove('on'), ms); }
+
+// 깨어 있는 물건 하나를 움직인다. true를 돌려주면 다시 잠든다.
+function stepObj(o, dt, pull) {
+  if (o.st === 2) {
+    if (!o.back) return true;
+    if ((o.back -= dt) > 0) return false;           // 작은 물건은 한참 뒤 다시 생긴다
+    if (holes.some(h => h.alive && Math.hypot(h.x - o.x0, h.z - o.z0) < 14 + h.r * 3)) { o.back = 3; return false; }
+    Object.assign(o, {st: 0, x: o.x0, z: o.z0, y: 0, tilt: 0, vy: 0, sc: .01, back: 0, by: null, ry: o.ry0, loose: false});
+    if (o.mv) moveObj(o, 0); place(o); return false;
+  }
+  if (o.st === 1) {
+    const h = o.by, f = o.t.fit;
+    o.vy -= (20 + f * 5) * dt; o.y += o.vy * dt;
+    o.tilt = Math.min(1.1, o.tilt + dt * 5 / Math.sqrt(1 + o.t.h));
+    if (h.alive) {
+      o.x += h.dx; o.z += h.dz;
+      const dx = o.x - h.x, dz = o.z - h.z, d = Math.hypot(dx, dz), m = Math.max(0, h.r - f);
+      if (d > m) { const k = 1 - (d - m) / d * Math.min(1, dt * 12); o.x = h.x + dx * k; o.z = h.z + dz * k; }
+    }
+    if (!o.paid && o.y < -o.t.h * .4) {
+      o.paid = true; h.eaten++; h.count[o.t.name] = (h.count[o.t.name] || 0) + 1; if (h.alive || h.isMe) addScore(h, o.t.pts);
+      if (h.isMe && G.on) { eatSound(o.t); gain.n += o.t.pts; if (o.label) say(o.label + ' 꿀꺽!', 1800); }
+    }
+    if (o.y < -o.t.h - 1.5) { o.st = 2; o.sc = 0; city.eaten++; o.back = G.mode === 'relax' || G.mode !== 'solo' && f < 4 ? rnd(18, 35) : 0; }
+    place(o); return false;
+  }
+  let dirty = !!o.mv && !o.loose;
+  if (dirty) {                                      // 멀리 있는 차와 사람은 띄엄띄엄 움직인다
+    const far = Math.abs(o.x - cam.x) > cam.d + 12 || Math.abs(o.z - cam.z) > cam.d + 12;
+    if (far) { if ((city.tick + o.id) % 6) return false; moveObj(o, dt * 6); } else moveObj(o, dt);
+  }
+  if (pull && o.t.fit <= me.r) {
+    const dx = me.x - o.x, dz = me.z - o.z, d = Math.hypot(dx, dz);
+    if (d < pull && d > .1) { const v = Math.min(d, dt * (9 + me.r * 2)) / d; o.x += dx * v; o.z += dz * v; o.loose = dirty = true; }
+  }
+  if (o.sc < 1) { o.sc = Math.min(1, o.sc + dt * 4); dirty = true; }
+  if (o.shake > 0) { o.shake -= dt; o.tilt = o.shake > 0 ? Math.sin(G.t * 45) * .025 : 0; dirty = true; }
+  for (const h of holes) {
+    if (!h.alive) continue;
+    const dx = h.x - o.x, dz = h.z - o.z; if (Math.abs(dx) > h.r || Math.abs(dz) > h.r) continue;
+    const d = Math.hypot(dx, dz); if (d > h.r * .94) continue;
+    if (o.t.fit <= h.r) {
+      o.st = 1; o.by = h; o.vy = 0; o.paid = false; o.tilt = 0; o.shake = 0; o.ry0 = o.ry;
+      o.ax = d > .01 ? dz / d : 1; o.az = d > .01 ? -dx / d : 0; dirty = true; break;
+    }
+    o.shake = .15; o.ax = 1; o.az = 0;              // 아직 너무 크면 흔들리기만
+  }
+  if (dirty) place(o);
+  return !o.st && !o.mv && !o.loose && o.sc >= 1 && o.shake <= 0;
+}
 
 function step(dt) {
   const mode = MODES[G.mode]; G.t += dt;
@@ -520,51 +685,15 @@ function step(dt) {
     if (G.on && b.isMe) { say(a.name + '에게 먹혔어요', mode.respawn ? 2600 : 1600); window.buzz?.('HEAVY'); tone(300, 50, .7, .25, 'sawtooth'); }
   }
   if (G.on) stepGems(dt);
-  if (city.horde) stepHorde(dt);
   const pull = me && me.alive && me.fx.magnet > 0 ? me.r * 2.2 + 4 : 0;
-  // 물건
-  for (const o of city.objs) {
-    if (o.st === 2) {
-      if (o.back && (o.back -= dt) <= 0) {         // 작은 물건은 한참 뒤 다시 생긴다
-        if (holes.some(h => h.alive && Math.hypot(h.x - o.x0, h.z - o.z0) < 14 + h.r * 3)) { o.back = 3; continue; }
-        Object.assign(o, {st: 0, x: o.x0, z: o.z0, y: 0, tilt: 0, vy: 0, sc: .01, back: 0, by: null, ry: o.ry0, loose: false}); if (o.mv) moveObj(o, 0);
-      }
-      continue;
-    }
-    if (o.st === 1) {
-      const h = o.by, f = o.t.fit;
-      o.vy -= (20 + f * 5) * dt; o.y += o.vy * dt;
-      o.tilt = Math.min(1.1, o.tilt + dt * 5 / Math.sqrt(1 + o.t.h));
-      if (h.alive) {
-        o.x += h.dx; o.z += h.dz;
-        const dx = o.x - h.x, dz = o.z - h.z, d = Math.hypot(dx, dz), m = Math.max(0, h.r - f);
-        if (d > m) { const k = 1 - (d - m) / d * Math.min(1, dt * 12); o.x = h.x + dx * k; o.z = h.z + dz * k; }
-      }
-      if (!o.paid && o.y < -o.t.h * .4) {
-        o.paid = true; h.eaten++; h.count[o.t.name] = (h.count[o.t.name] || 0) + 1; if (h.alive || h.isMe) addScore(h, o.t.pts);
-        if (h.isMe && G.on) { popSound(f); gain.n += o.t.pts; }
-      }
-      if (o.y < -o.t.h - 1.5) { o.st = 2; o.sc = 0; if (!o.horde) city.eaten++; o.back = o.horde ? 0 : G.mode === 'relax' || G.mode !== 'solo' && f < 4 ? rnd(18, 35) : 0; }
-      place(o); continue;
-    }
-    let dirty = !!(o.mv || o.sq) && !o.loose; if (dirty && o.mv) moveObj(o, dt);
-    if (pull && o.t.fit <= me.r) {
-      const dx = me.x - o.x, dz = me.z - o.z, d = Math.hypot(dx, dz);
-      if (d < pull && d > .1) { const v = Math.min(d, dt * (9 + me.r * 2)) / d; o.x += dx * v; o.z += dz * v; o.loose = dirty = true; }
-    }
-    if (o.sc < 1) { o.sc = Math.min(1, o.sc + dt * 4); dirty = true; }
-    if (o.shake > 0) { o.shake -= dt; o.tilt = o.shake > 0 ? Math.sin(G.t * 45) * .025 : 0; dirty = true; }
-    for (const h of holes) {
-      if (!h.alive) continue;
-      const dx = h.x - o.x, dz = h.z - o.z; if (Math.abs(dx) > h.r || Math.abs(dz) > h.r) continue;
-      const d = Math.hypot(dx, dz); if (d > h.r * .94) continue;
-      if (o.t.fit <= h.r) {
-        o.st = 1; o.by = h; o.vy = 0; o.paid = false; o.tilt = 0; o.shake = 0; o.ry0 = o.ry;
-        o.ax = d > .01 ? dz / d : 1; o.az = d > .01 ? -dx / d : 0; break;
-      }
-      o.shake = .15; o.ax = 1; o.az = 0;            // 아직 너무 크면 흔들리기만
-    }
-    if (dirty) place(o);
+  // 물건: 구멍 근처에 있는 것만 깨워서 계산한다. 나머지는 잠들어 있어 도시가 커져도 느려지지 않는다.
+  for (const h of holes) if (h.alive) nearby(h.x, h.z, h.r, o => { if (!o.on && !o.st && Math.hypot(o.x - h.x, o.z - h.z) < h.r * .94) wake(o); }, true);
+  if (pull) nearby(me.x, me.z, pull, o => { if (!o.on && !o.st && o.t.fit <= me.r) wake(o); }, true);
+  city.tick++;
+  const act = city.act;
+  for (let i = act.length - 1; i >= 0; i--) {
+    const o = act[i];
+    if (stepObj(o, dt, pull)) { o.on = false; act[i] = act[act.length - 1]; act.pop(); }
   }
   if (!G.on) return;
   checkMissions();
@@ -618,7 +747,7 @@ function draw(dt) {
     const show = h.r > .02; h.g.visible = show;
     uH.value[i].set(h.x, h.z, show ? h.r : 0);
     h.g.position.set(h.x, 0, h.z); h.g.scale.set(h.r, h.r * 2 + 4, h.r);
-    h.g.children.forEach((m, k) => { if (k > 1) m.position.y = (.075 + k * .008) / h.g.scale.y; });
+    h.g.children.forEach((m, k) => { if (k > 1) m.position.y = (.14 + k * .01) / h.g.scale.y; });
     if (h.bar) { const a = LEVELS[h.lv], b = LEVELS[h.lv + 1], p = b ? clamp((h.score - a) / (b - a), 0, 1) : 1; h.bar.geometry.setDrawRange(0, Math.round(64 * p) * 6); }
     if (h.safe) h.rim.visible = (h.safe * 8 | 0) % 2 === 0; else h.rim.visible = true;
   });
@@ -628,7 +757,13 @@ function draw(dt) {
   const want = me ? (20 + f.r * 6.2) * tall : 62 * tall, k = cam.snap ? 1 : 1 - Math.exp(-dt * 5);
   cam.d += (want - cam.d) * (cam.snap ? 1 : 1 - Math.exp(-dt * 2));
   const fx = f ? f.x : 0, fz = f ? f.z : 0; cam.x += (fx - cam.x) * k * (me ? 1 : .3); cam.z += (fz - cam.z) * k * (me ? 1 : .3); cam.snap = false;
-  camera.position.set(cam.x, cam.d * .86, cam.z + cam.d * .52); camera.lookAt(cam.x, 0, cam.z + (me ? 0 : cam.d * .08)); camera.updateMatrixWorld();
+  if (me) { camera.position.set(cam.x, cam.d * .86, cam.z + cam.d * .52); camera.lookAt(cam.x, 0, cam.z); }
+  else {                                            // 메뉴: 그 도시의 대표 명소를 천천히 둘러본다
+    const m = city.marks[0], q = Math.min(1.5, .75 + m.t.h / 50), a = Math.sin(G.t * .12) * .35, x = m.x + Math.sin(a) * 62 * q * tall * .72, z = m.z + Math.cos(a) * 62 * q * tall * .72;
+    cam.x = m.x; cam.z = m.z; cam.d = 62 * tall; camera.position.set(x, 46 * q * tall, z); camera.lookAt(m.x, -m.t.h * .5 - 14 * q, m.z);
+  }
+  camera.updateMatrixWorld();
+  uEye.value.copy(camera.position); uSee.value.set(cam.x, 0, cam.z, me && me.alive ? me.r * 1.25 + 2.2 : 0); if (me) { uSee.value.x = me.x; uSee.value.z = me.z; }
   // 그림자는 보이는 곳만
   const ext = Math.ceil(cam.d * .75 / 8) * 8 + 8;
   if (ext !== cam.ext) { cam.ext = ext; const c = sun.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 1; c.far = 260; c.updateProjectionMatrix(); }
@@ -639,6 +774,10 @@ function draw(dt) {
   for (const g of gems) { g.m.children[0].rotation.y = G.t * 2.5; g.m.children[0].position.y = 1.7 + Math.sin(G.t * 3 + g.x) * .3; }
   cull(); renderer.render(scene, camera);
   for (const g of gems) { const [x, y] = toScreen(g.x, 3.4, g.z); const on = G.on && x > -60 && x < innerWidth + 60 && y > -20 && y < innerHeight + 40; g.el.style.display = on ? '' : 'none'; if (on) g.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; }
+  for (const m of city.marks) {
+    const [x, y] = toScreen(m.x, Math.min(m.t.h, 9), m.z), on = !m.st && G.on && m.label && x > -40 && x < innerWidth + 40 && y > 90 && y < innerHeight - 60;
+    m.el.style.display = on ? '' : 'none'; if (on) m.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+  }
   for (const h of holes) {
     const show = h.alive && !h.isMe && h.r > .3 && G.on; h.el.style.display = show ? '' : 'none';
     if (show) { const [x, y] = toScreen(h.x, 0, h.z - h.r * 1.2); if (x < -80 || x > innerWidth + 80 || y < -20 || y > innerHeight + 60) { h.el.style.display = 'none'; continue; } h.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; h.el.style.color = me && h.r > me.r * 1.12 ? '#ff9aa8' : '#fff'; }
@@ -651,7 +790,8 @@ function hud(dt) {
   const s = Math.max(0, Math.ceil(G.left)); $('time').hidden = !Number.isFinite(G.left); $('time').textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; $('time').classList.toggle('low', s <= 10);
   $('pts').textContent = G.mode === 'solo' ? percent() + '%' : me.score;
   $('lv').textContent = me.lv === LEVELS.length - 1 ? '최대 크기' : `레벨 ${me.lv + 1}`;
-  $('rank').hidden = holes.length === 1;
+  $('rank').hidden = holes.length === 1; drawMini();
+  const st = streetName(me.x, me.z); if (st && $('street').textContent !== st) $('street').textContent = st;
   redraw('miss', missions.map(m => m.done ? 'x' : Math.min(m.n, m.get())), () => missions.map(m => { const li = document.createElement('li'); li.textContent = m.done ? `${m.text} 완료` : `${m.name} ${Math.min(m.n, m.get())}/${m.n}`; if (m.done) li.className = 'done'; return li; }));
   redraw('fx', Object.keys(BOOST).map(k => Math.ceil(me.fx[k] || 0)), () => Object.keys(BOOST).filter(k => me.fx[k] > 0).map(k => { const b = document.createElement('span'); b.style.background = BOOST[k].color; b.textContent = `${BOOST[k].name} ${Math.ceil(me.fx[k])}`; return b; }));
   if (holes.length > 1) { const r = ranking(), i = r.indexOf(me), top = r.map((h, n) => [h, n]).filter(([h, n]) => n < 3 || h === me).slice(0, 4); redraw('rank', top.map(([h, n]) => h.name + h.score + n), () => top.map(([h, n]) => row('li', h, n))); }
@@ -673,6 +813,7 @@ function moveStick(e) {
 }
 function bind() {
   const c = $('c');
+  for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, () => { if (!AC || AC.state !== 'running') wakeAudio(); }, true);   // 아이폰은 손가락이 닿아야 소리를 허락한다
   c.addEventListener('pointerdown', e => { if (!G.on || G.paused || input.id !== null) return; input.id = e.pointerId; input.ox = e.clientX; input.oy = e.clientY; try { c.setPointerCapture(e.pointerId); } catch {} $('stick').hidden = false; moveStick(e); });
   c.addEventListener('pointermove', e => { if (e.pointerId === input.id) moveStick(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(n, e => { if (e.pointerId === input.id) endStick(); });
@@ -680,7 +821,7 @@ function bind() {
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (G.on && /^Arrow/.test(e.code)) e.preventDefault(); if ((e.code === 'KeyP' || e.code === 'Escape') && G.on) pause(!G.paused); keys.add(e.code); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => { keys.clear(); endStick(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.on) pause(true); if (AC) AC.suspend().catch(() => {}); } else if (AC) AC.resume().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.on) pause(true); if (AC) AC.suspend().catch(() => {}); } else if (AC) wakeAudio(); });
   const start = () => { wakeAudio(); document.activeElement?.blur(); setup(P.mode, true); };
   $('play').onclick = start; $('again').onclick = start;
   $('quit').onclick = finish;
@@ -693,11 +834,11 @@ const sndText = () => { document.querySelectorAll('.snd').forEach(b => { b.textC
 
 /* ---------- 메뉴 ---------- */
 function showBest() { const b = P.best[P.map + '-' + P.mode]; $('best').textContent = b ? `최고 기록 ${b}${P.mode === 'solo' ? '%' : '점'}, ${P.games}판 중 ${P.wins}승` : '화면을 끌어서 움직여요 (키보드는 방향키)'; }
-const choices = (id, obj, cur, set) => $(id).replaceChildren(...Object.entries(obj).map(([k, m]) => { const b = document.createElement('button'); b.textContent = m.name; b.setAttribute('aria-pressed', k === cur); if (m.wide) b.className = 'wide'; b.onclick = () => { set(k); keep(); menu(); }; return b; }));
+const choices = (id, obj, cur, set) => $(id).replaceChildren(...Object.entries(obj).map(([k, m]) => { const b = document.createElement('button'); b.textContent = m.name; b.setAttribute('aria-pressed', k === cur); b.onclick = () => { set(k); keep(); menu(); }; return b; }));
 const price = k => Math.round(UPS[k].cost * Math.pow(P.up[k] + 1, 1.5) / 10) * 10;
 function tab(id) { for (const t of ['tmain', 'tup', 'tset']) $(t).hidden = t !== id; }
 function menu() {
-  choices('maps', MAPS, P.map, k => { if (k !== P.map) { P.map = k; setTimeout(() => setup('classic', false), 30); } });
+  choices('maps', MAPS, P.map, k => { if (k !== P.map || !city || city.key !== k) { P.map = k; setTimeout(() => setup('classic', false), 30); } });
   choices('modes', MODES, P.mode, k => { P.mode = k; }); choices('diff', DIFF, P.diff, k => { P.diff = k; });
   $('skins').replaceChildren(...SKINS.map((c, i) => { const b = document.createElement('button'); b.style.setProperty('--c', c); b.setAttribute('aria-label', `구멍 색 ${i + 1}`); b.setAttribute('aria-pressed', c === P.skin); b.onclick = () => { P.skin = c; keep(); menu(); }; return b; }));
   $('ups').replaceChildren(...Object.entries(UPS).map(([k, u]) => {
@@ -706,10 +847,12 @@ function menu() {
     b.onclick = () => { P.coins -= c; P.up[k]++; keep(); wakeAudio(); tone(520, 1040, .2, .14, 'triangle'); menu(); }; li.append(d, b); return li;
   }));
   if (document.activeElement !== $('name')) $('name').value = P.name;
+  $('music').textContent = P.music ? '음악 켜짐' : '음악 꺼짐';
   $('eco').textContent = P.eco ? '절전 켜짐' : '절전 꺼짐'; $('eco').setAttribute('aria-pressed', P.eco);
-  $('coins').textContent = `내 코인 ${P.coins}`; $('desc').textContent = MODES[P.mode].desc; showBest(); sndText();
+  $('coins').textContent = `내 코인 ${P.coins}`; $('desc').textContent = MODES[P.mode].desc; { const c = CITY[P.map]; $('where').textContent = `${MAPS[P.map].area}${c ? ` (북위 ${c.center[0].toFixed(3)}°, ${c.center[1] < 0 ? '서경' : '동경'} ${Math.abs(c.center[1]).toFixed(3)}°)` : ''}`; } showBest(); sndText();
 }
 $('name').oninput = e => { P.name = e.target.value.slice(0, 8); keep(); };
+$('music').onclick = () => { P.music = !P.music; keep(); wakeAudio(); menu(); };
 $('eco').onclick = () => { P.eco = !P.eco; keep(); menu(); };
 $('toup').onclick = () => tab('tup'); $('toset').onclick = () => tab('tset');
 document.querySelectorAll('.back').forEach(b => { b.onclick = () => tab('tmain'); });
@@ -731,9 +874,9 @@ menu();
 try {
   if (!window.THREE) throw new Error('three.js');
   M = new THREE.Matrix4(); Q = new THREE.Quaternion(); Q2 = new THREE.Quaternion(); V = new THREE.Vector3(); S = new THREE.Vector3(); UP = new THREE.Vector3(0, 1, 0);
-  defineTypes(); defineMapTypes(); initScene(); initGems(); bind(); setup('classic', false);
-  $('play').disabled = false; $('play').textContent = '시작';
-  requestAnimationFrame(frame);
+  defineTypes(); defineMapTypes(); initScene(); initBuildings(); initGems(); bind();
+  const boot = () => { $('play').disabled = false; $('play').textContent = '시작'; setup('classic', false); menu(); requestAnimationFrame(frame); };
+  loadCity(P.map).then(boot, () => { $('play').textContent = '지도를 불러오지 못했어요'; $('desc').textContent = '인터넷 연결을 확인하고 새로 열어 주세요.'; });
 } catch (e) {
   console.error(e); $('play').textContent = '실행할 수 없어요'; $('desc').textContent = '3D 화면을 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.';
 }

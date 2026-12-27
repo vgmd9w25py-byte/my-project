@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>꿀꺽 시티</title>
-<meta name="claude:search" content="A 3D arcade game in Korean where the player drags a black hole around one of five toy worlds (city, snow village, desert, amusement park, orc battlefield with endless marching armies), swallowing people, cars and buildings to grow, and eats smaller rival holes. Four modes: two-minute match, last hole standing, untimed relaxed play and solo city clearing, with boosters, missions, coins and upgrades. Bright pastel low-poly look with touch and keyboard controls. Similar to Hole.io, a hole-eating io game.">
+<meta name="claude:search" content="A 3D arcade game in Korean where the player drags a black hole around real city districts built from open map data: Seoul, New York, Tokyo, Paris, London and Rome, with real streets, buildings, rivers and landmarks. Swallow people, cars and buildings to grow and eat smaller rival holes. Four modes, boosters, missions, coins, upgrades, music and a minimap. Bright low-poly look with touch and keyboard controls. Similar to Hole.io.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
@@ -37,7 +37,7 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
 .card{width:min(440px,100%);background:#fff;border-radius:28px;padding:16px;box-shadow:0 8px 0 #2a1a4a33;flex:none}
 .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .modes button{background:#eaf8fa;border-radius:16px;padding:10px 4px;font-size:17px;line-height:1.2}
-.modes button[aria-pressed=true],.four button[aria-pressed=true]{background:var(--ink);color:#fff}
+.modes button[aria-pressed=true],.three button[aria-pressed=true]{background:var(--ink);color:#fff}
 #desc{margin:10px 2px;text-align:center;min-height:2.7em;display:grid;place-items:center;font-size:16px}
 .skins{display:flex;justify-content:space-between;margin-bottom:14px}
 .skins button{width:44px;height:44px;padding:0;border-radius:50%;background:radial-gradient(circle at 50% 60%,#160b2b 46%,var(--c) 49%);border:3px solid #fff}
@@ -50,8 +50,11 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
 #sum{text-align:center;margin:6px 0 12px}
 #final{list-style:none;margin:0 0 14px;padding:0}
 #final li{display:flex;gap:10px;padding:6px 12px;border-radius:12px}#final span{flex:1}#final .me{background:var(--sun)}
-.two{grid-template-columns:repeat(2,minmax(0,1fr))}.four{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}.four button{font-size:15px;background:#fff1c9}
-.four .wide{grid-column:1/-1}.four .wide:not([aria-pressed=true]){background:#cfe8a0}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}.three{margin-bottom:8px}.three button{background:#fff1c9;padding:0}
+#where,#src{margin:0 0 8px;text-align:center;font-size:14px}#src{margin:4px 0 0;font-size:13px}#src a{color:inherit}
+#street{position:absolute;right:var(--r);bottom:calc(var(--b) + 112px);background:#1f7a4d;color:#fff;border:2px solid #fff;border-radius:8px;padding:1px 10px;font-size:15px;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}#street:empty{display:none}
+#mini{position:absolute;inset:auto var(--r) var(--b) auto;width:104px;height:104px;border-radius:16px;border:3px solid #fff}
+#labels .mark{color:#ffd23f;font-size:18px}#msg{white-space:pre-line;line-height:1.15}
 .sub{margin-top:14px}.sub button{background:var(--sun)}
 .card h2,#over h2{word-break:keep-all}
 .card h2{margin:2px 0 8px;text-align:center;font-size:28px;font-weight:400}.card p{word-break:keep-all}
@@ -72,6 +75,7 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
 <div id="hud" hidden>
   <div id="me"><b id="pts" style="font-weight:400">0</b><small id="lv">레벨 1</small><ul id="miss"></ul></div>
   <div id="time">2:00</div><ol id="rank"></ol><div id="msg" role="status"></div>
+  <div id="street"></div><canvas id="mini" width="208" height="208" aria-label="미니맵"></canvas>
   <div id="fx"></div>
   <div id="tools"><button id="pause">일시정지</button><button class="snd">소리 켜짐</button><button id="quit" hidden>끝내기</button></div>
 </div>
@@ -80,12 +84,14 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
   <h1>꿀꺽<br>시티</h1>
   <div class="card">
     <div id="tmain">
-      <div class="modes four" id="maps" role="group" aria-label="맵"></div>
+      <div class="modes three" id="maps" role="group" aria-label="맵"></div>
+      <p id="where"></p>
       <div class="modes two" id="modes" role="group" aria-label="모드"></div>
       <p id="desc">구멍을 끌고 다니며 도시를 삼키세요.</p>
       <button class="go" id="play" disabled>불러오는 중</button>
       <div class="modes two sub"><button id="toup">강화하기</button><button id="toset">내 설정</button></div>
       <p id="best"></p>
+      <p id="src">지도 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps</a></p>
     </div>
     <div id="tup" hidden>
       <h2>강화하기</h2><p id="coins"></p><ul id="ups"></ul><button class="ghost back">뒤로</button>
@@ -95,7 +101,7 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
       <label for="name">내 이름</label><input id="name" maxlength="8" autocomplete="off">
       <p class="lb">상대 난이도</p><div class="modes" id="diff"></div>
       <p class="lb">구멍 색</p><div class="skins" id="skins"></div>
-      <div class="modes last"><button class="snd">소리 켜짐</button><button id="eco">절전 꺼짐</button><button class="back">완료</button></div>
+      <div class="modes two last"><button class="snd">소리 켜짐</button><button id="music">음악 켜짐</button><button id="eco">절전 꺼짐</button><button class="back">완료</button></div>
     </div>
   </div>
 </main>
