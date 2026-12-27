@@ -364,7 +364,7 @@ const woodM=lam(0xb9772f),bandM=lam(0x6e421a),postM=lam(0xffffff);
 /* ---------- 스테이지 만들기 ---------- */
 let G=null,mode='menu',paused=false;
 // 난이도 조절 값: 화력 추격(게이트, 좀비), 기본 배율, 단계당 증가
-const BAL={sk:.03,ease:.18,hi:.85,k:5,lim:8,e:.6,ez:.68,d:5.5,up:.032,dz:1.9};
+const BAL={hm:[1,2.7,5],bt:[1,1.3,1.7],ar:[1,.75,.5],sk:.03,ease:.18,hi:.85,k:5,lim:8,e:.6,ez:.68,d:5.5,up:.032,dz:1.9};
 const expMul=s=>(1+.1*(s-1))*(1+BAL.up*(s-1)),range=40;
 const startMen=()=>6+2*save.lv.men;
 const myDps=()=>DPS*teamAtk()*(1+(G.rage>0?G.rageV:0))*(1+.12*save.lv.dmg)*(1+.07*save.lv.rate)*gunMul(G.gun)*(1+G.dex/100);
@@ -399,8 +399,10 @@ const fit=n=>Math.min(1e6,n);
 function ease(dt){const o=G.men-limit();if(o<=0){G.eb=0;return}G.eb=(G.eb||0)+o*BAL.ease*(G.men/limit())**.7*dt;if(G.eb>=1){const n=Math.min(o,Math.floor(G.eb));G.eb-=n;G.men-=n;G.coins+=n*.12}
   if(!pref.over){pref.over=true;keepPref();toast('한도를 넘은 병력은 서서히 코인이 됩니다')}}
 const keep=()=>{G.est=Math.min(limit(G.glv)*.75,Math.max(G.est,G.men*.6))};
+// 난이도(보통, 어려움, 지옥)마다 hm은 적 체력, bt는 적 공격, ar은 보스가 병사 화살에 입는 피해 비율
+const dfOf=()=>G.z||G.endless?0:stageInfo(G.stage).diff;
 // 화력이 예상보다 앞서면 적 체력도 일부 따라온다
-const edge=(pw,n)=>{const hd=crew.reduce((a,{h,lv})=>a+hAtk(h,lv)*(h.far?1.5:2.5)*Math.sqrt(h.hit)*.2,0)/teamAtk();const q=n*myDps()*(1+hd)/pw,x=G.z?BAL.ez:BAL.e,K=BAL.k;return Math.max(1,q<K?q**x:K**x*(q/K)**BAL.hi)}; // 병력이 너무 앞서면 적도 그만큼 세진다
+const edge=(pw,n)=>{const hd=crew.reduce((a,{h,lv})=>a+hAtk(h,lv)*(h.far?1.5:2.5)*Math.sqrt(h.hit)*.2,0)/teamAtk();const q=n*myDps()*(1+hd)/pw,x=G.z?BAL.ez:BAL.e,K=BAL.k;return Math.max(1,q<K?q**x:K**x*(q/K)**BAL.hi)*BAL.hm[dfOf()]}; // 병력이 너무 앞서면 적도 그만큼 세진다
 const blockOf=s=>Math.floor((noOf(s,G.z)-1)/BLOCK);
 function section(d,i){
   const now=G.endless||blockOf(G.gst)===blockOf(G.stage);if(now)keep();
@@ -647,7 +649,7 @@ function step(dt){
     for(const o of G.obj)if(o!==b.g&&!o.dead&&o.d>=d0&&o.d<=b.d&&((o.k==='gate'&&!o.used&&(G.z?o.s*b.x>1.95:o.s*b.x>0))||(o.k==='crate'&&Math.abs(o.x-b.x)<(G.z?1.05:1.25))))hits.push(o);
     if(hits.length>1)hits.sort((p,q)=>p.d-q.d);
     for(const h of hits){if(b.dm<=0)break;if(h.k)b.dm=hitObj(h,b.dm);else{const q=h.ty===3?.5:1,u=Math.min(h.hp,b.dm*q);h.hp-=u;b.dm-=u/q;h.fl=1;if(h.hp<=1e-6)kill(h)}}
-    if(B&&b.dm>0&&b.d>B.d-.8&&Math.abs(b.x-B.x)<1.7){B.hp-=b.dm;B.fl=1;b.dm=0;if(R()<.3)burst(b.x,2+R()*2,B.d-1,0xffd34a,1)}
+    if(B&&b.dm>0&&b.d>B.d-.8&&Math.abs(b.x-B.x)<1.7){B.hp-=b.dm*BAL.ar[dfOf()];B.fl=1;b.dm=0;if(R()<.3)burst(b.x,2+R()*2,B.d-1,0xffd34a,1)}
     if(b.dm<=0)b.dead=true;
   }
   G.bl=G.bl.filter(b=>!b.dead);
@@ -655,7 +657,7 @@ function step(dt){
   // 적
   for(const e of G.en){if(e.dead)continue;e.fl=Math.max(0,e.fl-dt*8);const gap=e.d-G.P;if(gap>range&&!G.z)continue;
     // 사거리에 들어온 순간의 병력에 맞춰 무리의 체력과 공격이 정해진다
-    const H=G.hs[e.h];if(H&&!e.up&&gap<34){e.up=1;H.f=H.f||[edge(H.pw,G.men),clamp(G.men*.75/H.est,1,50)];e.hp*=H.f[0];e.max*=H.f[0];e.bite*=H.f[1]}
+    const H=G.hs[e.h];if(H&&!e.up&&gap<34){e.up=1;H.f=H.f||[edge(H.pw,G.men),clamp(G.men*.75/H.est,1,50)];e.hp*=H.f[0];e.max*=H.f[0];e.bite*=H.f[1]*BAL.bt[dfOf()]}
     if(e.burnT>0){e.burnT-=dt;e.hp-=e.burn*dt;if(R()<dt*5)burst(e.x,.7,e.d,0xff8a2a,1);if(e.hp<=1e-6){kill(e);continue}}
     if(e.stun>0){e.stun-=dt;if(!G.z||gap>LINE)continue}
     if(e.cold>0)e.cold-=dt;const sl=e.cold>0?.3:1,wall=G.z&&G.wall>0;
@@ -691,7 +693,7 @@ function bossStep(B,dt){
   // 앞줄이 가려지지 않게 부대 앞에서 거리를 두고 멈춘다
   const stay=G.z?8.5:radius()+7;B.walk=gap>stay;if(gap>stay)B.d-=(G.z?1.7:1.15)*dt;else if(G.z){if(G.wall>0)G.wall=Math.max(0,G.wall-.07*dt);else gnaw(G.men*.12*dt);if(G.over)return}
   if(!B.lane)B.x+=clamp(G.x-B.x,-1,1)*.9*dt;
-  if(!B.mad&&B.hp<B.max*.35){B.mad=1;warn('보스가 분노했습니다');sound.play('dark');G.shake=.5}const rg=B.mad?.65:1;
+  if(!B.mad&&B.hp<B.max*[.35,.5,.7][dfOf()]){B.mad=1;warn('보스가 분노했습니다');sound.play('dark');G.shake=.5}const rg=B.mad?.65:1;
   B.t-=dt;
   if(B.lane){if(B.t<=0){const L=B.lane;G.shake=.4;sfx.boom();for(let i=0;i<4;i++)boom(L.x,G.P+i*3.5-1,1.3);if(L.y!==undefined)for(let i=0;i<4;i++)boom(L.y,G.P+i*3.5-1,1.3);if([L.x,L.y].some(x=>Math.abs(G.x-x)<L.w/2+radius()*.25)){hurt(G.men*.34+2);if(G.over)return}{const f=B.f;for(const x of[L.x,L.y])if(x!==undefined)fx.play(f.a[1],spot(B.x+(x-B.x)*.3,B.d-1.5,1.2),spot(x,G.P-.5),f.fx,2);sound.play(FXSND[f.a[1]],.75);B.act.after=0}B.lane=null;slam.visible=slam2.visible=false;B.t=(gap<stay+1?1:1.9)*rg}}
   else if(B.t<=0){B.n++;
