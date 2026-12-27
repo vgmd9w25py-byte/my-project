@@ -351,6 +351,10 @@ const face={},stand=makeStand(ren,hmat,hink);
 function shoot(f){const c=document.createElement('canvas');stand.snap(f,c,220,.38,0);face[f.id]=c.toDataURL()}
 for(const h of HEROES){shoot(h);const f=look3(h);if(f!==h)shoot(f)}
 const faceOf=h=>{const f=look3(h);if(!face[f.id]){shoot(f);size()}return face[f.id]};
+// 전설과 신화의 발밑 빛: 등급 색 고리와 솟는 빛기둥
+const glowR=new T.RingGeometry(.62,.78,6).rotateX(-1.5708),glowD=new T.CircleGeometry(.95,24).rotateX(-1.5708),glowM={};
+function glow(c){const b=c.b;if(b.glow)return;const m=glowM[c.h.r]=glowM[c.h.r]||[.95,.3].map(o=>new T.MeshBasicMaterial({color:RAR[c.h.r].c,transparent:true,opacity:o,depthWrite:false,side:T.DoubleSide}));
+  const g=b.glow=new T.Group();[glowR,glowD].forEach((q,i)=>{const e=new T.Mesh(q,m[i]);e.position.y=.05-i*.008;e.renderOrder=2;g.add(e)});b.root.add(g)}
 let crew=[];const fx=makeFx(scene);
 function setCrew(){for(const c of crew){scene.remove(c.m);if(c.merc)(mercPool[c.f.id]=mercPool[c.f.id]||[]).push(c.b)}crew=team().map(h=>{const f=look3(h),b=rig(f,hmat,hink),m=b.root;scene.add(m);return{h,f,b,m,lv:hLv(h.id),t:h.cd*.5,at:.3+R()*.4,n:0,act:null,x:0,z:0}})}
 // 좀비 로드의 방어선
@@ -364,7 +368,7 @@ const woodM=lam(0xb9772f),bandM=lam(0x6e421a),postM=lam(0xffffff);
 /* ---------- 스테이지 만들기 ---------- */
 let G=null,mode='menu',paused=false;
 // 난이도 조절 값: 화력 추격(게이트, 좀비), 기본 배율, 단계당 증가
-const BAL={hm:[1,2.7,5],bt:[1,1.3,1.7],ar:[1,.75,.5],sk:.03,ease:.18,hi:.85,k:5,lim:8,e:.6,ez:.68,d:5.5,up:.032,dz:1.9};
+const BAL={hm:[1.3,2.7,5],bt:[1,1.3,1.7],ar:[1,.75,.5],sk:.03,ease:.18,hi:.85,k:5,lim:8,e:.6,ez:.68,d:5.5,up:.032,dz:1.9};
 const expMul=s=>(1+.1*(s-1))*(1+BAL.up*(s-1)),range=40;
 const startMen=()=>6+2*save.lv.men;
 const myDps=()=>DPS*teamAtk()*(1+(G.rage>0?G.rageV:0))*(1+.12*save.lv.dmg)*(1+.07*save.lv.rate)*gunMul(G.gun)*(1+G.dex/100);
@@ -399,10 +403,10 @@ const fit=n=>Math.min(1e6,n);
 function ease(dt){const o=G.men-limit();if(o<=0){G.eb=0;return}G.eb=(G.eb||0)+o*BAL.ease*(G.men/limit())**.7*dt;if(G.eb>=1){const n=Math.min(o,Math.floor(G.eb));G.eb-=n;G.men-=n;G.coins+=n*.12}
   if(!pref.over){pref.over=true;keepPref();toast('한도를 넘은 병력은 서서히 코인이 됩니다')}}
 const keep=()=>{G.est=Math.min(limit(G.glv)*.75,Math.max(G.est,G.men*.6))};
-// 난이도(보통, 어려움, 지옥)마다 hm은 적 체력, bt는 적 공격, ar은 보스가 병사 화살에 입는 피해 비율
+// 난이도(보통, 어려움, 지옥)마다 hm은 적 체력, bt는 적 공격, ar은 보스가 병사 화살에 입는 피해 비율. 보통은 절반 세기로 시작해 41스테이지에서 다 찬다
 const dfOf=()=>G.z||G.endless?0:stageInfo(G.stage).diff;
 // 화력이 예상보다 앞서면 적 체력도 일부 따라온다
-const edge=(pw,n)=>{const hd=crew.reduce((a,{h,lv})=>a+hAtk(h,lv)*(h.far?1.5:2.5)*Math.sqrt(h.hit)*.2,0)/teamAtk();const q=n*myDps()*(1+hd)/pw,x=G.z?BAL.ez:BAL.e,K=BAL.k;return Math.max(1,q<K?q**x:K**x*(q/K)**BAL.hi)*BAL.hm[dfOf()]}; // 병력이 너무 앞서면 적도 그만큼 세진다
+const edge=(pw,n)=>{const hd=crew.reduce((a,{h,lv})=>a+hAtk(h,lv)*(h.far?1.5:2.5)*Math.sqrt(h.hit)*.2,0)/teamAtk();const q=n*myDps()*(1+hd)/pw,x=G.z?BAL.ez:BAL.e,K=BAL.k;return Math.max(1,q<K?q**x:K**x*(q/K)**BAL.hi)*(dfOf()||G.endless?BAL.hm[dfOf()]:BAL.hm[0]*Math.min(1,.5+.5*(noOf(G.stage,G.z)-1)/40))}; // 병력이 너무 앞서면 적도 그만큼 세진다
 const blockOf=s=>Math.floor((noOf(s,G.z)-1)/BLOCK);
 function section(d,i){
   const now=G.endless||blockOf(G.gst)===blockOf(G.stage);if(now)keep();
@@ -481,7 +485,7 @@ function hurt(n){if(G.safe>0)n*=.2;n=Math.min(G.men,Math.max(1,Math.round(n)));i
 // 달라붙은 적의 공격은 조금씩 쌓였다가 한 명 단위로 줄어든다
 function gnaw(v){G.ow=(G.ow||0)+v;if(G.ow>=1){const n=Math.floor(G.ow);G.ow-=n;hurt(n)}}
 function blast(e){boom(e.x,e.d,1.7);sfx.boom();for(const q of G.en)if(!q.dead&&q!==e&&q.ty!==4&&Math.hypot(q.x-e.x,q.d-e.d)<2.2){q.hp-=e.max*2;q.fl=1;if(q.hp<=1e-6)kill(q)}}
-function kill(e){if(e.dead)return;e.dead=true;if(G.fall.length<45&&e.d-G.P<45)G.fall.push({ty:e.ty,x:e.x,d:e.d,s:e.s,ph:e.ph,t:0,vx:(R()-.5)*3});G.kills++;G.sp+=BAL.sk;if(e.ty===4)blast(e);G.coins+=e.ty===2?3:.4;G.charge=Math.min(1,G.charge+(e.ty===2?.03:.006));burst(e.x,.7*e.s,e.d,0xff4b55,e.ty===2?14:4);sfx.kill()}
+function kill(e){if(e.dead)return;e.dead=true;{const f=G.fling!=null;if(G.fall.length<(f?80:45)&&e.d-G.P<45)G.fall.push({ty:e.ty,x:e.x,d:e.d,s:e.s,ph:e.ph,t:0,vx:f?(e.x-G.fling)*1.6+(R()-.5)*6:(R()-.5)*3,up:f?2.2+R():1,sp:f?1.25:2})}G.kills++;G.sp+=BAL.sk;if(e.ty===4)blast(e);G.coins+=e.ty===2?3:.4;G.charge=Math.min(1,G.charge+(e.ty===2?.03:.006));burst(e.x,.7*e.s,e.d,0xff4b55,e.ty===2?14:4);sfx.kill()}
 function hitObj(o,dm){
   if(o.k==='gate'){// 부대 전체가 1초 쏜 양을 기준으로 큰다. 화력이 높으면 최대 2배 빠르다. 상한은 없고 cap부터 조금 느려진다
     const full=G.men*myDps(),g=dm/full*clamp(Math.sqrt(full/o.base),.6,2)*(1+teamSum('gate')),over=Math.max(0,(o.v-o.cap)/o.unit);
@@ -546,15 +550,26 @@ function cast(c){
   return true;
 }
 // 효과 띄우기: 영웅 손에서 표적까지
+// 전설과 신화는 부대보다 크고, 앞장서서 적진으로 뛰어든다
+const LEAD=[0,0,0,1.22,1.42],isLead=c=>c.h.r>2,reach=c=>c.f.rg+(isLead(c)&&!c.h.far?(c.h.r>3?11:7):0);
+function lead(c,i,dt){
+  const far=c.h.far,B=G.boss,me=G.P-(c.bz||0),max=far?3:G.z?8:reach(c)+1;let x=0,d=far?2.4:1.6;
+  if(!far){let t=null;for(const e of G.en)if(!e.dead&&!e.on&&e.d>me+1&&e.d-G.P<reach(c)&&(!t||e.d<t.d))t=e;if(B&&B.d-G.P<reach(c)+3&&(!t||B.d<t.d))t=B;
+    if(t){d=clamp(t.d-me-(t===B?3.6:1.3),1.6,max);x=clamp(clamp(t.x*.5+[0,-2.5,2.5][i],-3.7,3.7)-G.x-(c.bx||0),-4,4)}}
+  const was=c.ld||0,v=(d>was?26:13)*dt;c.ld=was+clamp(d-was,-v,v);c.lx=(c.lx||0)+clamp(x-(c.lx||0),-14*dt,14*dt);
+  if(d-was>4&&!c.go){c.go=1;fx.play('dash',spot(G.x+(c.bx||0),me),spot(G.x+(c.bx||0)+x,me+d),c.f.fx,LEAD[c.h.r]*1.3);sound.play('dash',c.h.r>3?.8:1)}if(d-was<1)c.go=0}
+// 큰 기술로 여럿을 잡으면 몇 명을 쓸었는지 보여 준다
+function tally(c){const k=G.kills,g=G;later(.95,()=>{const n=g.kills-k;if(n>=8&&G===g&&G.t-(G.ty||-9)>.8){G.ty=G.t;pop(n+'명 처치',G.x+c.x*.5,3.4,G.P-c.z+2,false,true)}})}
 const spot=(x,d,y=.7)=>({x,y,z:-d}),later=(t,f)=>G.q.push({t,f});
-function show(c,big,t,k){const f=c.f,z=1.3*(f.size||1)*(1+.22*(f.evo||0)),a=spot(clamp(G.x+c.x,-HALF+.4,HALF-.4),G.P-c.z+.5,.8*z),b=spot(t.x,t.d,t===G.boss?2:.6);k=k||f.a[big?1:0];
-  if(!c.h.far)fx.play('swing',{x:a.x,y:.9,z:a.z+.5},b,f.fx,z*1.1);fx.play(k,a,b,f.fx,big?1.5*z**.5:.75*z**.4);sound.hero(f,big)}
+function show(c,big,t,k){const f=c.f,L=LEAD[c.h.r],z=1.3*(L||1)*(f.size||1)*(1+.22*(f.evo||0)),a=spot(clamp(G.x+c.x,-HALF+.4,HALF-.4),G.P-c.z+.5,.8*z),b=spot(t.x,t.d,t===G.boss?2:.6);k=k||f.a[big?1:0];
+  if(!c.h.far)fx.play('swing',{x:a.x,y:.9,z:a.z+.5},b,f.fx,z*1.1);fx.play(k,a,b,f.fx,(big?1.5*z**.5:.75*z**.4)*(L?big?1.35:1.6:1));sound.hero(f,big);
+  if(L){if(!c.h.far)fx.play('sweep',a,b,f.fx,(big?2.7:1.9)*L);if(big){fx.play('nova',a,b,f.fx,2.6*L);burst(a.x,.6,-a.z,C.set(f.fx).getHex(),16)}G.shake=Math.max(G.shake,big?.3:.1)}}
 function burn(e,dps,t){e.burn=Math.max(e.burn||0,dps);e.burnT=Math.max(e.burnT||0,t)}
 // 전설과 신화의 고유 스킬
 function unique(c){
   const h=c.h,e=hEvo(h.id),u=UNIQ[h.id],D=G.men*myDps()*uPow(h,c.lv),hx=clamp(G.x+c.x,-HALF+.4,HALF-.4),live=(r=30)=>G.en.filter(q=>!q.dead&&q.d>G.P-6&&q.d-G.P<r).sort((a,b)=>a.d-b.d),near=live(),B=G.boss;
   if(!near.length&&!B&&h.k!=='heal')return false;
-  const T0=near[0]||B||{x:hx,d:G.P+8},hitAll=(l,d)=>{if(B)zap(B,l.length?d*.5:d);l=l.slice(0,60);for(const q of l)zap(q,d/l.length)};
+  const T0=near[0]||B||{x:hx,d:G.P+8},hitAll=(l,d)=>{if(B)zap(B,l.length?d*.5:d);l=l.slice(0,60);G.fling=hx;for(const q of l)zap(q,d/l.length);G.fling=null};tally(c);if(h.r>3)G.slow=Math.max(G.slow,.16);
   G.shake=Math.max(G.shake,.25);
   if(h.id==='dragon'){for(let i=0;i<=(e>1?1:0);i++)later(i*.5,()=>{const l=live(15).filter(q=>Math.abs(q.x-hx)<3.6);show(c,1,{x:clamp(T0.x,hx-2,hx+2),d:G.P+11});hitAll(l,D*(e>1?.6:1));for(const q of l)if(!q.dead)burn(q,D/Math.max(1,l.length)*.2*(e?2:1),3)})}
   if(h.id==='golem'){show(c,1,{x:hx,d:G.P+10});for(let i=0;i<4;i++)later(.1*i,()=>fx.play('spikes',spot((i-1.5)*2,G.P+2,0),spot((i-1.5)*2.2,G.P+13,.2),c.f.fx,1.3));hitAll(live(22),D);for(const q of live(26))q.stun=1.5+(e?1.5:0);
@@ -570,14 +585,14 @@ function unique(c){
 }
 // 기본 공격. 근접은 짧은 거리의 여럿을 한 번에 베고, 원거리는 멀리 있는 적을 맞힌다
 const atkDm=c=>G.men*myDps()/teamAtk()*hAtk(c.h,c.lv)*hitMul(c.h)*.35;
-function aim(c){const h=c.f,hx=G.x+c.x;let b=null;for(const e of G.en)if(!e.dead&&(e.on||e.d>G.P-.5)&&e.d-G.P<h.rg&&(!b||e.d<b.d))b=e;if(G.boss&&G.boss.d-G.P<h.rg+1&&(!b||G.boss.d<b.d))b=G.boss;
+function aim(c){const h=c.f,hx=G.x+c.x,rg=reach(c);let b=null;for(const e of G.en)if(!e.dead&&(e.on||e.d>G.P-.5)&&e.d-G.P<rg&&(!b||e.d<b.d))b=e;if(G.boss&&G.boss.d-G.P<rg+1&&(!b||G.boss.d<b.d))b=G.boss;
   if(!b)for(const o of G.obj)if(!o.dead&&o.d-G.P<h.rg&&o.d-G.P>.5&&(o.k==='crate'?Math.abs(o.x-hx)<2.2:o.k==='gate'&&!o.used&&o.op!=='÷'&&(G.z?hx*o.s>1.4:hx*o.s>0))&&(!b||o.d<b.d))b=o;return b}
 function strike(c){
-  const h=c.f,t=aim(c);if(!t)return;show(c,0,h.far?t:{x:t.x,d:Math.max(t.d,G.P+h.rg*.8)});const dm=atkDm(c);
+  const h=c.f,t=aim(c),L=isLead(c),rg=reach(c);if(!t)return;show(c,0,h.far?t:{x:t.x,d:Math.max(t.d,G.P+h.rg*.8)});const dm=atkDm(c);
   later(h.far?Math.min(.5,(t.d-G.P)/26):.06,()=>{if(t.k){if(!t.dead&&!t.used)hitObj(t,dm*Math.sqrt(h.hit));return}
-    let n=h.hit;if(t===G.boss){zap(t,dm*Math.sqrt(h.hit));n=0}
-    if(n){const l=G.en.filter(e=>!e.dead&&(h.far?Math.hypot(e.x-t.x,e.d-t.d)<(h.hit>1?2.4:.1):e.d-G.P<h.rg&&e.d>G.P-5&&Math.abs(e.x-t.x)<3.2+(h.evo||0))).sort((a,b)=>a.d-b.d).slice(0,n);for(const e of l){zap(e,dm);if(!h.far&&!G.z&&!e.on)e.d+=.35}
-      if(G.boss&&!h.far&&G.boss.d-G.P<h.rg)zap(G.boss,dm)}})}
+    let n=Math.round(h.hit*(L?1.8:1));if(t===G.boss){zap(t,dm*Math.sqrt(h.hit));n=0}
+    if(n){const l=G.en.filter(e=>!e.dead&&(h.far?Math.hypot(e.x-t.x,e.d-t.d)<(h.hit>1?2.4:.1):e.d-G.P<rg&&e.d>G.P-5&&Math.abs(e.x-t.x)<(L?5:3.2)+(h.evo||0))).sort((a,b)=>a.d-b.d).slice(0,n);if(L)G.fling=G.x+c.x;for(const e of l){zap(e,dm);if(!h.far&&!G.z&&!e.on)e.d+=L?.6:.35}G.fling=null;
+      if(G.boss&&!h.far&&G.boss.d-G.P<rg)zap(G.boss,dm)}})}
 function fight(c,dt){
   if(c.act){const a=c.act;a.t+=dt;if(!a.done&&a.t>=a.dur*a.hit){a.done=1;a.name==='ult'?ultimate(c):a.name==='skill'?cast(c):strike(c)}if(a.t>=a.dur)c.act=null}
   if(c.h.cd)c.t-=dt;c.at-=dt;if(c.act)return;
@@ -627,7 +642,7 @@ function step(dt){
 
 
   G.rage-=dt;G.safe-=dt;ease(dt);
-  for(const c of crew){fight(c,dt);if(G.over)return}
+  crew.forEach((c,i)=>isLead(c)&&lead(c,i%3,dt));for(const c of crew){fight(c,dt);if(G.over)return}
   if(G.q.length){const q=G.q;G.q=[];for(const o of q)(o.t-=dt)<=0?o.f():G.q.push(o);if(G.over)return}
   // 사격
   // 궁수 한 명이 화살 한 발을 쏜다. 궁수가 늘면 화살도 그만큼 늘어난다
@@ -759,9 +774,10 @@ function draw(dt){
   for(const q of['archer','foot','bow','draw','blade'])for(const m of army[q])done(m,cnt[q]);done(army.leg,cnt.leg);
   const rd=radius()+.75,tn=crew.filter(c=>!c.merc).length;crew.forEach((c,i)=>{const o=c.merc?[-1,1,0][i-tn]:tn===1?0:tn===2?(i?1:-1):[0,-1,1][i];
     if(c.merc){c.x=o*(1.4+rd*.55);c.z=o?-rd*.55:-rd-1.05}else{c.x=o*Math.min(1.25,rd*.8);c.z=(lobby?1:-1)*(rd-Math.abs(o)*.35)}
-    const x=clamp(G.x+c.x,-HALF+.4,HALF-.4),wave=lobby?(performance.now()/1000+i*1.3)%4/clipOf(c.f).dur:2,sc=1.3*(c.f.size||1);
+    const L=lobby?0:LEAD[c.h.r];c.bx=c.x;c.bz=c.z;if(L){c.x+=c.lx||0;c.z-=c.ld||0;glow(c)}if(c.b.glow){c.b.glow.visible=!!L;c.b.glow.rotation.y+=dt*2.4}
+    const x=clamp(G.x+c.x,-HALF+.4,HALF-.4),wave=lobby?(performance.now()/1000+i*1.3)%4/clipOf(c.f).dur:2,sc=1.3*(c.f.size||1)*(L||1);
     c.m.visible=G.men>0;c.m.position.set(x,0,z0+c.z);c.m.rotation.y=turn;c.m.scale.setScalar(sc);
-    pose(c.b,c.f,moving?'run':'idle',moving?t:performance.now()/1000+i,c.act?c.act.t/c.act.dur:wave<1?wave:-1,c.act?c.act.name:'skill');put(shade,sh++,x,.035,z0+c.z,1.5)});
+    pose(c.b,c.f,moving?'run':'idle',moving?t:performance.now()/1000+i,c.act?c.act.t/c.act.dur:wave<1?wave:-1,c.act?c.act.name:'skill');put(shade,sh++,x,.035,z0+c.z,1.5*(L||1))});
   let k=0,lg=0;const sums={};for(const f of foes)f.n=0;const lh=theme>=CHAPTERS.length?.44:.36;
   for(const e of G.en){if(k>=MAXE)break;if(e.d-G.P>95)continue;const F=foes[e.ty],K=kit[e.ty];if(F.n>=F.max)continue;const act=e.d-G.P<range,i=F.n++,s=e.s,ph=act?t*(8+4*e.v)+e.ph:e.ph,hb=Math.abs(Math.cos(ph));e.hop=Math.max(0,(e.hop||0)-dt*4);
     // 달라붙은 적은 부대를 보고 덤벼든다
@@ -771,14 +787,14 @@ function draw(dt){
     if(K.leg){const sw=Math.sin(ph)*.6,cx=Math.cos(ry)*.11*s,cz=-Math.sin(ry)*.11*s;put(foeLeg,lg++,e.x-cx,lh*s+by,-e.d-cz,s,ry,sw);put(foeLeg,lg++,e.x+cx,lh*s+by,-e.d+cz,s,ry,-sw)}
     put(shade,sh++,e.x,.03,-e.d,s);k++;if(e.on)continue;
     const q=sums[e.h]=sums[e.h]||{hp:0,x:0,n:0,d:1e9};q.hp+=e.hp;q.x+=e.x;q.n++;q.d=Math.min(q.d,e.d)}
-  for(const e of G.fall){e.t+=dt*2;const F=foes[e.ty],K=kit[e.ty];if(e.t>=1||F.n>=F.max)continue;const i=F.n++,q=1-e.t;put(F.body,i,e.x+e.vx*e.t,1.7*e.t*q*1.6*e.s,-e.d-1.6*e.t,e.s*Math.min(1,q*2.2),Math.PI,1.7*e.t);F.aA.setXYZ(i,e.ph,1,K.md);F.rim.setMatrixAt(i,O.matrix);F.body.setColorAt(i,e.t<.2?C.setRGB(2.4,2.4,2.4):C.set(0xffffff))}
+  for(const e of G.fall){e.t+=dt*e.sp;const F=foes[e.ty],K=kit[e.ty];if(e.t>=1||F.n>=F.max)continue;const i=F.n++,q=1-e.t;put(F.body,i,e.x+e.vx*e.t,1.7*e.t*q*1.6*e.s*e.up,-e.d-1.6*e.t*e.up,e.s*Math.min(1,q*2.2),Math.PI,1.7*e.t*(e.up>1?4:1));F.aA.setXYZ(i,e.ph,1,K.md);F.rim.setMatrixAt(i,O.matrix);F.body.setColorAt(i,e.t<.2?C.setRGB(2.4,2.4,2.4):C.set(0xffffff))}
   if(dt)G.fall=G.fall.filter(e=>e.t<1);
   for(const f of foes){f.aA.needsUpdate=true;done(f.body,f.n);done(f.rim,Math.min(f.n,60))}done(foeLeg,lg);done(shade,sh);
   // 가장 가까운 적 무리의 남은 체력
   let near=null;for(const h in sums)if(!near||sums[h].d<near.d)near=sums[h];
   if(!G.foeTag){G.foeTag=label(3,1.2,280,112);scene.add(G.foeTag)}
   G.foeTag.visible=!!near&&near.d-G.P<60&&mode!=='menu';if(near&&G.foeTag.visible){G.foeTag.write(fmt(Math.max(1,near.hp)),'','#a3101d');G.foeTag.position.set(near.x/near.n,3.1,-near.d);G.foeTag.quaternion.copy(cam.quaternion)}
-  tag.visible=G.men>0;tag.write(fmt(G.men),'',G.men>limit()?'#c77700':'#0c3f86');tag.position.set(G.x,lobby?2.9:3,z0-(lobby?.3:.9));tag.quaternion.copy(cam.quaternion);
+  tag.visible=G.men>0;tag.write(fmt(G.men),'',G.men>limit()?'#c77700':'#0c3f86');tag.position.set(G.x,lobby?2.9:3,z0+(lobby?-.3:crew.some(isLead)?radius()*.75:-.9));tag.quaternion.copy(cam.quaternion);
   fort.visible=G.z;fort.position.z=z0-LINE+.5;
   // 날아가는 화살: 살짝 포물선을 그린다. 활이 좋아지면 빛나는 꼬리가 길어진다
   k=0;shots.material.color.set(SHOT[G.gun]);let aw=cnt.arrow;const big=clamp((G.men/cap())**.3,1,1.9);for(const b of G.bl){if(aw>=500)break;const q=Math.min(1,b.go/34),y=.82+.9*Math.sin(q*3.14)*(1-q*.2),rx=.9*.09*Math.cos(q*3.14);put(arrows,aw,b.x,y,-b.d,(1.25+G.gun*.08)*big,0,rx);arrows.setColorAt(aw++,C.set(SHOT[G.gun]));put(shots,k++,b.x,y,-b.d+1.1,1+G.gun*.35,0,rx,1+G.gun*.35,.7+G.gun*.2)}done(shots,k);

@@ -49,6 +49,10 @@ function makeFx(parent){
     breath(a,b,c,s,e){for(let i=0;i<16;i++)setTimeout(()=>{const m=get('ball',i%3?c:'#ffe27a'),j=(Math.random()-.5)*1.3,h=Math.random()*.5;run(.42,[m],t=>{m.position.set(L(a.x,b.x+j,t),L(a.y,b.y+h,t),L(a.z,b.z,t));m.rotation.set(t*6,i,0);m.scale.setScalar(s*(.7+t*3.4));m.material.opacity=t<.6?.85:(1-t)*2.1})},i*26);setTimeout(()=>{hit(b,c,s*1.5);e&&e()},400)},
     doom(a,b,c,s,e){K.wave(a,b,c,s*1.7,e);K.breath({x:a.x,y:a.y*.7,z:a.z},b,'#7b2bd6',s*.9)},
     swing(a,b,c,s){const m=get('arc',c),w=get('arc',W);run(.22,[m,w],t=>{for(const q of[m,w]){q.position.set(a.x,.75,a.z);q.rotation.order='YXZ';q.rotation.set(0,Math.atan2(a.x-b.x,a.z-b.z)+1.571,.3+t*1.3);q.scale.setScalar(s*(q===w?.86:1)*(.9+t*.15));q.material.opacity=(1-t)*(q===w?.6:.85)}})},
+    // 전설, 신화 전용: 몸을 돌려 길 전체를 휩쓰는 검기, 땅을 훑는 충격파, 돌진 잔상
+    sweep(a,b,c,s){const l=[get('moon',c),get('moon',W),get('moon',c)],y=Math.atan2(a.x-b.x,a.z-b.z);run(.34,l,t=>{const e=1-(1-t)**2;l.forEach((q,i)=>{const w=y+2.1-e*4.2-i*.28;q.position.set(a.x-Math.sin(w)*s*.55,.7+i*.12,a.z-Math.cos(w)*s*.55);q.rotation.set(0,w,0);q.scale.set(s*(i===1?1.15:1.45)*(.7+e*.5),1,s*(i===1?.55:.95)*(.7+e*.5));q.material.opacity=(1-t**2)*(i>1?.4:.95)})})},
+    nova(a,b,c,s){const l=[get('ring',c),get('ring',W),get('disc',c)];run(.55,l,t=>{const e=1-(1-t)**3;l.forEach((q,i)=>{q.position.set(a.x,.08+i*.02,a.z);q.scale.setScalar(.3+e*s*(i===1?3.2:4));q.material.opacity=(1-t)*(i>1?.14:1)})})},
+    dash(a,b,c,s){const l=[0,1,2,3].map(i=>get('bar',i%2?W:c)),n=Math.hypot(a.x-b.x,a.z-b.z);run(.3,l,t=>l.forEach((q,i)=>{q.position.set((a.x+b.x)/2+(i-1.5)*.24*s,.35+(i%3)*.4*s,(a.z+b.z)/2);q.rotation.set(0,Math.atan2(a.x-b.x,a.z-b.z),0);q.scale.set(.05*s,.05*s,n*(1-t));q.material.opacity=(1-t)*.9}))},
     charge(a,b,c,s){const r=get('ring',c),g=get('ball',c);run(.4,[r,g],t=>{r.position.set(a.x,.06,a.z);r.rotation.y=t*4;r.scale.setScalar(s*(1.9-t*1.1));r.material.opacity=t;g.position.set(a.x,a.y+.6,a.z);g.scale.setScalar(t*1.5*s);g.material.opacity=t*.7})}
   };
   // 궁극기: 화면 전체를 덮는다. D 깊이, X 좌우 폭

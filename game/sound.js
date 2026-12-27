@@ -121,6 +121,7 @@ const sound=(()=>{
     charge:[.2,()=>{tone(160,900,1.05,.16,'sawtooth');hiss(400,6000,2,1.05,.2);for(let i=0;i<9;i++)tone(500+i*70,560+i*70,.07,.11,'square',i*.11)}],
     fail:[.2,()=>{[440,392,330,220].forEach((f,i)=>tone(f,f*.94,.3,.17,'triangle',i*.15));hiss(2600,300,.8,.5,.34)}],
     rain:[.3,()=>{hiss(900,5200,1.5,.5,.4);tone(260,520,.3,.12,'triangle');for(let i=0;i<16;i++){const t=.5+i*.07;hiss(5200-Math.random()*2500,1300,3,.09,.22,'bandpass',t);tone(260+Math.random()*120,110,.07,.14,'triangle',t+.05)}}],
+    dash:[.12,()=>{air(300,3600,700,.9,.3,.5);thud(70,.16,.3,.16)}],
     test:[.2,()=>[659,880,1319].forEach((f,i)=>tone(f,f,.22,.24,'triangle',i*.1))],
     // 궁극기: 영웅마다 시작, 폭발, 여운이 다르다
     u_dragon:[.3,()=>{tone(140,60,.6,.3,'sawtooth');hiss(300,2600,.5,.9,.45);for(let i=0;i<7;i++)hiss(1600,200,.6,.25,.4,'lowpass',.2+i*.09);tone(330,50,1,.45,'sawtooth',.85);hiss(2400,120,.4,1.2,.7,'lowpass',.85)}],
