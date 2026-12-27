@@ -1,20 +1,30 @@
 // 소리: 파일 없이 WebAudio로 바로 만든다. 첫 터치 뒤부터 난다
 const sound=(()=>{
-  let ac,out,mus,noise,off=()=>false,timer=0,beat=0,next=0,mood='menu',tagEl;const last={};
+  let ac,out,mus,noise,off=()=>false,timer=0,beat=0,next=0,mood='menu',tagEl,tagOK=false,master,altEl,altOn=false,wantAlt=false,tries=0;const last={};
   // 아이폰은 무음 스위치가 켜져 있으면 웹 소리를 끈다. 재생용 소리로 등록하면 난다
   function unlock(){
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
     try{
+      // 여러 번 눌러도 켜지지 않는 소리 장치는 버리고 새로 만든다
+      if(ac&&ac.state!=='running'&&++tries>4){ac.close().catch(()=>{});clearInterval(timer);ac=null;altOn=false;tries=0;next=0;for(const k in last)delete last[k]}
       if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
-        const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=2.6;c.threshold.value=-16;c.ratio.value=9;c.attack.value=.002;c.release.value=.12;const o2=ac.createGain();o2.gain.value=1.25;out.connect(c).connect(o2).connect(ac.destination);mus=ac.createGain();mus.gain.value=.42;mus.connect(out);
+        const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=2.6;c.threshold.value=-16;c.ratio.value=9;c.attack.value=.002;c.release.value=.12;const o2=master=ac.createGain();o2.gain.value=1.25;out.connect(c).connect(o2).connect(ac.destination);mus=ac.createGain();mus.gain.value=.42;mus.connect(out);
         noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
         timer=setInterval(music,60)}
       if(ac.state!=='running')ac.resume().catch(()=>{});
-      if(!tagEl&&/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document){tagEl=new Audio(silence());tagEl.loop=true;tagEl.setAttribute('playsinline','');tagEl.play().catch(()=>{try{const d=ac.createMediaStreamDestination();tagEl.srcObject=d.stream;tagEl.play().catch(()=>{tagEl=null})}catch{tagEl=null}})}
+      // 재생용 소리로 등록한다. 터치가 인정되지 않아 거절되면 다음 터치에 다시 한다
+      if(!tagOK&&/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document){tagEl=tagEl||Object.assign(new Audio(silence()),{loop:true});tagEl.setAttribute('playsinline','');tagEl.play().then(()=>tagOK=true,()=>{})}else tagOK=true;
+      if(wantAlt&&!altOn)alt(true);
     }catch{}
   }
+  // 다른 방식: 소리를 영상처럼 재생기로 내보낸다. 무음 스위치나 앱이 막는 기기에서 쓴다
+  function alt(v){wantAlt=v;if(!ac)return;
+    if(!v){if(altOn){altEl.pause();master.disconnect();master.connect(ac.destination);altOn=false}return}
+    try{const d=ac.createMediaStreamDestination();altEl=new Audio();altEl.setAttribute('playsinline','');altEl.srcObject=d.stream;master.connect(d);altEl.play().then(()=>{master.disconnect(ac.destination);altOn=true},()=>master.disconnect(d))}catch{}}
+  // 실제로 신호가 나가는지 잰다
+  async function probe(){if(!ac||ac.state!=='running')return 0;const a=ac.createAnalyser(),d=new Float32Array(1024);master.connect(a);let m=0;for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,30));a.getFloatTimeDomainData(d);for(const v of d)m=Math.max(m,Math.abs(v))}master.disconnect(a);return m}
   function silence(){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return 'data:audio/wav;base64,'+btoa(String.fromCharCode(...b))}
-  for(const e of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(e,()=>{if(!ac||ac.state!=='running')unlock()},{capture:true,passive:true});
+  for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,()=>{if(!ac||ac.state!=='running'||!tagOK||wantAlt&&!altOn)unlock()},{capture:true,passive:true});
   document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend().catch(()=>{}):ac.resume().catch(()=>{})});
   const on=()=>ac&&ac.state==='running'&&!off();
   const gate=(id,gap)=>{if(!on()||ac.currentTime-(last[id]||-9)<gap)return false;last[id]=ac.currentTime;return true};
@@ -78,7 +88,7 @@ const sound=(()=>{
       if(fight){if(i%4===0)tone(140,42,.13,.32,'sine',at,mus);if(i%8===4)hiss(1900,1200,.7,.11,.16,'bandpass',at,mus);if(i%2===1)hiss(8000,7000,1,.03,.07,'highpass',at,mus);if(mood==='boss'&&i%4===2)tone(hz(c[0]-12),hz(c[0]-13),sp*1.4,.07,'sawtooth',at,mus)}
       next+=sp;beat++}
   }
-  return {unlock,play:(k,p=1)=>{const s=S[k];if(s&&gate(k,s[0])){P=p;try{s[1]()}finally{P=1}}},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
+  return {unlock,alt,probe,get altOn(){return altOn},play:(k,p=1)=>{const s=S[k];if(s&&gate(k,s[0])){P=p;try{s[1]()}finally{P=1}}},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
 })();
 // 효과 종류마다 나는 소리
 const FXSND={wave:'slash',hwave:'wind',cross:'heavy',arrow:'bow',quarrel:'arrow',lance:'thrust',spear:'thrust',orb:'magic',shield:'clang',axe:'axe',scythe:'scythe',fist:'punch',knives:'knife',spikes:'rock',quake:'rock',meteor:'fire',chain:'zap',sky:'bolt',skies:'bolt',tornado:'wind',hammer:'clang',swords:'holy',breath:'flame',doom:'dark',swing:'slash'};

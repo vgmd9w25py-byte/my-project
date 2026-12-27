@@ -27,5 +27,6 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 - `game/rig.js`: 캐릭터 모형, 관절, 영웅별 스킬 모션(`CLIPS`)과 무기별 기본 공격(`BASIC`)
 - `game/heroes.js`: 영웅 능력치(사거리 `rg`, 초당 공격 `as`, 동시 타격 `hit`), 고유 스킬 `UNIQ`, 진화 `EVO`, 스테이지
 - 진화는 3단계 확률제(`EVO_P`, 실패할 때마다 확률 상승), 2차부터 궁극기. 난이도 조절 값은 `index.html`의 `BAL`
+- 자동 전투와 2배속은 `index.html`의 `PASS`로 잠글 수 있음 (`FREE:false`면 `save.pass`에 있는 것만 열림). 실제로 팔 때는 서버에서 구매를 확인해야 함
 - `game/foes.js`: 몬스터 모형과 종류 `TYPE`(체력, 속도, 공격, 나오기 시작하는 스테이지)
 - `game/fx.js`: 공격과 스킬 효과, `game/sound.js`: 효과음과 배경음, `game/stand.js`: 영웅 카드의 3D 전시대

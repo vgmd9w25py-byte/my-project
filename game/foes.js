@@ -40,34 +40,50 @@ const MOB={
  shaman:{p:(a,c,d)=>{a(la([[0,0],[.3,.0],[.26,.2],[.17,.5],[.12,.64],[0,.64]],1,.95),d,0,0,0);a(la([[.27,.0],[.32,0],[.3,.08],[.26,.08]],1,.95),'#e8c45a',0,0,0);a(la([[.1,.66],[.26,.58],[.2,.48],[.12,.5]],1,1,9),c,0,0,0);a(la([[0,-.17],[.07,-.16],[.16,.0],[.15,.1],[0,.2]],1,.95),'#efe6d0',0,.82,-.02);for(const q of[-1,1]){a(horn([[q*.1,.95,0],[q*.3,1.05,.02],[q*.34,1.28,-.02]],.045),'#d8c8a0',0,0,0);a(eg(.08,.12,.08,7),d,q*.24,.48,-.1,.9,q*.3)}for(let i=0;i<5;i++)a(slab([[-.03,0],[.03,0],[.02,.24],[0,.28],[-.02,.24]],.012),i%2?c:'#7dff9a',(i-2)*.075,.96,.06,-.3,-(i-2)*.25);
    eyes(a,.83,-.175,.07,'#7dff9a',1);a(cy(.02,.024,.95,7),'#6b4526',.32,.5,-.2);a(oc(.08,.12,.08),'#7dff9a',.32,1.04,-.2,0,0,1);a(tor(.12,.018),'#e8c45a',.32,1.04,-.2)}}
 };
+// 고블린 부족: 몸은 같이 쓰고 k배로 줄여 (y, z)만큼 옮긴다. club이 0이면 몽둥이를 뺀다
+const gob=(a,c,d,k=1,y=0,z=0,club=0)=>MOB.goblin.p((g,col,px,py,pz,rx,rz,b)=>{if(!club&&px>.32&&pz<-.3)return;a(g.scale(k,k,k),col,px*k,py*k+y,pz*k+z,rx,rz,b)},c,d);
+Object.assign(MOB,{
+ // 늑대를 탄 고블린
+ rider:{p:(a,c,d)=>{MOB.wolf.p(a,'#6b6470','#3a3442');gob(a,c,d,.72,.46,.12);a(rb(.26,.07,.26,.02),'#8a3a2a',0,.64,.1);a(cy(.02,.02,1.1,6),'#7a5230',.25,.86,-.2,-1.25);a(co(.05,.2,5),'#dfe5ea',.25,1.05,-.76,-1.25)}},
+ // 폭탄을 머리 위로 든 고블린
+ gbomb:{leg:1,p:(a,c,d)=>{gob(a,c,d);for(const q of[-1,1])a(horn([[q*.22,.55,0],[q*.36,.85,-.02],[q*.2,1.2,-.02]],.06,.045),c,0,0,0);a(eg(.27,.27,.27,13),'#2d2a38',0,1.42,-.02);a(cy(.08,.1,.07,9),'#8a93a0',0,1.7,-.02);a(horn([[0,1.7,-.02],[.05,1.82,-.02],[.13,1.85,-.04]],.022,.016),'#c9a35c',0,0,0);a(oc(.07,.09,.07),'#ffd23c',.15,1.86,-.04,0,0,1);a(slab([[-.1,.03],[0,.1],[.1,.03],[.06,-.09],[-.06,-.09]],.02),'#ff8a2a',0,1.42,-.285,0,0,1)}},
+ // 뼈 지팡이와 깃털 관을 쓴 고블린
+ gsham:{leg:1,p:(a,c,d)=>{gob(a,c,d);a(la([[.18,.12],[.29,.1],[.24,.4],[.17,.52]],1,.95),'#5a3a7a',0,0,.01);for(let i=0;i<5;i++)a(slab([[-.035,0],[.035,0],[.025,.28],[0,.34],[-.025,.28]],.014),i%2?'#ff6a4a':'#7dff9a',(i-2)*.085,.95,.05,-.3,-(i-2)*.28);a(cy(.022,.026,1.1,7),'#6b4526',.35,.5,-.17);a(eg(.1,.1,.1,9),'#efe6d0',.35,1.1,-.17);for(const q of[-1,1]){a(eg(.03,.032,.02,6),'#7dff9a',.35+q*.04,1.11,-.265,0,0,1);a(horn([[.35+q*.07,1.15,-.17],[.35+q*.17,1.22,-.17],[.35+q*.16,1.34,-.2]],.025),'#d8c8a0',0,0,0)}}},
+ // 트롤: 굽은 등, 긴 팔, 큰 코와 엄니, 이끼 갈기, 나무 몽둥이
+ troll:{leg:1,p:(a,c,d)=>{a(la([[0,.18],[.18,.19],[.29,.32],[.3,.5],[.33,.68],[.22,.82],[0,.86]],1,.85),c,0,0,.03,-.14);a(eg(.2,.22,.08,10),mix(c,'#fff0c8',.35),0,.42,-.24,0,0,1);a(la([[.2,.2],[.27,.1],[.3,.32],[.26,.35]],1,.95,9),'#6b4a2c',0,0,0);for(let i=0;i<4;i++)a(co(.04,.14,5),'#efe6d0',(i-1.5)*.12,.2,-.27,3.1416);
+   a(tap(.32,.28,.26,.22,.28),c,0,.92,-.2);a(tap(.27,.12,.22,.1,.16),dark(c,.86),0,.8,-.32);a(horn([[0,.98,-.32],[0,.93,-.46],[0,.84,-.47]],.05,.06),dark(c,.78),0,0,0);for(const q of[-1,1]){a(horn([[q*.09,.8,-.36],[q*.13,.9,-.44],[q*.11,1.02,-.42]],.034),'#fff0cc',0,0,0);const p=[[0,-.03],[.2,.08],[.26,.2],[.1,.12],[0,.05]].map(v=>[v[0]*q,v[1]]);a(slab(q>0?p:p.reverse(),.03),c,q*.14,.92,-.15);
+     a(eg(.17,.15,.17,10),c,q*.34,.68,-.02);a(horn([[q*.36,.68,-.02],[q*.47,.45,-.02],[q*.45,.2,-.14]],.12,.1),c,0,0,0);a(tor(.115,.025).rotateX(1.571),'#8a6a3a',q*.46,.3,-.09);a(eg(.13,.12,.13,9),dark(c,.82),q*.45,.14,-.16);for(let i=0;i<3;i++)a(co(.025,.08,5),'#efe6d0',q*.45+(i-1)*.06,.08,-.27,-1.9)}
+   for(let i=0;i<8;i++){const t=(i-3.5)*.36;a(horn([[Math.sin(t)*.13,1.04,-.12],[Math.sin(t)*.26,1.1-.1*Math.abs(t),.06],[Math.sin(t)*.32,.72,.24]],.07,.012),i%2?d:mix(d,'#5f8f2a',.5),0,0,0)}eyes(a,.965,-.345,.085,'#ffd23a',.95);
+   a(horn([[.46,.12,-.1],[.47,.16,-.42],[.46,.24,-.82]],.05,.13),'#7a5230',0,0,0);for(let i=0;i<5;i++)a(co(.035,.13,5),'#dfe5ea',.46+Math.cos(i*1.26)*.13,.22+Math.sin(i*1.26)*.13,-.7,0,i*1.26-1.571)}}
+});
 // 종류: 체력, 속도, 공격, 크기, 나오기 시작하는 단계, 비율
 const TYPE=[
  {n:'일반',hp:1,v:1,b:1,s:1},{n:'돌격',hp:.55,v:1.8,b:.8,s:.95,at:3,w:.22},{n:'거구',hp:7,v:.72,b:6,s:1.9},
  {n:'방패병',hp:1.7,v:.85,b:1.4,s:1.08,at:8,w:.15},{n:'폭탄',hp:.8,v:1.35,b:3,s:.95,at:14,w:.08},{n:'주술사',hp:1.8,v:.8,b:.6,s:1.12,at:22,w:.05},{n:'변종',hp:1.1,v:1,b:1.1,s:1.05,at:2,w:.4}];
 // 움직임 종류: 0 말랑, 1 두 팔, 2 네 발, 3 날갯짓, 4 여러 다리, 5 하늘하늘, 6 기울기
-const MODE={slime:0,plant:0,shroom:1,goblin:1,skel:1,ogre:1,rock:1,wolf:2,bat:3,imp:3,spider:4,crab:4,ghost:5,eye:5};
+const MODE={slime:0,plant:0,shroom:1,goblin:1,skel:1,ogre:1,troll:1,gbomb:1,gsham:1,rider:2,rock:1,wolf:2,bat:3,imp:3,spider:4,crab:4,ghost:5,eye:5};
 // 챕터마다 [일반, 돌격, 거구, 방패, 폭탄, 주술사, 변종]
-const KIT=`slime wolf ogre crab bomb eye goblin,shroom spider rock knight bomb shaman plant,goblin wolf ogre crab bomb shaman imp,slime bat rock mimic bomb eye plant,ghost wolf rock knight bomb eye skel,ghost bat ogre crab mimic shaman eye,skel spider rock knight bomb shaman bat,goblin imp ogre knight bomb eye plant,shroom spider ogre crab plant shaman slime,skel bat rock knight mimic eye spider,imp spider rock crab bomb shaman goblin,imp bat rock knight mimic eye slime`.split(',').map(x=>x.split(' '));
+const KIT=`goblin rider troll crab gbomb gsham slime,shroom spider troll knight bomb shaman goblin,goblin rider rock crab gbomb gsham imp,slime bat ogre mimic bomb eye plant,ghost wolf troll knight bomb eye skel,ghost bat ogre crab mimic shaman eye,skel spider rock knight gbomb gsham goblin,goblin rider ogre knight gbomb eye imp,shroom spider troll crab plant shaman slime,skel bat rock knight mimic eye spider,imp rider troll crab gbomb shaman goblin,imp bat rock knight mimic eye slime`.split(',').map(x=>x.split(' '));
 const zRig=(id,o,x)=>hull=>bake({id:'_z'+id,r:0,skin:'#86a865',head:'mask',eye:'#e8412f',pad:0,wp:'',...o},hull,{armR:[1.2,0,.1],foreR:[.25,0,0],armL:[1.35,0,-.1],foreL:[.2,0,0],...x});
 // 테마 하나에 나오는 여섯 종류의 도형: [{g, o, leg}]
 function kitGeo(t,i,hull){
   const mob=(k,c,d)=>{DET=.7;const l=[];MOB[k].p((...x)=>l.push(x),c,d);DET=1;return{g:merge(l),o:merge(l,hull),leg:!!MOB[k].leg,fly:!!MOB[k].fly,md:MODE[k]??6}},z=(...x)=>{const f=zRig(...x);return{g:f(),o:f(hull),leg:true,md:x[0][0]==='s'?6:1}};
   const v=.299*parseInt(t.d.slice(1,3),16)+.587*parseInt(t.d.slice(3,5),16)+.114*parseInt(t.d.slice(5,7),16),dk=v>175?dark(t.d,.7):v<45?mix(t.d,'#ffffff',.2):t.d;
   if(t.foe==='zombie'){const c=t.c,d=t.d;return[z('n'+i,{cloth:d,metal:dark(d,.7),trim:c,hairC:c}),z('r'+i,{skin:'#a3b87a',cloth:'#7a2f2f',metal:'#4a2a2a',trim:c,head:'hood',hairC:'#7a2f2f',bare:1},{armR:[2.3,0,.2],armL:[2.1,0,-.3]}),mob('ogre','#7f9f55',c),z('s'+i,{cloth:'#2a3a52',metal:'#56677c',trim:'#e0b040',head:'helm',left:'shield',pad:.12},{armL:[.9,0,-.05],foreL:[.6,0,0]}),mob('bomb',c,d),mob('shaman','#7a5aa0','#3a2f4a'),i%2?mob('skel',c,d):z('v'+i,{skin:'#8fae6a',cloth:'#d0c8b8',metal:'#8a8478',trim:'#b03a3a',head:'spike',hairC:'#3a3026',robe:.7},{armR:[1.6,0,.25],armL:[1.0,0,-.2]})]}
-  const K=KIT[i],m2=mix(t.c,dk,.45),col=[[t.c,dk],[m2,dark(m2,.6)],[K[2]==='rock'?t.c:mix(t.c,'#6b5a4a',.35),dk],[t.c,dk],[t.c,dk],[mix(t.c,'#7a4fd0',.35),dk],[mix(dk,'#ffffff',.18),t.c]];return K.map((k,j)=>mob(k,...col[j]));
+  const K=KIT[i],m2=mix(t.c,dk,.45),col=[[t.c,dk],[m2,dark(m2,.6)],[K[2]==='rock'?t.c:mix(t.c,'#6b5a4a',.35),dk],[t.c,dk],[t.c,dk],[mix(t.c,'#7a4fd0',.35),dk],[mix(dk,'#ffffff',.18),t.c]];return K.map((k,j)=>/goblin|rider|^g(bomb|sham)/.test(k)?mob(k,mix('#74b53c',t.c,.12),dk):k==='troll'?mob(k,mix('#4f8f86',t.c,.12),mix(dk,'#7a2f2a',.4)):mob(k,...col[j])); // 고블린은 초록, 트롤은 청록으로 어디서나 알아보게
 }
 
 /* ---------- 보스: 영웅과 같은 관절 모형을 쓴다. base는 모션을 빌려 오는 영웅 ---------- */
 const BB={r:4,far:0,as:1,hit:1,cd:0,pad:.22,spike:1,size:1};
 const BOSSES=[
- {n:'오우거 대왕',base:'gladi',head:'oni',skin:'#c8453a',cloth:'#5a2a1a',metal:'#8a5a2a',trim:'#ffcf5a',hairC:'#2a1512',eye:'#ffe04a',wp:'axe',wpC:'#ffd06a',cape:'#7a1f1a',fx:'#ff9a3a',a:['axe','axe']},
+ {n:'트롤 대왕',base:'gladi',head:'oni',skin:'#4f9a86',cloth:'#5a2a1a',metal:'#8a5a2a',trim:'#ffcf5a',hairC:'#2a1512',eye:'#ffe04a',wp:'axe',wpC:'#ffd06a',cape:'#7a1f1a',fx:'#ff9a3a',a:['axe','axe']},
  {n:'고목의 군주',base:'golem',head:'golem',rock:1,skin:'#6b4a2c',cloth:'#4a3520',metal:'#7f6a3e',trim:'#8fe04a',wp:'fist',left:'fist',eye:'#caff5a',fx:'#a5f05a',pad:.26,a:['spikes','quake']},
  {n:'모래의 파라오',base:'shadow',head:'skull',crown:1,skin:'#d8c08a',cloth:'#2a4a7a',metal:'#d8a83a',trim:'#ffe07a',hairC:'#3a5a9a',eye:'#5ff0ff',wp:'scythe',wpC:'#ffd84a',cape:'#2f6fa8',fx:'#ffd84a',robe:.8,a:['scythe','scythe']},
  {n:'악몽의 마녀',base:'storm',head:'skull',crown:1,skin:'#d8b8e8',cloth:'#5a1f7a',metal:'#c06ae0',trim:'#ff8ae0',hairC:'#7a2fb0',eye:'#ff5fd0',robe:1,wp:'staff',gem:'#ff7af0',left:'orb',cape:'#a03ad0',fx:'#ff7af0',wings:'#8a3ac0',a:['orb','meteor']},
  {n:'서리 거인',base:'priest',head:'oni',skin:'#7fb0e0',cloth:'#2a4a7a',metal:'#a8d0ea',trim:'#eef9ff',hairC:'#f0f8ff',eye:'#ffffff',wp:'hammer',cape:'#dff0fa',gem:'#8fe8ff',fx:'#9be8ff',fur:'#f4faff',a:['hammer','quake']},
  {n:'유령 선장',base:'black',head:'hood',hairC:'#12403a',skin:'#1a3a36',cloth:'#0f2f2c',metal:'#3a7a6e',trim:'#e0c060',eye:'#7dffd8',wp:'great',wpS:'demon',wpC:'#6fffd0',cape:'#1f8a74',fx:'#6fffd0',a:['cross','cross']},
  {n:'해골 장군',base:'dking',head:'skull',crown:1,skin:'#e8dcc0',cloth:'#2a2430',metal:'#4a4454',trim:'#ff9a2a',hairC:'#2a2028',eye:'#ffb02a',wp:'great',wpS:'demon',wpC:'#ffa03a',cape:'#a8431a',fx:'#ff9a2a',a:['wave','doom']},
- {n:'붉은 귀신',base:'gladi',head:'oni',skin:'#e0406a',cloth:'#2a1030',metal:'#3a2a4a',trim:'#ffb0d0',hairC:'#f4e8f0',eye:'#fff06a',wp:'axe',wpC:'#ff9ac0',cape:'#99294f',fx:'#ff7ab0',wings:'#7a1f4a',a:['axe','axe']},
+ {n:'고블린 대왕',base:'gladi',head:'oni',crown:1,skin:'#7ab83c',cloth:'#2a1030',metal:'#3a2a4a',trim:'#ffb0d0',hairC:'#f4e8f0',eye:'#fff06a',wp:'axe',wpC:'#ff9ac0',cape:'#99294f',fx:'#ff7ab0',wings:'#7a1f4a',a:['axe','axe']},
  {n:'맹독 흑룡',base:'dragon',head:'dragon',skin:'#4a7a2a',cloth:'#23331a',metal:'#5a6a2a',trim:'#d8f05a',tail:1,wings:'#5c7a1f',wk:1.35,eye:'#f0ff5a',wp:'axe',wpC:'#c8ff4a',fx:'#b8f03a',a:['breath','breath']},
  {n:'네온 파괴자',base:'lancer',head:'visor',skin:'#20243a',cloth:'#141830',metal:'#3a3f6a',trim:'#35f0ff',eye:'#ff3fa0',wp:'spear',gem:'#35f0ff',cape:'#ff3fa0',fx:'#35f0ff',wings:'#2a6fff',feather:1,a:['lance','lance']},
  {n:'용암 거신',base:'golem',head:'golem',rock:1,skin:'#3a2a2e',cloth:'#2a1a1e',metal:'#4a3236',trim:'#ff6a1a',wp:'fist',left:'fist',eye:'#ffd03a',fx:'#ff6a1a',pad:.28,wings:'#ff4a1a',wk:.9,a:['spikes','quake']},

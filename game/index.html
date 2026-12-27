@@ -29,6 +29,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .coin::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 3px #e39b00}
 #wall{max-width:640px;margin:8px auto 0}#wall i{inset:0 auto 0 0;background:#46b84f}
 .gun{margin:8px auto 0;max-width:640px;color:#fff;font-size:14px;text-shadow:0 1px 3px #0009}
+#tg{position:absolute;right:16px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 98px);display:grid;gap:8px;width:84px}#tg button{min-height:46px;border:3px solid #1b1730;border-radius:14px;background:#0b2b50cc;color:#fff;font:400 20px var(--big)}#tg .on{background:var(--gold);color:#1b1730}
 #strike{position:absolute;right:16px;bottom:max(24px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--red) var(--p,0%),#0b2b50aa 0);color:#fff;font:400 20px var(--big);box-shadow:0 5px 0 #0b2b5055;padding:0}
 #strike span{display:grid;place-items:center;margin:7px;height:70px;border-radius:50%;background:#26425f}
 #strike.ready span{background:var(--red)}
@@ -156,6 +157,7 @@ button.poor{background:#c3cad6!important;color:#5a6474}
   <div id="warn" hidden>보스 출현</div>
   <div id="tip" hidden>좌우로 끌어서 움직이세요</div>
   <div id="crew"></div><div id="cut" hidden></div><div id="tint" hidden></div>
+  <div id="tg" hidden><button id="auto">자동</button><button id="x2">x2</button></div>
   <button id="strike" aria-label="공습" hidden><span>공습</span></button>
 </div>
 <div id="menu">
@@ -221,7 +223,12 @@ function draw10(n){const out=[];for(let i=0;i<n;i++){save.pity++;save.pulls++;le
 const DPS=2.1; // 강화하지 않은 병사 한 명의 초당 피해량
 
 /* ---------- 소리 ---------- */
-const wake=()=>sound.unlock();sound.muteIf(()=>save.mute);
+const wake=()=>sound.unlock();// 이 기기에만 남는 설정. 소리를 계정 기록에 두면 다른 기록이 덮어써서 꺼질 수 있다
+const pref={mute:false,alt:false,auto:false,x2:false};try{Object.assign(pref,JSON.parse(localStorage.getItem('gate-pref')||'{}'))}catch{}
+const keepPref=()=>{try{localStorage.setItem('gate-pref',JSON.stringify(pref))}catch{}};
+sound.muteIf(()=>pref.mute);if(pref.alt)sound.alt(true);
+// 패스권: 나중에 팔 기능. 지금은 FREE가 true라 모두 쓸 수 있고, false로 바꾸면 save.pass에 있는 것만 열린다
+const PASS={FREE:true,auto:'자동 전투',x2:'2배속'},hasPass=k=>PASS.FREE||!!save.pass?.[k];
 const sfx={};for(const k of['shot','kill','grow','good','bad','boom','wall','bolt','ult','evo','card'])sfx[k]=()=>sound.play(k);
 
 /* ---------- 3D 기본 ---------- */
@@ -535,7 +542,25 @@ function ultimate(c){const f=c.f,e=f.evo,wide=e>2,D=G.men*myDps()*uPow(c.h,c.lv)
 let cutT;function cutin(c,big){if(mode!=='run'||!big&&G.t-(G.cutAt??-9)<5)return;G.cutAt=G.t;if(!big)sfx.ult();const e=$('cut'),u=UNIQ[c.h.id],w=$('tint');e.className=big?'ult':'';w.hidden=!big;if(big){w.style.setProperty('--c',c.f.fx);w.style.animation='none';w.offsetWidth;w.style.animation='';G.slow=.55}e.style.setProperty('--c',RAR[c.h.r].c);e.innerHTML=`<img src="${faceOf(c.h)}" alt=""><b>${big?`<small>${look3(c.h).n}</small>${u.ult}`:u.n}</b>`;e.hidden=false;e.style.animation='none';e.offsetWidth;e.style.animation='';clearTimeout(cutT);cutT=setTimeout(()=>e.hidden=w.hidden=true,big?1700:1050)}
 function wallHit(v){if(G.wall<=0)return gnaw(v*G.est);if(G.safe>0)v*=.2;G.wall=Math.max(0,G.wall-v);G.shake=Math.max(G.shake,.08);sfx.wall();if(G.wall<=0){G.shake=.6;sfx.boom();warn('방어선이 뚫렸습니다')}}
 const hits=[];
+// 자동 전투: 좋은 게이트를 고르고, 상자를 부수고, 보스의 붉은 칸을 피하고, 공습을 쓴다
+let handT=0,px=null;
+function autoPlay(dt){
+  if(!pref.auto||!hasPass('auto')||mode!=='run'||px!==null||(handT-=dt)>0)return;
+  const B=G.boss,ap=o=>o?apply(o,G.men):G.men;let g=null,cr=null,e=null;const g2=[];
+  for(const o of G.obj){if(o.dead||o.used||o.d<G.P+.5)continue;if(o.k==='gate'&&(!g||o.d<g.d))g=o;if(o.k==='crate'&&o.d-G.P<30&&(!cr||o.d<cr.d))cr=o}
+  if(g)for(const o of G.obj)if(o.k==='gate'&&!o.used&&o.d===g.d)g2.push(o);
+  for(const q of G.en)if(!q.dead&&!q.on&&q.d>G.P&&q.d-G.P<30&&(!e||q.d<e.d))e=q;
+  let x=0;
+  if(G.z){if(g&&g.d-G.P<5&&ap(g)>G.men)x=g.s*2.7;else if(e&&e.d-G.P<13||G.wall<.35)x=0;else if(cr)x=cr.x;else if(g&&g.d-G.P<30)x=g.s*2.7}
+  else if(g&&(g.d-G.P<16||!e)){g2.sort((a,b)=>ap(b)-ap(a));x=g2[0].s*2.2}
+  else if(cr&&cr.d-G.P>5)x=cr.x;else if(e)x=e.x;
+  if(B&&!(G.z&&e&&e.d-G.P<10))x=B.x;
+  if(B&&B.lane){const L=B.lane;x=L.y!==undefined?[-3.15,0,3.15].find(v=>Math.abs(v-L.x)>1&&Math.abs(v-L.y)>1):L.x>0?L.x-3.4:L.x+3.4}
+  G.tx+=clamp(x-G.tx,-9*dt,9*dt);
+  if(G.charge>=1&&(B||G.en.length>25))airstrike();
+}
 function step(dt){
+  autoPlay(dt);
   G.t+=dt;const rad=radius(),lim=Math.max(1.4,HALF-.4-rad*.55);
   G.tx=clamp(G.tx,-lim,lim);G.x+=(G.tx-G.x)*Math.min(1,dt*14);
   const B=G.boss;
@@ -647,11 +672,12 @@ function finish(win){
   const no=noOf(G.stage,G.z),m=Math.floor(G.P),got=Math.round(((G.endless?G.P*.35:win?0:(100+30*G.lv)*.45)+G.coins)*coinMul()),gem=G.endless?Math.floor(m/200)*5:0;let rec=false;
   save.coins+=got;save.gems+=gem;G.sumC+=got;G.sumG+=gem;G.coins=0;if(G.endless&&m>save.best){save.best=m;rec=true}store();
   win?sfx.evo():sfx.bad();
-  const g=G;setTimeout(()=>{if(G!==g)return;mode='over';$('over').hidden=false;$('strike').hidden=$('pause').hidden=true;
+  const g=G;setTimeout(()=>{if(G!==g)return;mode='over';$('over').hidden=false;$('strike').hidden=$('pause').hidden=$('tg').hidden=true;
     $('oT').textContent=win?'100스테이지 정복':G.endless?`${fmt(m)}m 진격`:`${sName(G.stage,G.z)}에서 전멸`;
     $('oP').textContent=win?(G.z?'좀비 로드를 끝까지 지켰습니다.':`${DIFFS[stageInfo(G.stage).diff]} 난이도를 끝까지 깼습니다.`):G.endless?(rec?'최고 기록입니다':`최고 기록 ${fmt(save.best)}m`):`${G.z&&G.wall<=0?'방어선이 무너졌습니다. ':G.boss?'보스의 붉은 칸이 보이면 옆으로 피하세요. ':''}강화하고 ${no}스테이지부터 이어서 할 수 있습니다.`;
     $('oC').innerHTML=`<span class="coin">+${fmt(G.sumC)}</span>${G.sumG?`<span class="gem">+${G.sumG}</span>`:''}`;$('o1').textContent=win?'로비로':G.endless?'다시 도전':`${no}스테이지부터 다시`;$('o2').textContent=win?'처음부터 다시':'로비에서 강화하기';
-    $('o1').onclick=()=>win?menu():run(G.stage,G.endless,G.z);$('o2').onclick=()=>win?run(G.z?1:G.stage-DLEN+1,false,G.z):menu()},win?1100:800);
+    $('o1').onclick=()=>win?menu():run(G.stage,G.endless,G.z);$('o2').onclick=()=>win?run(G.z?1:G.stage-DLEN+1,false,G.z):menu();
+    if(!win&&pref.auto&&hasPass('auto')){const t=$('o1').textContent;let c=3;(function tick(){if(G!==g||mode!=='over'||$('over').hidden)return;if(document.hidden)return setTimeout(tick,1000);if(!c)return run(G.stage,G.endless,G.z);$('o1').textContent=`${t} (${c--})`;setTimeout(tick,1000)})()}},win?1100:800);
 }
 
 /* ---------- 그리기 ---------- */
@@ -744,7 +770,7 @@ function hud(){const p=$('prog'),B=G.boss,i=p.children[0],b=p.children[1],m=mode
   crew.forEach((c,k)=>{const e=$('crew').children[k];if(e)e.lastChild.style.height=(c.h.cd?clamp(c.t/c.h.cd,0,1)*100:0)+'%'})}
 let toastT;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,1500)}
 function lobby(){em?start(1,true):zm?start(zsel(),false,true):start(sel,false)}
-function menu(){mode='menu';paused=false;sel=front(stageInfo(sel).diff);lobby();$('menu').hidden=false;closeCard();for(const i of['pause','strike','tip','warn'])$(i).hidden=true;$('crew').innerHTML='';tab(page)}
+function menu(){mode='menu';paused=false;sel=front(stageInfo(sel).diff);lobby();$('menu').hidden=false;closeCard();for(const i of['pause','strike','tg','tip','warn'])$(i).hidden=true;$('crew').innerHTML='';tab(page)}
 
 /* 탭 */
 const TABS=[['shop','상점','M3 4h18l-1 6a3 3 0 0 1-2 2v8H6v-8a3 3 0 0 1-2-2zM9 13v5h6v-5z'],['hero','영웅','M12 2a5 5 0 0 1 5 5 5 5 0 0 1-10 0 5 5 0 0 1 5-5zM3 21a9 8 0 0 1 18 0z'],['play','전투','M4 3l9 9-2 2-8-8zM20 3l1 3-11 11 2 2-2 2-3-3-3 3-2-2 3-3-2-2 2-2 2 2z'],['pull','뽑기','M12 2a8 8 0 0 1 8 8H4a8 8 0 0 1 8-8zM4 12h5a3 3 0 0 0 6 0h5a8 8 0 0 1-16 0z'],['up','강화','M12 2l8 9h-5v4H9v-4H4zM9 17h6v4H9z']];
@@ -843,23 +869,32 @@ $('reroll').onclick=()=>{if(save.gems<20)return toast('다이아가 부족합니
 function upView(){$('ups').innerHTML=UPS.map(([k,n,f])=>{const l=save.lv[k],c=cost(l);return `<button data-k="${k}" class="${save.coins<c?'poor':''}"><b>${n} Lv.${l}</b><small>${f(l)} → ${f(l+1)}</small><em><span class="cost"><span class="coin">${fmt(c)}</span></span></em></button>`}).join('')}
 $('ups').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const k=b.dataset.k,c=cost(save.lv[k]);if(save.coins<c)return toast('코인이 부족합니다');save.coins-=c;save.lv[k]++;store();sfx.good();G.men=startMen();tab('up');$('ups').querySelector(`[data-k=${k}]`).focus({preventScroll:true})};
 
-function run(stage,endless,z){wake();closeCard();start(stage,endless,z);mode='run';paused=false;$('menu').hidden=true;$('pause').hidden=$('strike').hidden=false;
+function run(stage,endless,z){wake();closeCard();start(stage,endless,z);mode='run';paused=false;$('menu').hidden=true;$('pause').hidden=$('strike').hidden=$('tg').hidden=false;
   $('crew').innerHTML=crew.map(c=>`<div style="--c:${RAR[c.h.r].c}"><img src="${faceOf(c.h)}" alt="${c.h.n}"><i></i></div>`).join('');
   $('tip').textContent=z?'가운데 좀비를 막으며 양옆 옵션을 노리세요':'좌우로 끌어서 움직이세요';$('tip').hidden=(z?save.z:save.stage)>3;setTimeout(()=>$('tip').hidden=true,2600)}
 function pause(){if(mode!=='run'||G.over||paused)return;paused=true;redraw=true;$('over').hidden=false;$('oT').textContent='일시정지';$('oP').textContent=`병력 ${fmt(G.men)}명`;$('oC').textContent='';$('o1').textContent='계속하기';$('o2').textContent='그만두기';$('o1').onclick=()=>{paused=false;$('over').hidden=true;wake()};$('o2').onclick=()=>{bank();store();menu()}}
 // 판이 끝나기 전에 나가도 번 코인은 남긴다
 function bank(){if(mode==='run'&&!G.over){const c=Math.floor(G.coins);if(c){save.coins+=c;G.coins-=c}}}
 const from1=()=>zm?1:stageInfo(sel).diff*DLEN+1;$('go').onclick=()=>em?run(1,true):zm?run(save.z>DLEN?1:save.z,false,true):run(save.prog[stageInfo(sel).diff]>DLEN?from1():sel,false);$('first').onclick=()=>run(from1(),false,zm);$('pause').onclick=pause;$('strike').onclick=airstrike;
-const muted=()=>{$('wave').setAttribute('d',save.mute?'M15 9l1.4-1.4L18.5 9.700l2.100-2.100L22 9l-2.100 2.100L22 13.200l-1.400 1.400-2.100-2.100-2.100 2.100L15 13.200l2.100-2.100z':'M16 7.5v2.2a3 3 0 0 1 0 4.6v2.2a5 5 0 0 0 0-9z');$('mute').style.background=save.mute?'#ff9a9a':'';$('mute').setAttribute('aria-pressed',save.mute)};
-$('mute').onclick=()=>{save.mute=!save.mute;store();muted();sound.unlock();if(save.mute)return toast('소리 꺼짐');setTimeout(()=>{sound.play('test');toast(sound.state==='running'?'소리 켜짐. 안 들리면 기기 음량을 올려 주세요':'이 브라우저가 소리를 막고 있습니다')},150)};
-// 예전에 꺼 둔 채로 남은 설정은 한 번만 켜 준다
-try{if(!localStorage.getItem('gate-sound2')){localStorage.setItem('gate-sound2','1');save.mute=false}}catch{}muted();
+const muted=()=>{$('wave').setAttribute('d',pref.mute?'M15 9l1.4-1.4L18.5 9.700l2.100-2.100L22 9l-2.100 2.100L22 13.200l-1.400 1.400-2.100-2.100-2.100 2.100L15 13.200l2.100-2.100z':'M16 7.5v2.2a3 3 0 0 1 0 4.6v2.2a5 5 0 0 0 0-9z');$('mute').style.background=pref.mute?'#ff9a9a':'';$('mute').setAttribute('aria-pressed',pref.mute)};
+$('mute').onclick=()=>{sound.unlock();if(mode==='menu')return soundCard();pref.mute=!pref.mute;keepPref();muted();toast(pref.mute?'소리 꺼짐':'소리 켜짐');if(!pref.mute)setTimeout(()=>sound.play('test'),120)};
+function soundCard(msg='아래 버튼을 누르면 시험음이 납니다.'){closeCard();$('over').hidden=false;$('oT').textContent='소리';$('oP').textContent=msg;$('oC').textContent='';
+  $('oX').innerHTML=`<div class="clip" style="grid-template-columns:1fr 1fr"><button data-a="0" class="${pref.alt?'':'on'}">기본 방식</button><button data-a="1" class="${pref.alt?'on':''}">다른 방식</button></div>`;
+  $('oX').onclick=e=>{const b=e.target.closest('button');if(!b)return;pref.alt=b.dataset.a==='1';keepPref();sound.unlock();sound.alt(pref.alt);soundCard(pref.alt?'다른 방식으로 바꿨습니다. 시험음을 눌러 보세요.':'기본 방식으로 바꿨습니다. 시험음을 눌러 보세요.')};
+  $('o1').textContent='시험음 듣기';$('o1').onclick=async()=>{if(pref.mute){pref.mute=false;keepPref();muted();$('o2').textContent='소리 끄기'}sound.unlock();await new Promise(r=>setTimeout(r,250));sound.play('test');const v=await sound.probe();if($('oT').textContent!=='소리')return;
+    $('oP').textContent=v>.02?`게임은 소리를 내보내고 있습니다 (세기 ${v.toFixed(2)}). 안 들리면 무음 스위치를 풀고 미디어 음량을 올리거나 '다른 방식'을 눌러 보세요.`:`이 화면이 소리를 막고 있습니다 (상태 ${sound.state}). '다른 방식'을 누르거나 크롬, 사파리에서 열어 보세요.`};
+  $('o2').textContent=pref.mute?'소리 켜기':'소리 끄기';$('o2').onclick=()=>{pref.mute=!pref.mute;keepPref();muted();soundCard(pref.mute?'소리를 껐습니다.':'소리를 켰습니다.')}}
+muted();
+// 자동 전투와 2배속
+function passView(){for(const k of['auto','x2']){const b=$(k),on=pref[k]&&hasPass(k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
+for(const k of['auto','x2'])$(k).onclick=()=>{if(!hasPass(k))return toast(`${PASS[k]} 패스권이 필요합니다`);pref[k]=!pref[k];keepPref();passView();toast(`${PASS[k]} ${pref[k]?'켜짐':'꺼짐'}`)};
+passView();
 
 /* ---------- 조작 ---------- */
-let px=null;const el=$('stage'),keys={};
+const el=$('stage'),keys={};
 el.addEventListener('pointerdown',e=>{px=e.clientX;try{el.setPointerCapture(e.pointerId)}catch{}});
 el.addEventListener('pointermove',e=>{if(px===null||mode!=='run'||paused)return;G.tx+=(e.clientX-px)*11/Math.min(innerWidth,innerHeight*.75);px=e.clientX});
-for(const n of['pointerup','pointercancel'])el.addEventListener(n,()=>px=null);
+for(const n of['pointerup','pointercancel'])el.addEventListener(n,()=>{px=null;handT=1.2});
 addEventListener('keydown',e=>{keys[e.code]=1;if(mode!=='run'||paused)return;if(e.code==='Space'){e.preventDefault();if(!e.repeat)airstrike()}if(e.code==='KeyP'||e.code==='Escape')pause();if(e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
@@ -871,13 +906,13 @@ function frame(now){
   if(!$('hv').hidden){const v=$('hv'),q=Math.min(2,devicePixelRatio||1);stand.tick(v,Math.round(v.clientWidth*q),Math.round(v.clientHeight*q),hvTurn,now);return}
   sound.mood(mode!=='run'?'menu':G.boss?'boss':'run');
   const hidden=mode==='menu'&&page!=='play'||paused&&!redraw;if(!hidden&&mode==='run')tune(ms);
-  if(mode==='run'&&!paused&&!G.over){const dir=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);G.tx+=dir*10*dt;const sd=G.slow>0?dt*.4:dt;G.slow-=dt;for(let r=sd;r>1e-4&&!G.over;r-=1/60)step(Math.min(r,1/60))}
+  if(mode==='run'&&!paused&&!G.over){const dir=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);G.tx+=dir*10*dt;if(dir)handT=1.2;const x2=pref.x2&&hasPass('x2')?2:1,sd=(G.slow>0?dt*.4:dt)*x2;G.slow-=dt;for(let r=sd;r>1e-4&&!G.over;r-=1/60)step(Math.min(r,1/60))}
   if(hidden)return;redraw=false;
-  draw(paused?0:dt);if((hudT-=dt)<=0){hudT=.08;hud()}
+  draw(paused?0:mode==='run'&&pref.x2&&hasPass('x2')?dt*2:dt);if((hudT-=dt)<=0){hudT=.08;hud()}
   ren.render(scene,cam);
 }
 size();menu();requestAnimationFrame(frame);saveBox.connect();
-window.gateGame={ren,BAL,canEvo,setTheme,kinds,evoBusy:()=>evoBusy,clearStage,sound,heroCard,hitObj,aim,get crew(){return crew},THEME,get dpr(){return dpr},get G(){return G},store,myDps:()=>myDps(),give,draw10,needN,needC,tab,setCrew,save,run,step,airstrike,menu,cost,HALF};
+window.gateGame={ren,pref,PASS,BAL,canEvo,setTheme,kinds,evoBusy:()=>evoBusy,clearStage,sound,heroCard,hitObj,aim,get crew(){return crew},THEME,get dpr(){return dpr},get G(){return G},store,myDps:()=>myDps(),give,draw10,needN,needC,tab,setCrew,save,run,step,airstrike,menu,cost,HALF};
 }
 </script>
 </body>
