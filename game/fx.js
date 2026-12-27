@@ -7,13 +7,21 @@ function makeFx(parent){
   const G={moon:moon(.6,.3,2.7).rotateX(-1.5708),arc:moon(.95,.34,2.9).translate(0,.95,0),ball:new T.IcosahedronGeometry(.16,1),ring:new T.TorusGeometry(.5,.045,5,28).rotateX(1.5708),disc:new T.CircleGeometry(.5,24).rotateX(-1.5708),dart:new T.ConeGeometry(.05,.7,6).rotateX(-1.5708),
     shard:new T.OctahedronGeometry(.1).scale(.5,.5,2),lance:new T.OctahedronGeometry(.16).scale(.55,.55,5),spike:new T.ConeGeometry(.17,.9,5).translate(0,.45,0),rock:new T.DodecahedronGeometry(.2,0),bar:new T.BoxGeometry(1,1,1),blade:new T.OctahedronGeometry(.13).scale(1,5,.35),
     star:new T.OctahedronGeometry(.3).scale(.16,1,.16),shield:new T.CylinderGeometry(.27,.27,.06,16),hammer:new T.BoxGeometry(.8,.45,.45),haft:new T.CylinderGeometry(.05,.05,1.1,6).translate(0,.7,0),fist:new T.BoxGeometry(.34,.32,.4),swirl:new T.TorusGeometry(.3,.035,4,18,4.6).rotateX(1.5708)};
+  // 효과 조각은 모양별로 묶어 한 번에 그린다. 조각은 위치와 색만 가진 빈 물체이고, 매 프레임 묶음에 옮겨 적는다
+  const act=new Set(),batch={},basic=()=>{const m=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aO;varying float vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=aO;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vO;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vO;')};m.customProgramCacheKey=()=>'fx';return m},plainM=basic(),addM=basic();addM.blending=T.AdditiveBlending;
+  function room(k,n){let b=batch[k];if(b&&b.max>=n)return b;const max=Math.max(48,n*2),add=k[0]==='+';if(b){parent.remove(b.o);b.o.geometry.dispose();b.o.dispose()}
+    const g=new T.BufferGeometry(),q=G[add?k.slice(1):k];g.index=q.index;g.setAttribute('position',q.attributes.position);const o=new T.InstancedMesh(g,add?addM:plainM,max),d=T.DynamicDrawUsage;o.frustumCulled=false;o.renderOrder=4;o.count=0;o.instanceMatrix.setUsage(d);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3),3).setUsage(d);const a=new T.InstancedBufferAttribute(new Float32Array(max),1).setUsage(d);g.setAttribute('aO',a);parent.add(o);
+    return batch[k]={o,a,max,n:0}}
+  function flush(){const c={};for(const m of act)c[m.key]=(c[m.key]||0)+1;for(const k in c)room(k,c[k]);for(const k in batch)batch[k].n=0;
+    for(const m of act){const o=m.material.opacity;if(o<=.004)continue;const b=batch[m.key],i=b.n++;m.updateMatrix();m.matrix.toArray(b.o.instanceMatrix.array,i*16);m.material.color.toArray(b.o.instanceColor.array,i*3);b.a.array[i]=Math.min(1,o)}
+    for(const k in batch){const {o,a,n}=batch[k];o.count=n;o.visible=n>0;if(n)for(const [t,w] of[[o.instanceMatrix,16],[o.instanceColor,3],[a,1]]){t.updateRange.count=n*w;t.needsUpdate=true}}}
   function get(geo,col,add=true){
-    let m=pool.pop();if(!m){m=new T.Mesh(G.ball,new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide}));m.renderOrder=4;parent.add(m)}
-    m.geometry=G[geo];m.material.color.set(col);m.material.blending=add&&(geo==='bar'||geo==='star')?T.AdditiveBlending:T.NormalBlending;m.material.opacity=1;m.rotation.order='XYZ';m.rotation.set(0,0,0);m.scale.setScalar(1);m.visible=true;return m}
+    let m=pool.pop();if(!m){m=new T.Object3D();m.material={color:new T.Color(),opacity:1}}
+    m.key=(add&&(geo==='bar'||geo==='star')?'+':'')+geo;m.material.color.set(col);m.material.opacity=1;m.rotation.order='XYZ';m.rotation.set(0,0,0);m.scale.setScalar(1);m.visible=true;act.add(m);return m}
   const L=(a,b,t)=>a+(b-a)*t,at=(m,a,b,t,h=0)=>m.position.set(L(a.x,b.x,t),L(a.y,b.y,t)+Math.sin(t*Math.PI)*h,L(a.z,b.z,t));
   // dur 동안 step(0~1)을 부르고 끝나면 end
   function run(dur,ms,step,end){if(live.length>130){ms.forEach(free);end&&end();return}live.push({t:0,dur,ms,step,end});step(0)}
-  const free=m=>{m.visible=false;pool.push(m)};
+  const free=m=>{if(act.delete(m))pool.push(m)};
   function hit(p,col,s=1){
     if(s<.9){const r=get('ring',col),f=get('star',W);run(.24,[r,f],t=>{r.position.set(p.x,p.y,p.z);r.rotation.x=1.2;r.scale.setScalar(.2+t*1.5*s);r.material.opacity=1-t;f.position.set(p.x,p.y,p.z);f.rotation.set(.3,0,.78);f.scale.setScalar(Math.sin(t*3.1416)*2.2*s)});return}
     const r=get('ring',col),f=get('ball',W),d=[0,1,2,3,4,5].map(()=>get('shard',col)),st=[0,1].map(()=>get('star',W));
@@ -58,6 +66,7 @@ function makeFx(parent){
     charge(a,b,c,s){const r=get('ring',c),g=get('ball',c);run(.4,[r,g],t=>{r.position.set(a.x,.06,a.z);r.rotation.y=t*4;r.scale.setScalar(s*(1.9-t*1.1));r.material.opacity=t;g.position.set(a.x,a.y+.6,a.z);g.scale.setScalar(t*1.5*s);g.material.opacity=t*.7})}
   };
   // 궁극기: 화면 전체를 덮는다. D 깊이, X 좌우 폭
+  let SK;
   function ult(id,a,D,X,c,s){
     const at2=(x,t)=>({x:a.x*.3+x*X,y:.4,z:a.z-.8-t*D}),rnd=()=>at2(Math.random()*2-1,Math.random()),wait=(ms,f)=>after(f,ms),ring=(p,col,R,d)=>{const r=get('ring',col),k=get('disc',col);run(d,[r,k],t=>{const e=1-(1-t)**3;r.position.set(p.x,.1,p.z);r.scale.set(.4+e*R,3,.4+e*R);r.material.opacity=1-t;k.position.set(p.x,.04,p.z);k.scale.setScalar(.4+e*R*.9);k.material.opacity=.35*(1-t)})};
     const mid=at2(0,.45);ring({x:a.x,z:a.z},c,D*1.1,.9);wait(120,()=>ring({x:a.x,z:a.z},W,D*1.3,.9));
@@ -65,12 +74,13 @@ function makeFx(parent){
     if(id==='golem'){for(let j=0;j<6;j++)wait(j*110,()=>{for(let i=-1;i<2;i++)K.spikes(at2(i*.8,j/6-.1),at2(i*.8,j/6+.14),c,s*1.5);ring(at2(0,j/6),'#d8c39a',X*1.6,.5)})}
     if(id==='shadow'){for(let i=0;i<14;i++)wait(i*55,()=>{const p=rnd(),m=get('moon',c),w=get('moon',W),r=Math.random()*6;run(.3,[m,w],t=>[m,w].forEach((q,k)=>{q.position.set(p.x,.9,p.z);q.rotation.set(.9,r+t*1.5,0);q.scale.setScalar(s*(k?1.7:2.4)*(.5+t));q.material.opacity=1-t}))});wait(800,()=>{const m=get('disc','#f4ecff');run(.7,[m],t=>{m.position.set(mid.x,3.2,mid.z-2);m.rotation.x=1.2;m.scale.setScalar(X*1.4*Math.min(1,t*5));m.material.opacity=t>.6?(1-t)*2:.8});K.cross(a,at2(0,1),c,s*2.6)})}
     if(id==='thunder'){for(let i=0;i<12;i++)wait(i*70,()=>{const p=rnd();K.swords(a,p,c,s*.8);K.sky(a,p,c,s*1.2)})}
+    if(id==='orc'){SK.skill('orc',0,a,14,3.6,c,s*.8);wait(500,()=>SK.skill('orc',e>1?3:1,a,18,4,c,s*.62));for(let i=0;i<6;i++)wait(300+i*110,()=>K.quake(a,rnd(),i%2?W:c,s*1.3))}
     if(id==='dking'){for(let j=0;j<3;j++)wait(j*230,()=>{for(let i=-2;i<3;i++)K.wave(a,at2(i*.5,1),j%2?'#7b2bd6':c,s*1.9)});for(let i=0;i<6;i++)wait(300+i*80,()=>K.meteor(a,rnd(),i%2?'#7b2bd6':c,s*1.2))}
     if(id==='storm'){for(let i=0;i<20;i++)wait(i*45,()=>K.sky(a,rnd(),i%3?c:W,s*(1+Math.random())));wait(500,()=>K.tornado(a,mid,c,s*1.8))}
     if(id==='hero'){const m=get('blade',c),w=get('blade',W);run(1.05,[m,w],t=>{const u=Math.max(0,Math.min(1,(t-.35)*3));[m,w].forEach((q,k)=>{q.position.set(mid.x,L(9,3.2,u*u*u),mid.z);q.scale.setScalar(s*(k?3.2:5)*Math.min(1,t*4));q.material.opacity=t>.85?(1-t)*6:.95})});wait(660,()=>{ring(mid,c,D*1.2,.7);hit(mid,c,s*3)});for(let i=0;i<6;i++)wait(500+i*80,()=>K.swords(a,rnd(),c,s*.9))}
   }
-  const X=makeSkills({T,G,K,get,run,hit,L,W,after});
+  const X=SK=makeSkills({T,G,K,get,run,hit,L,W,after});
   return {ult(id,a,D,x,c,s,e){ult(id,a,D,x,c,s);if(e>2)X.finale(a,D,x,c,s)},skill:X.skill,beat:X.beat,impact:X.impact,zone:X.zone,play:(k,a,b,c,s=1,e)=>K[k](a,b,c||'#fff2b0',s,e),
-    update(dt){if(due.length){const q=due;due=[];for(const o of q)(o.t-=dt)<=0?o.f():due.push(o)}for(let i=live.length-1;i>=0;i--){const f=live[i];f.t+=dt;const p=Math.min(1,f.t/f.dur);f.step(p);if(p>=1){live.splice(i,1);f.ms.forEach(free);f.end&&f.end()}}},
-    clear(){due=[];for(const f of live)f.ms.forEach(free);live.length=0}};
+    update(dt){if(due.length){const q=due;due=[];for(const o of q)(o.t-=dt)<=0?o.f():due.push(o)}for(let i=live.length-1;i>=0;i--){const f=live[i];f.t+=dt;const p=Math.min(1,f.t/f.dur);f.step(p);if(p>=1){live.splice(i,1);f.ms.forEach(free);f.end&&f.end()}}flush()},
+    clear(){due=[];for(const f of live)f.ms.forEach(free);live.length=0;flush()}};
 }

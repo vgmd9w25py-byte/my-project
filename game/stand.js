@@ -15,8 +15,8 @@ function makeStand(ren,mat,ink){
     while(i<l.length&&u>=l[i].s){u-=l[i].s;i++}const b=l[i];if(!b){off=null;return [-1,'skill']}
     if(cbI!==i){if(cbI>=0)last=at(l[i-1]);cbI=i;sound.play(b.p==='iai'?'dash':b.y?'leap':'whoosh',1+.05*i)}
     const g=at(b),p=u/b.s,q=1-(1-Math.min(1,p/b.h))**3,ar=b.p==='cut'||b.fin?0:.12;off={x:last.x+(g.x-last.x)*q,y:last.y+(g.y-last.y)*q+Math.sin(q*3.14)*ar,z:last.z+(g.z-last.z)*q};
-    if(p>=b.h&&cbH!==i){cbH=i;const a={x:g.x+.05,y:.7,z:g.z-.1},d={x:0,y:.75,z:-FAR};if(b.fin){shake=1.4;sound.hero(h,true);sound.play('f_'+m,1-.05*e);a.z=-.55;fx.skill(id,e,a,FAR*1.25,1,h.fx,z*.58);fx.impact(d,m,h.fx,.75);if(zn){const w=Math.min(zn[2],3.4)*.62+.2;fx.zone(zn[1],()=>zn[3].follow?{x:0,z:-.1}:{x:0,z:-FAR+.2},zn[3].follow?1.05:.95,3,h.fx,z*.62,w);sound.play('z_'+m,1,w)}}
-      else{fx.beat(b.p,last,a,h.fx,z,i%2?1:-1);if(b.w){shake=.55;sound.play('i_'+m,1+.055*i);fx.impact({x:(i%3-1)*.15,y:.65+(i%2)*.3,z:-FAR+.15},m,h.fx,.5);if(b.a==='far')fx.play(i%2?'chain':'sky',{x:g.x,y:1,z:g.z},d,h.fx,.7)}}}
+    if(p>=b.h&&cbH!==i){cbH=i;const a={x:g.x+.05,y:.7,z:g.z-.1},d={x:0,y:.75,z:-FAR};if(b.fin){shake=.7;sound.hero(h,true);sound.play('f_'+m,1-.05*e);a.z=-.55;fx.skill(id,e,a,FAR*1.25,1,h.fx,z*.58);fx.impact(d,m,h.fx,.75);if(zn){const w=Math.min(zn[2],3.4)*.62+.2;fx.zone(zn[1],()=>zn[3].follow?{x:0,z:-.1}:{x:0,z:-FAR+.2},zn[3].follow?1.05:.95,3,h.fx,z*.62,w);sound.play('z_'+m,1,w)}}
+      else{fx.beat(b.p,last,a,h.fx,z,i%2?1:-1);if(b.w){shake=.2;sound.play('i_'+m,1+.055*i);fx.impact({x:(i%3-1)*.15,y:.65+(i%2)*.3,z:-FAR+.15},m,h.fx,.5);if(b.a==='far')fx.play(i%2?'chain':'sky',{x:g.x,y:1,z:g.z},d,h.fx,.7)}}}
     return [Math.min(.999,p),b.p]}
   const S={fx,fighting:()=>clip!=='idle'&&clip!=='run',
     show(hero,c){h=hero;clip=c;t0=performance.now();fired=-1;shake=0;off=null;cbN=-1;fx.clear()},
@@ -37,7 +37,7 @@ function makeStand(ren,mat,ink){
       const cb=clip==='skill'&&COMBO[h.base||h.id];if(!cb)off=null;
       if(cb)[atk,name]=chain(t);else if(S.fighting()){const big=clip!=='atk',gap=big?1:.25,cs=big?[clipOf(h,clip),clipOf(h,clip)]:[clipOf(h,'b0'),clipOf(h,'b1')],len=cs[0].dur+cs[1].dur+gap*2,n=Math.floor(t/len);let u=t-n*len,i=0;if(u>cs[0].dur+gap){u-=cs[0].dur+gap;i=1}
         name=big?clip:'b'+i;const c=cs[i],p=u/c.dur,id=n*2+i,z=h.size||1;
-        if(p>=c.hit&&fired!==id){fired=id;const a={x:.1,y:.8*z,z:-.55},b={x:0,y:.7,z:-FAR};if(clip==='ult'){shake=1.4;sound0(h.base||h.id,1);fx.ult(h.base||h.id,a,FAR*1.25,1.1,h.fx,.62,h.evo)}else{sound0(h.a[big?1:0]);if(!h.far)fx.play('swing',{x:0,y:.8,z:-.1},b,h.fx,z);fx.play(h.a[big?1:0],a,b,h.fx,(big?1.15:.7)*z**.5,()=>shake=big?1:.5)}}
+        if(p>=c.hit&&fired!==id){fired=id;const a={x:.1,y:.8*z,z:-.55},b={x:0,y:.7,z:-FAR};if(clip==='ult'){shake=.7;sound0(h.base||h.id,1);fx.ult(h.base||h.id,a,FAR*1.25,1.1,h.fx,.62,h.evo)}else{sound0(h.a[big?1:0]);if(!h.far)fx.play('swing',{x:0,y:.8,z:-.1},b,h.fx,z);fx.play(h.a[big?1:0],a,b,h.fx,(big?1.15:.7)*z**.5,()=>shake=big?1:.5)}}
         if(p<1)atk=p}
       fx.update(dt);shake=Math.max(0,shake-dt*3);dummy.rotation.x=-shake*.35;dummy.position.x=Math.sin(shake*40)*shake*.05;
       S.draw(h,cv,w,ht,ry,t,clip==='run'?'run':'idle',atk,name,true)}};

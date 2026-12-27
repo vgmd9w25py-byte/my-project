@@ -84,6 +84,7 @@ const PIV={torso:[0,HIP,0],head:[0,.43,0],armR:[.285,.345,0],armL:[-.285,.345,0]
 const PARENT={torso:'root',head:'torso',armR:'torso',armL:'torso',foreR:'armR',foreL:'armL',wpR:'foreR',wpL:'foreL',legR:'root',legL:'root',shinR:'legR',shinL:'legL',cape:'torso',wingR:'torso',wingL:'torso'};
 const AIM=h=>h.wp==='bow'||h.wp==='crossbow';
 function limbs(h){
+  if(h.brute)return bruteLimbs(h);
   const g0=h.gem||h.fx;
   const B={};for(const k in PIV)B[k]=[];
   const G=h.rock,M=(G?'':'!')+h.metal,T=(G?'':'!')+h.trim,S=h.skin,Cl=h.cloth,lea=h.leather||'#5a3b28',t=(...x)=>B.torso.push(x),hd=(...x)=>B.head.push(x);
@@ -260,6 +261,7 @@ function weapon(a,w,h,q){
     a(oc(.05,.05,.06),g,0,0,-.12,0,0,1);a(tor(.06,.014).rotateX(1.571),T,0,.055,-.12);a(oc(.05,.05,.07),T,0,0,.24)}
   if(w==='katana'){grip(.15,.1,'#20242e');a(slab([[-.02,0],[.028,0],[.045,.4],[.12,.92],[.03,.75],[-.012,.4]],.008,.01),'!#f4fbff',0,0,-.12,F);a(slab([[-.018,0],[.006,0],[.02,.4],[.06,.76],[.012,.6],[-.014,.36]],.024,.004),'!#4a5a6a',0,0,-.12,F);a(tor(.05,.016),T,0,0,-.11);a(oc(.03,.03,.04),T,0,0,.17)}
   if(w==='dagger'){grip(.08,.06);cutr([[-.03,0],[.03,0],[.06,.12],[.045,.24],[0,.38],[-.025,.2]],dark(st,.6),-.08,.55,.024);a(rb(.14,.035,.035,.012),T,0,0,-.075)}
+  if(w==='titan')return titan(a,h,cutr,grip,F);
   if(w==='axe'){grip(.3,.66,wood);const two=!!h.wpC,z=-.5;for(const q of two?[-1,1]:[1]){const p=[[.03,-.07],[.13,-.1],[.22,-.27],[.3,-.3],[.39,-.13],[.4,.04],[.33,.22],[.22,.3],[.15,.1],[.03,.07]].map(v=>[v[0]*q,v[1]]);cutr(q>0?p:p.reverse(),two?'!#5a1a14':'!#5a636e',z,.66,.036,two?st:ed,q*.12,0);a(slab([[-.05,-.03],[.05,-.03],[.05,.03],[-.05,.03]],.05,.006),two?h.fx:T,q*.19,0,z,F,0,two)}
     a(cy(.055,.055,.24,8),T,0,0,z,F);a(horn([[0,0,-.6],[0,0,-.75],[0,.02,-.88]],.045),M,0,0,0);if(two)a(oc(.045,.045,.07),g,0,.05,z,0,0,1);for(const k of[-.25,.05,.28])a(tor(.032,.011),T,0,0,k);a(oc(.035,.035,.05),T,0,0,.33);if(!two)a(horn([[-.03,0,z],[-.14,0,z],[-.22,0,z-.09]],.04),M,0,0,0)}
   if(w==='mace'){grip(.14,.32,wood);a(cy(.05,.05,.24,8),'!#8d98a4',0,0,-.38,F);for(let i=0;i<6;i++)a(slab([[.03,-.1],[.1,-.07],[.13,0],[.1,.07],[.03,.1]],.02,.008).rotateX(F).rotateZ(i*1.047),'!#c4ced8',0,0,-.38);a(oc(.03,.03,.06),T,0,0,-.53)}
@@ -281,10 +283,16 @@ const kit=(h,k,l,hull=.013)=>kitCache[h.id+k]=kitCache[h.id+k]||(o=>(o[1].delete
 function warmRigs(list){const q=[...list];let cur=null;(function go(){
   if(!cur){const h=q.shift();if(!h)return;if(kitCache[h.id+'torso'])return go();cur=[h,limbs(h),Object.keys(PIV).filter(k=>k!=='torso').concat('torso')]}
   else{const k=cur[2].shift();if(!k)cur=null;else if(cur[1][k].length)kit(cur[0],k,cur[1][k])}setTimeout(go,16)})()}
+const bodyCache={};
+function skinOf(m){if(m.skin)return m.skin;const s=m.clone();s.onBeforeCompile=m.onBeforeCompile;const k=m.customProgramCacheKey();s.customProgramCacheKey=()=>k+'skin';s.skinning=true;return m.skin=s}
 function rig(h,mat,ink,hull=.013){
-  const b={root:new THREE.Group()},P=kitCache[h.id+'torso']?null:limbs(h);
-  for(const k in PIV){const g=b[k]=new THREE.Group();g.position.set(...PIV[k]);b[PARENT[k]].add(g);if(k==='head'&&!h.rock)g.scale.setScalar(1.08);if(h.wk&&k.startsWith('wing'))g.scale.setScalar(h.wk);const c=P?P[k].length&&kit(h,k,P[k],hull):kitCache[h.id+k];if(!c)continue;
-    g.add(new THREE.Mesh(c[0],mat),new THREE.Mesh(c[1],ink))}
+  const b={root:new THREE.Group()},P=kitCache[h.id+'torso']?null:limbs(h),parts=[];
+  for(const k in PIV){const g=b[k]=new THREE.Group();g.position.set(...pivOf(h,k));b[PARENT[k]].add(g);if(k==='head'&&!h.rock)g.scale.setScalar(1.08);if(h.wk&&k.startsWith('wing'))g.scale.setScalar(h.wk);const c=P?P[k].length&&kit(h,k,P[k],hull):kitCache[h.id+k];if(c)parts.push([g,c])}
+  // 관절마다 따로 그리지 않고, 뼈대에 붙은 한 덩어리로 합쳐 몸과 외곽선 두 번에 그린다
+  const G=bodyCache[h.id]=bodyCache[h.id]||[0,1].map(i=>{const g=new THREE.BufferGeometry(),l=parts.map(p=>p[1][i].attributes);for(const n in l[0]){const w=l[0][n].itemSize,o=new Float32Array(l.reduce((s,a)=>s+a[n].array.length,0));let k=0;for(const a of l){o.set(a[n].array,k);k+=a[n].array.length}g.setAttribute(n,new THREE.BufferAttribute(o,w))}
+    const c=g.attributes.position.count,si=new Uint8Array(c*4),sw=new Float32Array(c*4);let v=0;l.forEach((a,j)=>{for(let q=0;q<a.position.count;q++,v++){si[v*4]=j;sw[v*4]=1}});g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));return g}),
+    sk=new THREE.Skeleton(parts.map(p=>p[0]),parts.map(()=>new THREE.Matrix4()));
+  [mat,ink].forEach((m,i)=>{const o=new THREE.SkinnedMesh(G[i],skinOf(m));o.frustumCulled=false;b.root.add(o);o.bind(sk,new THREE.Matrix4())});
   // 진화한 영웅은 발밑에 마법진과 떠오르는 빛이 돈다
   if(h.evo){const g=b.aura=new THREE.Group(),l=[[tor(.5,.018).rotateX(1.571),h.fx,0,.03,0,0,0,1],[tor(.38,.01).rotateX(1.571),'#ffffff',0,.03,0,0,0,1]];for(let i=0;i<6;i++)l.push([oc(.03,.012,.09).rotateY(-i*1.047+1.571),h.fx,Math.cos(i*1.047)*.5,.03,Math.sin(i*1.047)*.5,0,0,1]);for(let i=0;i<h.evo*4;i++){const a=i*2.4;l.push([oc(.016,.05,.016),i%2?'#ffffff':h.fx,Math.cos(a)*.52,.15+(i%5)*.24,Math.sin(a)*.52,0,0,1])}g.add(new THREE.Mesh(merge(l),mat));b.root.add(g)}
   return b;
@@ -296,6 +304,7 @@ R/Rz/Ry/Re/W 오른팔 들기/벌리기/안팎/팔꿈치/손목, L/Lz/Le 왼팔,
 const REST=h=>{const o={y:0,z:0,sq:1,lean:-.03,tw:0,yaw:0,flip:0,R:.12,Rz:.22,Ry:-.45,Re:.78,W:0,L:.12,Lz:-.25,Le:.5,lr:.14,kr:-.16,ll:-.12,kl:-.14,hx:0,wing:.1};
   const w=h.wp;
   if(w==='staff'||w==='rockstaff'||w==='scythe')Object.assign(o,{R:.35,Re:.85,W:.32,Ry:-.4});
+  if(w==='titan')Object.assign(o,{R:.3,Re:.95,W:1.05,Ry:-.1,Rz:.42,L:.15,Lz:-.38,Le:.4,lr:.2,ll:-.18});
   if(w==='spear'||w==='boltspear')Object.assign(o,{R:.25,Re:.85,W:.3,Ry:-.35});
   if(AIM(h))Object.assign(o,{R:.75,Re:.65,Ry:.12,Rz:.05,L:.8,Le:.75,Lz:.42});
   if(w==='fist')Object.assign(o,h.rock?{R:.2,Re:.35,Ry:0,Rz:.32,L:.2,Le:.35,Lz:-.32}:{R:.55,Re:1.5,Ry:.1,Rz:.12,L:.8,Le:1.45,Lz:-.1});
@@ -303,6 +312,8 @@ const REST=h=>{const o={y:0,z:0,sq:1,lean:-.03,tw:0,yaw:0,flip:0,R:.12,Rz:.22,Ry
   return o};
 // [길이(초), 타격 시점, ...[시각, 채널값, 급격히]] 처음과 끝은 기본 자세로 돌아온다
 const CLIPS={
+ // 가슴을 펴고 포효한 뒤, 뛰어올라 두 손으로 땅을 쪼갠다
+ orc:[1.7,.62,[.1,{sq:.84,lean:-.35,R:.3,Re:1.2,L:.3,Le:1.2,lr:.6,kr:-1,ll:.4,kl:-1,hx:-.3}],[.22,{sq:1.12,lean:.38,hx:.5,R:.75,Re:.7,Rz:1.35,Ry:0,L:.75,Le:.7,Lz:-1.35,y:.05,lr:.25,kr:-.3,ll:-.35,kl:-.2},1],[.36,{sq:1.09,lean:.42,hx:.55,R:.8,Re:.65,Rz:1.4,L:.8,Le:.65,Lz:-1.4}],[.52,{y:.75,sq:1.1,R:3.05,Re:.45,Rz:.05,L:2.95,Le:.5,Lz:.2,lean:.45,hx:.2,lr:-.3,kr:-1.2,ll:.3,kl:-1.4}],[.62,{y:-.06,sq:.72,R:.6,Re:0,L:.7,Le:.05,Lz:.35,W:-.5,lean:-.72,z:-.45,hx:.2,lr:1.05,kr:-1.4,ll:-.8,kl:-.6},1],[.84,{y:-.03,sq:.9,R:.6,Re:.05,L:.7,Lz:.35,W:-.5,lean:-.58,z:-.4,lr:.95,kr:-1.3,ll:-.7,kl:-.6}]],
  // 뛰어들며 내려베기
  rookie:[.8,.46,[.3,{R:2.9,Re:.5,Ry:0,Rz:.1,lean:.22,tw:-.45,z:.08,sq:.94,L:.9,lr:-.3,kr:-.4,ll:.2}],[.4,{y:.2,z:-.15,sq:1.06}],[.48,{R:.75,Re:.1,lean:-.42,tw:.45,z:-.36,y:0,sq:.9,L:-.6,lr:.75,kr:-.6,ll:-.65,kl:-.1,W:-.5},1],[.7,{R:.6,Re:.1,lean:-.36,tw:.4,z:-.34,sq:.98,lr:.7,kr:-.6,ll:-.6,W:-.5}]],
  // 시위를 귀까지 당겼다 놓기
@@ -366,7 +377,7 @@ const BASIC={
   [.4,.4,[.2,{L:.2,Le:1.8,tw:.5,sq:.95}],[.4,{L:1.55,Le:.02,Lz:0,tw:-.7,lean:-.25,z:-.24,R:.4,ll:.5,kl:-.5,lr:-.4},1]]],
  pound:[[.9,.5,[.32,{R:2.8,Re:.4,Rz:.15,tw:-.6,lean:.2,lr:.5,kr:-.9,y:.06}],[.5,{R:.9,Re:0,Rz:.1,tw:.5,lean:-.5,sq:.88,z:-.15,L:-.3,lr:.5,kr:-.7},1],[.72,{R:.85,tw:.4,lean:-.42,sq:.95,z:-.14,lr:.4,kr:-.6}]],
   [.9,.5,[.32,{L:2.8,Le:.4,Lz:-.15,tw:.6,lean:.2,ll:.5,kl:-.9,y:.06}],[.5,{L:.9,Le:0,Lz:-.1,tw:-.5,lean:-.5,sq:.88,z:-.15,R:-.3,ll:.5,kl:-.7},1],[.72,{L:.85,tw:-.4,lean:-.42,sq:.95,z:-.14,ll:.4,kl:-.6}]]]};
-const KIND={sword:'slash',katana:'slash',mace:'slash',scythe:'slash',great:'heavy',axe:'heavy',hammer:'heavy',spear:'thrust',boltspear:'thrust',staff:'cast',rockstaff:'cast',bow:'bow',crossbow:'gun',dagger:'toss',fist:'jab'};
+const KIND={sword:'slash',katana:'slash',mace:'slash',scythe:'slash',great:'heavy',titan:'heavy',axe:'heavy',hammer:'heavy',spear:'thrust',boltspear:'thrust',staff:'cast',rockstaff:'cast',bow:'bow',crossbow:'gun',dagger:'toss',fist:'jab'};
 // name: skill이면 고유 기술, b0/b1이면 기본 공격
 const ULT={
  slam:[2.1,.62,[.14,{y:-.12,sq:.82,lean:-.35,lr:.9,kr:-1.5,ll:-.4,kl:-1.1,R:-.4,L:-.4,Rz:.6,Lz:-.6,wing:-.4}],[.32,{y:1.15,sq:1.1,lean:.3,hx:.45,R:.4,Re:.2,Rz:1.3,Ry:0,L:.4,Le:.2,Lz:-1.3,wing:1.1,lr:-.3,kr:-.9,ll:.2,kl:-1.2}],[.5,{y:1.35,R:3.0,Re:.3,Rz:.05,L:2.9,Le:.4,Lz:.2,lean:.42,hx:.3,wing:.9}],[.58,{y:1.38,R:3.05,L:2.95,lean:.46}],[.63,{y:-.08,sq:.76,R:.6,Re:.02,L:.7,Le:.1,Lz:.35,W:-.5,lean:-.65,z:-.4,wing:-.6,lr:1,kr:-1.2,ll:-.7,kl:-.6},1],[.88,{y:-.05,sq:.92,R:.6,Re:.05,L:.7,Lz:.35,W:-.5,lean:-.55,z:-.38,wing:-.2,lr:.95,kr:-1.2,ll:-.65,kl:-.6}]],
@@ -424,7 +435,7 @@ function pose(b,h,clip,t,atk=-1,name='skill'){
 function bake(h,hull,o,skip,extra){h={fx:h.trim,...h};
   DET=.38;const P=limbs(h);if(extra)extra(P);DET=1;const big=l=>l.filter(q=>{q[0].computeBoundingSphere();return q[0].boundingSphere.radius>(hull?.075:.042)}); // 멀리서 안 보이는 작은 조각은 뺀다
   const b={root:new THREE.Group()},p=[],n=[],c=[],mt=[];
-  for(const k in PIV){const g=b[k]=new THREE.Group();g.position.set(...PIV[k]);b[PARENT[k]].add(g)}
+  for(const k in PIV){const g=b[k]=new THREE.Group();g.position.set(...pivOf(h,k));b[PARENT[k]].add(g)}
   pose(b,h,'idle',0);for(const k in o)b[k].rotation.set(...o[k]);b.torso.rotation.x=-.12;b.root.updateMatrixWorld(true);
   for(const k in PIV){if(/leg|shin/.test(k)||skip&&skip.test(k)||!P[k].length)continue;const L=big(P[k]);if(!L.length)continue;const g=merge(L,hull).applyMatrix4(b[k].matrixWorld);for(const [a,l] of[['position',p],['normal',n],['color',c],['aM',mt]])for(const v of g.attributes[a].array)l.push(v)}
   return raw(p,n,c,mt);

@@ -34,7 +34,8 @@ const HEROES=[
  // 신화
  {id:'dking',far:0,rg:11,as:0.8,hit:14,r:4,n:'흑룡왕',job:'용족',k:'bomb',f:2.7,cd:5,a:['wave','doom'],skin:'#2b2540',cloth:'#1c172c',metal:'#c0922a',trim:'#d93a5c',head:'dragon',crown:1,pad:.23,spike:1,wp:'great',wpS:'demon',wpC:'#ff4f7b',tail:1,wings:'#5b1f6e',cape:'#7a1440',eye:'#ff4f7b',fx:'#ff3f8a',size:1.2},
  {id:'storm',far:1,rg:28,as:1.3,hit:6,r:4,n:'뇌신 대마도사',job:'마법사',k:'bolt',f:2.6,cd:4.5,a:['chain','skies'],skin:'#8fa8e0',cloth:'#17204d',metal:'#d9bc4a',trim:'#6ff0ff',head:'storm',hairC:'#e8f6ff',robe:1,pad:.2,spike:1,wp:'staff',gem:'#6ff0ff',left:'orb',cape:'#2f56d6',eye:'#ffffff',fx:'#7df3ff',ring:1,bolt:1,size:1.15},
- {id:'hero',far:0,rg:11,as:1.1,hit:10,r:4,n:'태초의 성기사',job:'전사',k:'rage',f:1.2,cd:8,a:['hwave','swords'],skin:'#e6b083',cloth:'#efe8d6',metal:'#e3c065',trim:'#c93a2e',head:'wing',hairC:'#ffd257',pad:.22,wp:'great',wpS:'holy',wpC:'#fff3b0',left:'shield',cape:'#e0402f',wings:'#fff6d8',ring:1,fx:'#fff0a0',size:1.15,feather:1,gem:'#7de8ff'}];
+ {id:'hero',far:0,rg:11,as:1.1,hit:10,r:4,n:'태초의 성기사',job:'전사',k:'rage',f:1.2,cd:8,a:['hwave','swords'],skin:'#e6b083',cloth:'#efe8d6',metal:'#e3c065',trim:'#c93a2e',head:'wing',hairC:'#ffd257',pad:.22,wp:'great',wpS:'holy',wpC:'#fff3b0',left:'shield',cape:'#e0402f',wings:'#fff6d8',ring:1,fx:'#fff0a0',size:1.15,feather:1,gem:'#7de8ff'},
+ {id:'orc',brute:1,far:0,rg:11,as:0.6,hit:16,r:4,n:'오크 대군주',job:'전사',k:'bomb',f:2.8,cd:5.5,a:['axe','quake'],skin:'#5f9440',cloth:'#7a2018',metal:'#5a6170',trim:'#d8a03a',head:'orc',hairC:'#1c1620',furC:'#4a3426',pad:.23,spike:1,wp:'titan',cape:'#8a1f1a',capeL:.62,eye:'#ffcf3a',fx:'#ffc02a',size:1.36}];
 const HERO=Object.fromEntries(HEROES.map(h=>[h.id,h]));
 // 한 번 때릴 때 한 마리가 받는 피해 배율. 근접은 세고 여럿을 베고, 원거리는 멀리서 자주 쏜다
 const hitMul=h=>(h.far?1.5:2.5)/Math.sqrt(h.hit)/h.as;
@@ -48,7 +49,8 @@ const UNIQ={
  thunder:{ult:'천둥 심판',uf:1.8},
  dking:{ult:'종말의 불길',uf:2.9},
  storm:{ult:'하늘 붕괴',uf:2.8},
- hero:{ult:'창세의 검',uf:2.5}};
+ hero:{ult:'창세의 검',uf:2.5},
+ orc:{ult:'대륙 가르기',uf:2.9}};
 // 진화: 단계마다 필요한 레벨, 비용, 성공 확률(%), 능력 배율. 실패하면 비용은 사라지고 다음 확률이 조금 오른다
 const EVO_LV=[2,4,6],EVO_COIN=[3000,9000,25000],EVO_GEM=[80,160,300],EVO_P=[50,20,7],EVO_MUL=[1,1.7,3,5.5],EVO_MAX=3;
 const evoChance=(e,fail)=>Math.min(100,Math.round(EVO_P[e]*(1+.2*(fail||0))*10)/10);
@@ -59,7 +61,8 @@ const EVO={
  thunder:[{n:'폭풍 창기사',metal:'#8fb8e8',cloth:'#142a6b',trim:'#ffe15a',cape:'#2f6fe0',fx:'#7de8ff',gem:'#7de8ff'},{n:'천둥의 군주',metal:'#f0cf6a',cloth:'#2a1a6b',trim:'#8fe8ff',cape:'#5a35d6',fx:'#fff08a',gem:'#ffffff',wings:'#9fe4ff',feather:1},{n:'뇌제',metal:'#2a2f4a',cloth:'#0f1020',trim:'#ffe04a',cape:'#ffd21a',fx:'#ffe84a',gem:'#ffffff',wings:'#ffd83a',feather:1,wk:1.35,spike:1}],
  dking:[{n:'흑염룡왕',metal:'#3a3248',trim:'#ff4a8a',cloth:'#120c1c',wings:'#8a1f6e',wk:1.15,cape:'#a01450'},{n:'종말의 용제',metal:'#e8d08a',skin:'#1a1428',trim:'#b04aff',fx:'#c45aff',wpC:'#c45aff',wings:'#6a25d6',wk:1.32,cape:'#4a1a9a',eye:'#e08aff'},{n:'멸세의 용황',metal:'#1c1626',skin:'#0f0b16',cloth:'#0a0710',trim:'#ff2a4a',fx:'#ff2f3f',wpC:'#ff5a4a',wings:'#c0102a',wk:1.55,cape:'#8a0418',eye:'#ffe04a'}],
  storm:[{n:'천뢰의 현자',metal:'#e8d070',cloth:'#2a1f7a',trim:'#a08aff',fx:'#b89aff',gem:'#c8b0ff',cape:'#6a3fe0'},{n:'천공의 지배자',metal:'#fff0b8',cloth:'#e8eefc',skin:'#a8c4f0',trim:'#3fc8ff',fx:'#6fe8ff',cape:'#2f8fff',wings:'#bfeaff',feather:1},{n:'천공신',metal:'#ffffff',cloth:'#101a5a',skin:'#dfeaff',trim:'#ffd84a',fx:'#fff08a',gem:'#ffffff',cape:'#ffcf3a',wings:'#fff0b0',feather:1,wk:1.35,hairC:'#fff6d0'}],
- hero:[{n:'빛의 성기사',metal:'#f4d98a',cloth:'#ffffff',trim:'#2f7fe0',cape:'#2f6fe0',fx:'#a8e8ff',wk:1.15},{n:'창세의 수호신',metal:'#fff4d0',cloth:'#f4e8ff',trim:'#ffb020',cape:'#ffcf4a',fx:'#fff3a0',wings:'#ffe9a0',wk:1.32,gem:'#ff6a9a'},{n:'창세신',metal:'#ffffff',cloth:'#2a1a6a',trim:'#ffcf3a',cape:'#ff5fa8',fx:'#ffc8f0',wings:'#ffffff',wk:1.55,gem:'#6affff',wpC:'#ffffff'}]};
+ hero:[{n:'빛의 성기사',metal:'#f4d98a',cloth:'#ffffff',trim:'#2f7fe0',cape:'#2f6fe0',fx:'#a8e8ff',wk:1.15},{n:'창세의 수호신',metal:'#fff4d0',cloth:'#f4e8ff',trim:'#ffb020',cape:'#ffcf4a',fx:'#fff3a0',wings:'#ffe9a0',wk:1.32,gem:'#ff6a9a'},{n:'창세신',metal:'#ffffff',cloth:'#2a1a6a',trim:'#ffcf3a',cape:'#ff5fa8',fx:'#ffc8f0',wings:'#ffffff',wk:1.55,gem:'#6affff',wpC:'#ffffff'}],
+ orc:[{n:'강철 전쟁군주',skin:'#4f7f4a',metal:'#8c98ab',trim:'#e0563a',cloth:'#2a2f3f',cape:'#30405f',furC:'#d8dce4',fx:'#5fd0ff',eye:'#8fe4ff'},{n:'화산의 파괴자',skin:'#7a3a2a',metal:'#2f2830',trim:'#ff9a2a',cloth:'#3a0f0c',cape:'#c4380f',furC:'#2a1a1a',fx:'#ff6a1a',eye:'#ffd23a',wpC:'#ffb45a'},{n:'태초의 전쟁신',skin:'#2f5a4a',metal:'#f0cf6a',trim:'#fff4cf',cloth:'#0f2a24',cape:'#0fae84',furC:'#f6efd8',fx:'#5affc0',eye:'#eafff6',wpC:'#d8fff0',hairC:'#f4f4ea'}]};
 const formCache={};
 // 진화 단계에 맞는 모습. 0이면 원래 모습
 function form(h,e){if(!e||!EVO[h.id])return h;const id=h.id+'_'+e;return formCache[id]=formCache[id]||{...h,...EVO[h.id][e-1],id,base:h.id,evo:e,a:[STAGES[h.id][e].bf,h.a[1]],hit:Math.ceil(h.hit*(1+.5*e)),rg:h.rg+(h.far?3:2)*e,size:(h.size||1)*(1+.06*e)}}

@@ -29,6 +29,7 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 - `game/skill.js`: 전설과 신화의 진화 단계별 스킬. 연계(`COMBO`), 마무리(`STAGES`), 지속(`ZONE`), 위력 배분(`SHARE`)과 효과 그림
 - `game/world.js`: 스테이지 배경, 길, 난간, 섬
 - `game/rig.js`: 캐릭터 모형, 관절, 영웅별 스킬 모션(`CLIPS`)과 무기별 기본 공격(`BASIC`)
+- `game/orc.js`: 거인 오크의 몸통, 갑옷, 양날 도끼 모형
 - `game/heroes.js`: 영웅 능력치(사거리 `rg`, 초당 공격 `as`, 동시 타격 `hit`), 고유 스킬 `UNIQ`, 진화 `EVO`, 스테이지
 - 진화는 3단계 확률제(`EVO_P`, 실패할 때마다 확률 상승), 2차부터 궁극기. 난이도 조절 값은 `index.html`의 `BAL`
 - 전투 중 소환과 합성: 소환석으로 영웅을 부르고 같은 등급 셋을 합친다 (`index.html`의 `summon`, `fuse`). 전설 이상은 영웅 조각(`save.frag`)을 준다

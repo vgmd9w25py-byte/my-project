@@ -45,9 +45,9 @@ const MARK={
   claw:[[[-.08,.12],[-.045,.03],[-.06,-.1],[-.09,.02]],[[0,.14],[.025,.02],[0,-.14],[-.025,.02]],[[.08,.12],[.09,.02],[.06,-.1],[.045,.03]]],
   coin:[[[0,.1],[.07,.07],[.1,0],[.07,-.07],[0,-.1],[-.07,-.07],[-.1,0],[-.07,.07]]],
   snow:[0,1,2].map(i=>{const a=i*1.047,c=Math.cos(a),s=Math.sin(a);return[[-.014,.12],[.014,.12],[.014,-.12],[-.014,-.12]].map(([x,y])=>[x*c-y*s,x*s+y*c])})};
-const MARKOF={rookie:'sword',hunter:'leaf',novice:'star',guard:'sword',thief:'coin',gladi:'claw',bolter:'star',lancer:'snow',volt:'bolt',black:'claw',wind:'wind',pyro:'flame',priest:'cross',dragon:'flame',shadow:'moon',thunder:'bolt',dking:'claw',storm:'bolt',hero:'cross',fist:'flame',earth:'leaf'};
+const MARKOF={rookie:'sword',hunter:'leaf',novice:'star',guard:'sword',thief:'coin',gladi:'claw',bolter:'star',lancer:'snow',volt:'bolt',black:'claw',wind:'wind',pyro:'flame',priest:'cross',dragon:'flame',shadow:'moon',thunder:'bolt',dking:'claw',orc:'claw',storm:'bolt',hero:'cross',fist:'flame',earth:'leaf'};
 // 망토: 세로 주름, 물결치는 밑단, 테두리, 문장
-function cloak(out,h,T){const L=h.capeL||.68,torn=/black|shadow|dking/.test(h.base||h.id),W=v=>.17+.17*Math.pow(v,.8),
+function cloak(out,h,T){const L=h.capeL||.68,torn=/black|shadow|dking|orc/.test(h.base||h.id),W=v=>.17+.17*Math.pow(v,.8),
   P=(u,v,o=0)=>{const k=(u-.5)*2,edge=torn?.075*Math.abs(Math.sin(u*15.7)):.02*Math.cos(u*18.85);return[k*W(v),.04-(L+edge)*v,.03*Math.cos(u*18.85)*v+.05*v*v-.05*k*k*(1-v*.4)+o]};
   out.push([sheet((u,v)=>P(u,v),24,7,.022),h.cape,0,0,0],[sheet((u,v)=>P(lp(.03,.97,u),lp(torn?.8:.88,torn?.87:.97,v),.014),24,2,.012),T,0,0,0]);
   for(const e of[.035,.965])out.push([sheet((u,v)=>P(e+(u-.5)*.05,.06+v*.8,.012),1,7,.014),T,0,0,0]);
