@@ -26,7 +26,7 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 ### 게임 파일 구성
 - `game/look.js`: 머리카락, 망토, 날개, 등 장비
 - `game/helm.js`: 영웅마다 다른 투구(`KNIGHT`)
-- `game/skill.js`: 전설과 신화의 진화 단계별 스킬 28개(`STAGES`)와 효과 그림
+- `game/skill.js`: 전설과 신화의 진화 단계별 스킬. 연계(`COMBO`), 마무리(`STAGES`), 지속(`ZONE`), 위력 배분(`SHARE`)과 효과 그림
 - `game/world.js`: 스테이지 배경, 길, 난간, 섬
 - `game/rig.js`: 캐릭터 모형, 관절, 영웅별 스킬 모션(`CLIPS`)과 무기별 기본 공격(`BASIC`)
 - `game/heroes.js`: 영웅 능력치(사거리 `rg`, 초당 공격 `as`, 동시 타격 `hit`), 고유 스킬 `UNIQ`, 진화 `EVO`, 스테이지

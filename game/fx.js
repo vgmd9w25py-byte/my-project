@@ -70,7 +70,7 @@ function makeFx(parent){
     if(id==='hero'){const m=get('blade',c),w=get('blade',W);run(1.05,[m,w],t=>{const u=Math.max(0,Math.min(1,(t-.35)*3));[m,w].forEach((q,k)=>{q.position.set(mid.x,L(9,3.2,u*u*u),mid.z);q.scale.setScalar(s*(k?3.2:5)*Math.min(1,t*4));q.material.opacity=t>.85?(1-t)*6:.95})});wait(660,()=>{ring(mid,c,D*1.2,.7);hit(mid,c,s*3)});for(let i=0;i<6;i++)wait(500+i*80,()=>K.swords(a,rnd(),c,s*.9))}
   }
   const X=makeSkills({T,G,K,get,run,hit,L,W,after});
-  return {ult(id,a,D,x,c,s,e){ult(id,a,D,x,c,s);if(e>2)X.finale(a,D,x,c,s)},skill:X.skill,play:(k,a,b,c,s=1,e)=>K[k](a,b,c||'#fff2b0',s,e),
+  return {ult(id,a,D,x,c,s,e){ult(id,a,D,x,c,s);if(e>2)X.finale(a,D,x,c,s)},skill:X.skill,beat:X.beat,impact:X.impact,zone:X.zone,play:(k,a,b,c,s=1,e)=>K[k](a,b,c||'#fff2b0',s,e),
     update(dt){if(due.length){const q=due;due=[];for(const o of q)(o.t-=dt)<=0?o.f():due.push(o)}for(let i=live.length-1;i>=0;i--){const f=live[i];f.t+=dt;const p=Math.min(1,f.t/f.dur);f.step(p);if(p>=1){live.splice(i,1);f.ms.forEach(free);f.end&&f.end()}}},
     clear(){due=[];for(const f of live)f.ms.forEach(free);live.length=0}};
 }

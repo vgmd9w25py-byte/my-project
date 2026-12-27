@@ -86,6 +86,7 @@ const sound=(()=>{
     try{HS[id][big?1:0]();if(e){tone(120-e*14,45,.2+.08*e,.1+.05*e,'sine',.05);if(e>1)ring(1800+e*250,.35,.02*e,'ice',.06)}}finally{bus=out;P=1}}
   // 확인용: 소리 하나를 파형으로 뽑는다
   async function bake(id,big,e=0){const keep=[ac,out,bus,wet,noise,strings,low];ac=new OfflineAudioContext(1,48000*2.4,48000);build();try{HS[id]?blow(id,big,e):S[id][1]();const c=ac;return (await(([ac,out,bus,wet,noise,strings,low]=keep),c.startRendering())).getChannelData(0)}finally{[ac,out,bus,wet,noise,strings,low]=keep}}
+  let zlen=3;
   const BOWS=[0,1,2,3,4,5];
   // 영웅끼리 크기를 맞추는 값 (재서 정함)
   const LV={rookie:[0.93,0.63], hunter:[0.41,0.51], novice:[1.43,1.09], guard:[0.83,0.79], thief:[1.41,1.23], earth:[0.8,0.48], gladi:[0.42,0.5], bolter:[0.31,0.35], fist:[0.52,0.39], lancer:[0.96,1.14], volt:[0.84,0.5], black:[0.35,0.36], wind:[1.01,1.65], pyro:[0.62,0.37], priest:[0.69,0.68], dragon:[0.53,0.51], golem:[0.24,0.37], shadow:[1.65,0.77], thunder:[0.86,0.4], dking:[0.52,0.32], storm:[0.63,0.47], hero:[0.61,0.36]};
@@ -136,6 +137,20 @@ const sound=(()=>{
     u_hero:[.3,()=>{[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,f,1.3-.1*i,.15,'triangle',i*.07));hiss(900,8000,1,.65,.3);tone(300,50,.9,.42,'square',.68);hiss(3000,150,.4,1.1,.65,'lowpass',.68)}],
     ult:[.2,()=>{tone(110,440,.45,.2,'sawtooth');hiss(300,6000,.8,.5,.24);[392,523,784].forEach((f,i)=>tone(f,f,.3,.1,'square',.4+i*.04))}],
     evo:[.2,()=>{tone(130,1040,.9,.2,'sawtooth');[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,f,.5,.12,'triangle',.8+i*.08));hiss(400,8000,.6,1.1,.2)}],
+    // 연계 타격음: 날카로운 첫소리, 몸통, 재질의 여운을 겹친다. i_ 연타, f_ 마무리, z_ 지속
+    ...Object.fromEntries(Object.entries({
+      fire:[()=>{air(500,2600,500,.7,.2,.4);hiss(1500,300,.6,.22,.32,'lowpass',.02);bits(4,2600,.16,.03,.03)},()=>{air(180,2200,200,.45,1.3,.55,.05);growl(120,48,.9,.4,.03,21);bits(16,2300,.16,.06,.1)},n=>{air(300,900,260,.5,n,.2);bits(n*9|0,2100,.12,.11,0)}],
+      rock:[()=>{bits(6,900,.32,.026,.02,.06);thud(72,.22,.4)},()=>{for(let i=0;i<5;i++)thud(70-i*6,.34,.42,.05+i*.09);bits(20,820,.32,.05,.08,.08)},n=>{hiss(160,90,.6,n,.26,'lowpass');bits(n*4|0,900,.14,.24,0,.06)}],
+      dark:[()=>{air(5600,1500,7200,3,.14,.36);ring(1320,.2,.05,'blade',.02);tone(210,80,.14,.22,'triangle')},()=>{air(700,9000,1200,1.6,.5,.5);ring(740,1.2,.09,'blade',.05);chord([69,73.5],1.2,.13,'sawtooth',.05)},n=>{chord([92,97.5],n,.05,'sawtooth');for(let i=0;i<n*3;i++)air(5200,1500,6800,3,.14,.12,i*.33)}],
+      doom:[()=>{air(190,1300,220,.9,.24,.46);ring(250,.28,.09,'blade',.03);growl(110,70,.2,.24)},()=>{growl(96,34,1.4,.6,0,27);air(140,1900,120,.5,1.3,.55,.05);ring(196,1.2,.12,'blade',.04);chord([55,58.3],1.3,.14,'sawtooth')},n=>{growl(58,50,n,.16,0,12);air(200,700,180,.5,n,.2)}],
+      bolt:[()=>{hiss(7500,1200,.6,.1,.42);arc(4,.13,.01,.022);tone(190,60,.16,.3,'triangle')},()=>{hiss(8000,130,.4,.9,.62);arc(14,.12,.05,.05);tone(130,34,.8,.45,'triangle')},n=>{for(let i=0;i<n*5;i++)arc(2,.05,i*.2+Math.random()*.08,.03);tone(100,100,n,.05,'sawtooth')}],
+      holy:[()=>{ring(1175,.4,.08,'bell');air(900,5600,1800,1.6,.14,.34)},()=>{chord([523,659,784,1047,1319],1.6,.09,'triangle',0,.03);ring(1047,1.6,.12,'bell',.03);air(400,7000,700,1,.7,.42)},n=>{chord([523,659,784],n,.035,'triangle');for(let i=0;i<n*2;i++)ring(1568+(i%3)*260,.4,.025,'bell',i*.5)}]
+    }).flatMap(([k,[a,b,z]])=>[
+      ['i_'+k,[.05,()=>{hiss(5200,1800,.9,.03,.5);tone(230,58,.13,.5,'sine');a()}]],
+      ['f_'+k,[.2,()=>{hiss(6500,900,.7,.06,.62);tone(150,30,1,.72,'sine');hiss(1000,70,.4,.8,.5,'lowpass');b()}]],
+      ['z_'+k,[.3,()=>z(zlen)]]])),
+    whoosh:[.05,()=>air(420,2500,600,1,.17,.36)],
+    leap:[.1,()=>{air(300,2600,1500,1,.26,.36);tone(160,420,.18,.1,'sine')}],
     tap:[.03,()=>tone(700,980,.05,.07,'triangle')],
     card:[.03,()=>{tone(500,900,.09,.09,'triangle');hiss(3000,5000,2,.05,.06)}]
   };
@@ -150,7 +165,9 @@ const sound=(()=>{
       if(fight){if(i%4===0)tone(140,42,.13,.32,'sine',at,mus);if(i%8===4)hiss(1900,1200,.7,.11,.16,'bandpass',at,mus);if(i%2===1)hiss(8000,7000,1,.03,.07,'highpass',at,mus);if(mood==='boss'&&i%4===2)tone(hz(c[0]-12),hz(c[0]-13),sp*1.4,.07,'sawtooth',at,mus)}
       next+=sp;beat++}
   }
-  return {unlock,hero,bake,ids:Object.keys(HS),alt,probe,get altOn(){return altOn},play:(k,p=1)=>{const s=S[k];if(s&&gate(k,s[0])){P=p;if(TROOP.test(k))bus=low;try{s[1]()}finally{P=1;bus=out}}},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
+  return {unlock,hero,bake,ids:Object.keys(HS),alt,probe,get altOn(){return altOn},play:(k,p=1,len=3)=>{const s=S[k];if(s&&gate(k,s[0])){P=p;zlen=len;let g;if(TROOP.test(k))bus=low;
+      if(/^[ifz]_/.test(k)){const f=k[0];g=ac.createGain();g.gain.value=f==='f'?.8:f==='i'?1.1:.6;g.connect(out);const w=ac.createGain();w.gain.value=f==='f'?.6:.22;g.connect(w).connect(wet);bus=g;if(f!=='z')duck(f==='f'?.12:.35,f==='f'?.9:.3)}
+      try{s[1]()}finally{P=1;bus=out}}},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
 })();
 // 보스 공격 소리: 효과 종류에 따라 고른다
 const FXSND={wave:'slash',hwave:'wind',cross:'heavy',arrow:'bow',quarrel:'arrow',lance:'thrust',spear:'thrust',orb:'magic',shield:'clang',axe:'axe',scythe:'scythe',fist:'punch',knives:'knife',spikes:'rock',quake:'rock',meteor:'fire',chain:'zap',sky:'bolt',skies:'bolt',tornado:'wind',hammer:'clang',swords:'holy',breath:'flame',doom:'dark',swing:'slash'};
