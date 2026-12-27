@@ -58,7 +58,7 @@ function combo(id,e){const k=id+e;if(comboCache[k])return comboCache[k];let cut=
   const l=COMBO[id][e].split(' ').map((p,i)=>{const q=BEAT[p],m=n[p]=(n[p]||0)+1;return {p,y:0,...q,d:q.d+(m-1)*(p==='cut'?.6:1.1),x:p==='cut'?(cut++%2?.75:-.75):p==='cL'?-.6:p==='cR'?.6:null,i}});
   l.push({p:'skill',fin:1,s:1.05,h:.5,x:0,d:3,y:0,w:0,a:'',i:l.length});return comboCache[k]=l}
 // 위력 나누기: 연타, 마무리, 지속 (고유 기술 위력에 곱한다)
-const SHARE=[[.35,.75,0],[.5,.75,.35],[.6,.8,.55],[.75,.85,.8]],sumShare=(id,e)=>STAGES[id][e].m*SHARE[e].reduce((a,b)=>a+b,0);
+const SHARE=[[.55,.95,0],[.5,.75,.35],[.6,.8,.55],[.75,.85,.8]],sumShare=(id,e)=>STAGES[id][e].m*SHARE[e].reduce((a,b)=>a+b,0);
 // 마무리 뒤에 남는 지속 기술. [이름, 그림, 지속(초), 덤]
 const ZONE={
   dragon:[0,['타오르는 땅','fire',3,{burn:1}],['용암 늪','lava',4.5,{burn:1,cold:.6}],['화룡의 둥지','nest',6,{burn:1,cold:.6}]],

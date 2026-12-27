@@ -89,7 +89,7 @@ function makeWorld(scene,vmat,HALF,CL){
     if(k==='torii'){A(rb(HALF*2+2.4,.7,.7,.08),'#d8352e',0,9.2,0);A(horn([[-8,11.9,0],[-4,11.2,0],[0,11,0],[4,11.2,0],[8,11.9,0]],.5,.5).scale(1,1,1.2),'#d8352e',0,0,0);A(horn([[-8.6,12.7,0],[-4,11.8,0],[0,11.6,0],[4,11.8,0],[8.6,12.7,0]],.42,.42).scale(1,1,1.7),'#2a2230',0,0,0);A(rb(1.2,1.6,.3,.06),'#ffcf4a',0,10.1,.4)}
     if(k==='neon'){A(rb(HALF*2+3,.9,.9,.1),'#241c4a',0,10.8,0);A(bx(HALF*2+2,.12,.1),'#35f0ff',0,11.05,.5,0,0,1);A(bx(HALF*2+2,.12,.1),'#ff3fa0',0,10.55,.5,0,0,1)}});
   /* 조각 배치: 난간 8, 관문 4, 섬 16 */
-  const R=Math.random,ch=[...Array(8)].map((_,i)=>{const g=new T.Group(),mk=()=>{const m=new T.Mesh(undefined,vmat);g.add(m);return m},rail=mk(),gate=i%2?mk():null,is=[-1,1].map(s=>{const m=mk(),k=.75+R()*.55;m.position.set(s*(17+k*5+R()*17),-8.6,(R()-.5)*12);m.rotation.y=(R()-.5)*1.2;m.scale.setScalar(k);return m});scene.add(g);return{g,rail,gate,is}});
+  const R=Math.random,ch=[...Array(8)].map((_,i)=>{const g=new T.Group(),mk=()=>{const m=new T.Mesh(undefined,vmat);g.add(m);return m},rail=mk(),gate=i%2?mk():null;if(gate)gate.material=vmat.clone();const is=[-1,1].map(s=>{const m=mk(),k=.75+R()*.55;m.position.set(s*(17+k*5+R()*17),-8.6,(R()-.5)*12);m.rotation.y=(R()-.5)*1.2;m.scale.setScalar(k);return m});scene.add(g);return{g,rail,gate,is}});
   /* 날리는 입자 */
   const MT={leaf:['#8fd45a','#e8c84a'],dust:['#ffe6b0'],spark:['#ffffff','#ffe27a','#ff9ad8'],snow:['#ffffff'],wisp:['#8fffd8'],petal:['#ffb3cd','#ffffff'],spore:['#d8ff7a'],ember:['#ff8a2a','#ffd05a']},MN=46;
   const mg=new T.PlaneGeometry(1,1),motes=new T.InstancedMesh(mg,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true,opacity:.9,depthWrite:false,fog:false}),MN),mp=[...Array(MN)].map(()=>[R()*22-11,R()*11,R()*30,R()*6.28]);motes.instanceColor=new T.InstancedBufferAttribute(new Float32Array(MN*3).fill(1),3);motes.frustumCulled=false;scene.add(motes);
@@ -97,13 +97,15 @@ function makeWorld(scene,vmat,HALF,CL){
   const build=(i,t)=>{const k=i+'';if(cache[k])return cache[k];const [s,a,p]=PLACE[i];return cache[k]={tx:paintDeck(s,t),rail:rails(s,t),arch:a&&arch(a,t),isle:[0,1,2].map(v=>isle(p,t,v))}};
   return{sea,build,
     set(i,t){const c=build(i,t),[s,,p,m,sn]=PLACE[i],f=floor.material;f.map=c.tx;f.needsUpdate=true;sea.material.color.set(t.sea);
-      ch.forEach((q,n)=>{q.rail.geometry=c.rail;if(q.gate){q.gate.visible=!!c.arch;if(c.arch)q.gate.geometry=c.arch}q.is.forEach((o,j)=>o.geometry=c.isle[(n*2+j)%3])});
+      ch.forEach((q,n)=>{q.rail.geometry=c.rail;if(q.gate){q.has=q.gate.visible=!!c.arch;if(c.arch)q.gate.geometry=c.arch}q.is.forEach((o,j)=>o.geometry=c.isle[(n*2+j)%3])});
       const a=domeG.attributes,top=new T.Color(t.sky).lerp(new T.Color(sn===2?0x0a0a30:0x2a5fd0),sn===2?.5:.34),mid=new T.Color(t.sky),fg=new T.Color(t.fog);
       for(let k=0;k<a.position.count;k++){const e=a.position.getY(k)/230;e<.1?C.copy(fg).lerp(mid,Math.max(0,e/.1)**.8):C.copy(mid).lerp(top,Math.min(1,(e-.1)/.4));a.color.setXYZ(k,C.r,C.g,C.b)}a.color.needsUpdate=true;
       sunM.material.color.set(sn===2?(t.name==='용암 지대'?0xff7a4a:0xdfe8ff):0xfff3c4);sunM.material.opacity=sn===2?.8:.9;
       const g=RG[p==='neon'||p==='ruin'||p==='dock'?'city':p==='ice'||p==='lava'||p==='pine'||p==='mesa'?'peak':'soft'];far.forEach((o,j)=>{o.geometry=g[j];o.material.color.copy(fg).lerp(C2.set(t.p).lerp(mid,.35),j?.42:.2)});
       kind=m;motes.visible=!!m;if(m)for(let k=0;k<MN;k++)motes.setColorAt(k,C.set(MT[m][k%MT[m].length]));motes.instanceColor.needsUpdate=true},
-    move(z0,chunkZ,dt,cam){clock+=dt;ch.forEach((q,i)=>q.g.position.z=chunkZ(i));floor.position.z=z0-90;if(floor.material.map)floor.material.map.offset.y=(-(z0-90)/RP-FL/RP/2)%1;
+    move(z0,chunkZ,dt,cam){clock+=dt;ch.forEach((q,i)=>{q.g.position.z=chunkZ(i);
+      // 전투 중에는 관문이 가까워지면 투명해져서 화면을 가리지 않는다
+      if(q.gate&&q.gate.geometry.attributes.position){const o=cam.position.y<7?1:Math.max(0,Math.min(1,(cam.position.z-q.g.position.z-28)/18)),m=q.gate.material;q.gate.visible=q.has&&o>.02;m.transparent=o<1;m.opacity=o}});floor.position.z=z0-90;if(floor.material.map)floor.material.map.offset.y=(-(z0-90)/RP-FL/RP/2)%1;
       sea.position.z=z0-80;wt.offset.set(clock*.006,(-(z0-80)/30)%1+clock*.01);sky.position.set(cam.position.x*.9,-6,z0);far[0].position.set(0,-5,z0-170);far[1].position.set(12,-7,z0-150);sunM.position.set(-34,26,z0-190);
       if(!motes.visible)return;const up=kind==='ember'||kind==='spore'||kind==='wisp',z=kind==='dust'?.06:kind==='petal'||kind==='leaf'?.17:.1;
       for(let i=0;i<MN;i++){const p=mp[i],t=clock+p[3];p[1]+=(up?.7:kind==='snow'?-1.7:kind==='spark'?.15:-.9)*dt;p[0]+=(kind==='dust'?2.4:.35)*dt;if(p[1]<0)p[1]+=11;if(p[1]>11)p[1]-=11;if(p[0]>11)p[0]-=22;const w=((p[2]+z0)%30-30)%30;
