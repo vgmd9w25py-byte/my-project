@@ -16,7 +16,7 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 random.seed(7)
 O = (127.1025, 37.5126)
 KX, KY = 111320 * math.cos(math.radians(O[1])), 110950
-X0, Z0, X1, Z1 = -3400, -1816, 1176, 1168     # 게임 영역
+X0, Z0, X1, Z1 = -3400, -3088, 2824, 2936     # 게임 영역: 잠실역 반경 3km (서쪽은 종합운동장까지)
 AREA = box(X0, Z0, X1, Z1)
 CELL = 8
 NX, NZ = (X1 - X0) // CELL + 1, (Z1 - Z0) // CELL + 1
@@ -289,7 +289,8 @@ for k in range(72):
         if ux * (x - JX) + uz * (z - JZ) < 0: ux, uz = -ux, -uz  # 계단은 교차로 쪽으로 내려간다
         hole = Polygon([(x + ux * s * 5.2 - uz * t * 1.9, z + uz * s * 5.2 + ux * t * 1.9) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
         if e['g'].distance(Point(x, z)) < e['w'] / 2 + 9 and zone.contains(hole.buffer(.6)): subway.append((x, z, math.atan2(ux, uz), hole)); break
-subway = subway[:11]
+# 역사(js/subway.js, js/station.js)와 맞물린 자리라 구역을 바꿔도 움직이지 않게 고정한다
+subway = [(x, z, a, Polygon([(x + math.sin(a) * s * 5.2 - math.cos(a) * t * 1.9, z + math.cos(a) * s * 5.2 + math.sin(a) * t * 1.9) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))])) for x, z, a in [[-133.0, -76.0, 2.479], [-146.93, -31.83, 0.006], [-127.98, 6.02, 0.538], [-191.0, -43.09, 0.597], [-187.74, 7.07, 0.599], [-229.15, -23.38, -1.897], [-275.88, -20.72, -1.277], [-294.69, -61.07, -0.812], [-271.08, -98.23, 2.892], [-287.37, -140.92, -2.658], [-247.62, -179.37, -2.525]]]
 subholes = unary_union([q[3] for q in subway] + [g.buffer(-.6) for _, _, g in retail])
 road = road.difference(subholes)
 walk, green, pitch, rest = [g.difference(path).difference(subholes).buffer(0) for g in (walk, green, pitch, rest)]

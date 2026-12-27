@@ -14,7 +14,7 @@ let SA; function signAtlas() {
 }
 
 // 가게 안쪽 벽 그림 8종: 카페, 편의점, 식당, 약국, 옷가게, 미용실, 빵집, 사무실 (직접 그린 것)
-function shopAtlas() {
+export function shopAtlas() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d'), R = rng(77), W = 512, r = (c2, x, y, w, h) => { g.fillStyle = c2; g.fillRect(x, y, w, h); }, goods = (x, y, w, h, P) => { for (let a = x; a < x + w - 6;) { const q = 7 + R() * 13, t = h * (.55 + R() * .42); r(P[(R() * P.length) | 0], a, y + h - t, q, t); r('rgba(255,255,255,.35)', a + 1, y + h - t * .62, q - 2, t * .2); a += q + 1.5; } }, shelf = (x, y, w, n, st, P, bd) => { r(bd, x - 5, y - 6, w + 10, n * st + 12); for (let k = 0; k < n; k++) { r('rgba(0,0,0,.35)', x, y + k * st, w, st - 6); goods(x + 3, y + k * st + 4, w - 6, st - 12, P); } }, person = (x, y, s, a) => { r(a, x - 13 * s, y - 74 * s, 26 * s, 74 * s); g.fillStyle = '#c99b7d'; g.beginPath(); g.arc(x, y - 86 * s, 10 * s, 0, 7); g.fill(); g.fillStyle = '#221a16'; g.beginPath(); g.arc(x, y - 90 * s, 10.5 * s, 3.1, 6.3); g.fill(); };
   for (let i = 0; i < 8; i++) { g.save(); g.translate((i % 4) * W, (i >> 2) * W); g.beginPath(); g.rect(0, 0, W, W); g.clip(); r(['#6d5843', '#e8e8e4', '#b99a72', '#f0f2f1', '#d9d2c8', '#cfd0d2', '#c9a77c', '#d5d3cc'][i], 0, 0, W, W);
     if (i === 0) { r('#2a2521', 60, 60, 400, 110); for (let k = 0; k < 18; k++) r('#d9d2c4', 80 + (k % 3) * 128, 78 + ((k / 3) | 0) * 14, 60 + R() * 40, 4); r('#4a3524', 0, 330, W, 182); r('#8d6f4f', 0, 318, W, 16); r('#b8bcc0', 330, 240, 90, 78); r('#222', 340, 262, 70, 30); for (const x of [90, 200, 310, 420]) { r('#111', x, 0, 3, 190); g.fillStyle = '#ffd99a'; g.beginPath(); g.arc(x, 200, 15, 0, 7); g.fill(); } person(210, 330, 1.35, '#33424a'); }
@@ -40,7 +40,7 @@ export function facadeMat() {
       float bx(float x,float a,float b,float w){return clamp((min(x+.5*w,b)-max(x-.5*w,a))/max(w,1e-4),0.,1.);}
       vec3 pal(float r,vec3 a,vec3 b,vec3 c,vec3 d){return r<.25?a:r<.5?b:r<.75?c:d;}`)
       .replace('#include <map_fragment>', `
-      float L=vB.x,HT=vB.y,sd=vB.z;int st=int(vB.w+.5);bool blank=st>=20;if(blank)st-=20;bool slab=st==9,gold=st==10,hotel=st==11;if(slab)st=0;if(gold)st=3;if(hotel)st=4;
+      float L=vB.x,HT=vB.y,sd=vB.z;int st=int(vB.w+.5);bool real=st>=40;if(real)st-=40;bool blank=st>=20;if(blank)st-=20;bool pod=st==12,ston=st==13;if(pod)st=3;if(ston)st=4;bool slab=st==9,gold=st==10,hotel=st==11;if(slab)st=0;if(gold)st=3;if(hotel)st=4;
       vec3 V=normalize(cameraPosition-vWp),N=normalize(vNw),Tg=vec3(N.z,0.,-N.x);vec3 vt=vec3(dot(V,Tg),V.y,max(dot(V,N),.05));
       float r0=h1(sd),r1=h1(sd+3.1),r2=h1(sd+7.7);
       float fh=3.,bw=3.4;vec4 wr=vec4(.2,.8,.3,.85);vec3 wall=vec3(.7),glass=vec3(.05,.065,.075);float gm=.35,frame=.05,mull=2.;
@@ -62,6 +62,8 @@ export function facadeMat() {
       if(st==0&&blank)wall=(slab?vec3(1.02,1.,.95):vec3(.90,.845,.81))*conc;
       if(gold){bw=1.5;fh=3.7;wall=vec3(.44,.405,.32);glass=vec3(.12,.10,.066);gm=.7;frame=.02;}
       if(hotel){fh=3.35;bw=3.2;mull=1.;wr=vec4(.27,.73,.27,.72);wall=vec3(1.24,1.20,1.12)*conc;}
+      float lad=0.;if(pod){fh=4.6;bw=1.55;mull=1.;wr=vec4(.02,.98,.03,.97);wall=vec3(.30,.29,.25);glass=vec3(.075,.085,.07);gm=.62;frame=.03;lad=step(abs(vF.x/max(L,1.)-.5)*L,3.4)*step(36.,L);if(lad>.5){fh=3.1;bw=3.4;mull=1.;wr=vec4(.16,.84,.24,.84);wall=vec3(1.16,1.15,1.11)*conc;}}
+      if(ston){fh=5.4;bw=5.2;mull=4.;frame=.035;wr=vec4(.16,.84,.16,.86);vec2 pq=vF/vec2(1.5,.75);vec2 pg=abs(fract(pq)-.5);float pw=max(fwidth(pq.x),fwidth(pq.y));wall=vec3(1.10,1.05,.96)*conc*(.94+.1*h2(floor(pq)+sd))*(1.-.22*max(smoothstep(.485-pw,.495,pg.x),smoothstep(.47-pw*2.,.49,pg.y))*(1.-smoothstep(.1,.5,pw)));}
       if(st==1&&r2>.6||st==6)wall*=.95;
       wall*=st==1?.94:st==2?.86:.74;float nb=max(1.,floor(L/bw+.5));bw=L/nb;float nf=max(1.,floor((HT-1.1)/fh+.5));float fv=(HT-1.1)/nf;
       vec2 c=vec2(vF.x/bw,vF.y/fv),w=vec2(fwidth(c.x),fwidth(c.y))+1e-4,id=floor(c),f=fract(c);float far=smoothstep(.45,1.4,max(w.x,w.y));
@@ -93,7 +95,7 @@ export function facadeMat() {
       vec3 inner=glass+roomC*.11;vec3 col=mix(wall*.42,mix(inner,frC,fr),glassIn);diffuseColor.rgb=mix(wall,col,win);
       float gl=win*glassIn*(1.-fr);vec3 emi=lamp*roomC*on*gl*uNight*mix(1.25,.9,far)*(cur>.5?.55:1.);
       // 간판: 상가 1층 위 + 일부 위층
-      if((st==2||(st==1&&r2>.72))&&!blank){float sw=max(bw,3.);vec2 sc=vec2(vF.x/sw,0.);float sid=floor(sc.x),fy=vF.y-fv*.76;float has=step(.12,h2(vec2(sid,sd)));
+      if((st==2||(st==1&&r2>.72))&&!blank&&!real){float sw=max(bw,3.);vec2 sc=vec2(vF.x/sw,0.);float sid=floor(sc.x),fy=vF.y-fv*.76;float has=step(.12,h2(vec2(sid,sd)));
         if(id.y>.5&&id.y<4.5&&st==2){fy=(f.y-.0)*fv-.05;has=step(.62,h2(vec2(sid,id.y+sd)));}else if(id.y>.5)has=0.;
         float sy=fy/.86,sx=(fract(sc.x)-.04)/.92;if(has>.5&&sy>0.&&sy<1.&&sx>0.&&sx<1.){float k=floor(h2(vec2(sid+.5,id.y*3.+sd))*32.);vec2 cell=vec2(mod(k,4.),floor(k/4.));
           vec3 sg=texture2D(tSign,vec2((cell.x+sx)/4.,1.-(cell.y+1.-sy)/8.)).rgb;diffuseColor.rgb=sg*.85;gl=0.;emi=sg*uNight*1.1;}}
@@ -127,10 +129,10 @@ export function buildBuildings(scene, rows, skip, roofs = {}) {
   const TILE = 260, tiles = new Map(), fm = facadeMat(), rm = roofMat(), chunks = new Map(), all = [];
   const shape = new THREE.Shape();
   rows.forEach((b, i) => {
-    let [st, h, mh, y0, name, rings] = b; if (name === '_dup') return; const sv = st; if (st === 9) st = 0; else if (st === 10) st = 3; else if (st === 11) st = 4; const sd = hash(i) * 97 + 1, R = rings.map(r => { const o = []; for (let k = 0; k < r.length; k += 2) o.push([r[k] / 100, r[k + 1] / 100]); return o; });
+    let [st, h, mh, y0, name, rings] = b; if (name === '_dup') return; const sv = st; if (st === 9) st = 0; else if (st === 10) st = 3; else if (st === 11 || st === 13) st = 4; else if (st === 12) st = 3; const real = b[6] ? 40 : 0; const sd = hash(i) * 97 + 1, R = rings.map(r => { const o = []; for (let k = 0; k < r.length; k += 2) o.push([r[k] / 100, r[k + 1] / 100]); return o; });
     let cx = 0, cz = 0; R[0].forEach(p => { cx += p[0]; cz += p[1]; }); cx /= R[0].length; cz /= R[0].length; if (skip(cx, cz, name)) return;
     // 매직아일랜드: 지도에는 외곽선만 있어 놀이공원 건물풍의 낮은 파스텔 건물로 (모양은 추정)
-    const stage = name.includes('놀이마당'), isle = sv < 9 && (stage || cx > -300 && cx < -135 && cz > 335 && cz < 490); if (isle) { st = 8; h = stage ? 11 : 5.5 + hash(i * 3.7) * 5; }
+    const stage = name.includes('놀이마당'), isle = stage; if (isle) { st = 8; h = stage ? 11 : 5.5 + hash(i * 3.7) * 5; }
     const svv = isle ? 8 : sv;
     const key = Math.floor(cx / TILE) + ',' + Math.floor(cz / TILE); let t = tiles.get(key); if (!t) tiles.set(key, t = { w: new Geo({ aB: 4 }), r: new Geo({ color: 3 }), q: new Geo({ color: 3 }), n: new Geo(), d: new Geo({ color: 3 }), s: new Geo() });
     const base = y0 + mh - (mh ? 0 : 1.2), top = y0 + h, par = st > 6 ? 0 : st === 0 ? 1.2 : .9;
@@ -140,12 +142,12 @@ export function buildBuildings(scene, rows, skip, roofs = {}) {
       r.forEach((p, k) => {
         let q = r[(k + 1) % r.length], a = p; if (cw) [a, q] = [q, p]; const L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < .05) return; const n = [-(q[1] - a[1]) / L, 0, (q[0] - a[0]) / L];
         if (st === 0 && L > 8 && L < 17 && maxL > 24 && /^\d+동$/.test(name)) { const S = Math.min(3.4, L / name.length * .8), y = top - 4 - S, w = S * .62; [...name].forEach((ch, j) => { const e = (j - (name.length - 1) / 2) * w, g = GL.indexOf(ch), u = (g % 8) / 8, v = 1 - ((g >> 3) + 1) / 2, d = [(q[0] - a[0]) / L, (q[1] - a[1]) / L], P = (o, h) => [a[0] + d[0] * (L / 2 + e + o) + n[0] * .04, y + h, a[1] + d[1] * (L / 2 + e + o) + n[2] * .04]; t.n.quad(P(-S / 2, 0), P(S / 2, 0), P(S / 2, S), P(-S / 2, S), n, [[u, v], [u + .125, v], [u + .125, v + .5], [u, v + .5]]); }); }
-        const blank = L < 1.2 || st !== 8 && L < 1.6 || (st === 0 && L < 15 && maxL > 24) || (st === 1 && hash(i * 3 + k) < .22) ? 20 : 0, ex = { aB: [L, h - mh, sd, svv + blank] }, v0 = mh ? 0 : -1.2, v1 = h - mh + par;
+        const blank = L < 1.2 || st !== 8 && L < 1.6 || (st === 0 && L < 15 && maxL > 24) || (st === 1 && hash(i * 3 + k) < .22) ? 20 : 0, ex = { aB: [L, h - mh, sd, svv + blank + real] }, v0 = mh ? 0 : -1.2, v1 = h - mh + par;
         t.w.quad([a[0], base, a[1]], [q[0], base, q[1]], [q[0], top + par, q[1]], [a[0], top + par, a[1]], n, [[0, v0], [L, v0], [L, v1], [0, v1]], ex);
         // 외벽 부착물: 실외기, 빗물 홈통, 돌출 간판
         if (!mh && h > 6 && (st === 1 || st === 2) && L > 3.4) { const d = [(q[0] - a[0]) / L, (q[1] - a[1]) / L], ay = -Math.atan2(d[1], d[0]), W = (u, y, o) => [a[0] + d[0] * u + n[0] * o, y0 + y, a[1] + d[1] * u + n[2] * o], fh = st === 1 ? 3 : 3.6, nf = Math.max(1, Math.floor((h - 1.1) / fh + .5)), fv = (h - 1.1) / nf, hs = i * 3.7 + k * 11.3; if (hash(hs) < .6) t.d.box(...W(.3, h / 2, .07), .09, h, .09, ay, { color: [.62, .60, .55] });
           for (let f = 1; f < nf; f++) if (hash(hs + f * 5.1) < .42) { const u = .8 + hash(hs + f * 2.3) * (L - 1.6), c = W(u, f * fv + .45, .28); t.d.box(...c, .82, .56, .32, ay, { color: [.74, .73, .69] }); t.d.box(...W(u - .1, f * fv + .45, .445), .46, .46, .012, ay, { color: [.16, .16, .17] }); t.d.box(...W(u, f * fv + .13, .28), .9, .05, .4, ay, { color: [.30, .31, .32] }); }
-          if (st === 2 && L > 7 && hash(hs + 1.7) < .55) for (let j = 0; j < 1 + hash(hs + 9) * 3; j++) { const u = j % 2 ? L - .4 : .4, y = 4.4 + j * 1.15, g = Math.floor(hash(hs + j * 4.4) * 32), U0 = (g % 4) / 4, V0 = 1 - ((g >> 2) + 1) / 8; t.d.box(...W(u, y, .75), .16, 1, 1.15, ay, { color: [.2, .2, .21] }); for (const e of [-1, 1]) { const P = (o, v) => W(u + e * .085, y + v, .75 + o), A = [P(.55 * -e, -.46), P(.55 * e, -.46), P(.55 * e, .46), P(-.55 * e, .46)]; t.s.quad(...(e > 0 ? [A[1], A[0], A[3], A[2]] : [A[1], A[0], A[3], A[2]]), [d[0] * e, 0, d[1] * e], [[U0 + .005, V0 + .022], [U0 + .245, V0 + .022], [U0 + .245, V0 + .12], [U0 + .005, V0 + .12]]); } } }
+          if (st === 2 && !real && L > 7 && hash(hs + 1.7) < .55) for (let j = 0; j < 1 + hash(hs + 9) * 3; j++) { const u = j % 2 ? L - .4 : .4, y = 4.4 + j * 1.15, g = Math.floor(hash(hs + j * 4.4) * 32), U0 = (g % 4) / 4, V0 = 1 - ((g >> 2) + 1) / 8; t.d.box(...W(u, y, .75), .16, 1, 1.15, ay, { color: [.2, .2, .21] }); for (const e of [-1, 1]) { const P = (o, v) => W(u + e * .085, y + v, .75 + o), A = [P(.55 * -e, -.46), P(.55 * e, -.46), P(.55 * e, .46), P(-.55 * e, .46)]; t.s.quad(...(e > 0 ? [A[1], A[0], A[3], A[2]] : [A[1], A[0], A[3], A[2]]), [d[0] * e, 0, d[1] * e], [[U0 + .005, V0 + .022], [U0 + .245, V0 + .022], [U0 + .245, V0 + .12], [U0 + .005, V0 + .12]]); } } }
         if (par) { const ix = -n[0] * .22, iz = -n[2] * .22, C = { color: [.62, .61, .59] }; t.q.quad([a[0], top + par, a[1]], [q[0], top + par, q[1]], [q[0] + ix, top + par, q[1] + iz], [a[0] + ix, top + par, a[1] + iz], [0, 1, 0], null, C); t.q.quad([q[0] + ix, top, q[1] + iz], [a[0] + ix, top, a[1] + iz], [a[0] + ix, top + par, a[1] + iz], [q[0] + ix, top + par, q[1] + iz], [-n[0], 0, -n[2]], null, C); }
       });
     });

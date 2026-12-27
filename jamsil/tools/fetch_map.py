@@ -7,7 +7,7 @@ import pyarrow.fs as fs
 from shapely import wkb
 from shapely.geometry import mapping
 
-BBOX = (127.064, 37.502, 127.116, 37.529)
+BBOX = (127.0638, 37.4858, 127.1348, 37.5408)
 RELEASE = '2026-12-16.0'
 LAYERS = ['buildings/building', 'buildings/building_part', 'transportation/segment',
           'base/water', 'base/land_use', 'base/land', 'base/infrastructure']

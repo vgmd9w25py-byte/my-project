@@ -8,6 +8,8 @@ import { U, clamp, lerp, texJobs } from './util.js';
 import { Atmosphere } from './sky.js';
 import { setMap, buildGround, buildWater, hgt, M } from './ground.js';
 import { buildBuildings } from './facade.js';
+import { buildShops } from './shops.js';
+import { buildPlaza } from './plaza.js';
 import { Forest } from './trees.js';
 import { Tower, TC, floorY, zoneOf, ZONES, radius } from './tower.js';
 import { buildLandmarks } from './landmarks.js';
@@ -23,7 +25,7 @@ import { optimize, Governor } from './perf.js';
 import { seoul, seasonOf, SEASON } from './live.js';
 
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches, reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const FILES = { meta: 8, roofs: 9, height: 700, roads: 581, rails: 16, buildings: 656, surface: 6200, water: 20, marks: 1200, trees: 684, lamps: 74, props: 38, retail: 2, lake: 10 };
+const FILES = { meta: 8, roofs: 9, height: 700, roads: 581, rails: 16, buildings: 656, surface: 6200, water: 20, marks: 1200, trees: 684, lamps: 74, props: 38, retail: 2, lake: 10, shops: 216, plaza: 20 };
 const QUAL = { low: { n: '가볍게', px: 1.25, sh: 1024, near: 34, trees: 40, cars: 12, post: false, ao: false, far: 4200 }, mid: { n: '보통', px: 1.6, sh: 2048, near: 55, trees: 90, cars: 24, post: true, ao: true, far: 6000 }, high: { n: '고화질', px: 2, sh: 4096, near: 90, trees: 220, cars: 40, post: true, ao: true, far: 9000 }, ultra: { n: '최고 (고성능 PC)', px: 2, sh: 4096, near: 170, trees: 700, cars: 50, post: true, ao: true, far: 9500 } };
 const PLACES = [['잠실역 사거리', -178, -112, .9], ['롯데백화점 앞', -262, -14, .1], ['롯데월드타워', -62, 96, 2.62], ['롯데월드몰 앞', 60, -60, 2.2], ['석촌호수 서호 산책로', -150, 561, -2.5], ['석촌호수 동호 산책로', 77, 295, -2.5], ['롯데월드 입구', -292, 262, 3.5], ['매직아일랜드 앞', -336, 613, 2.5], ['새내역 먹자골목', -1840, 330, 1.2], ['올림픽주경기장', -2460, -210, -1.5], ['잠실야구장', -2560, 160, -2.2], ['잠실한강공원', -1450, -590, 3.0], ['잠실대교 위', -860, -1050, 2.6], ['송리단길', 330, 420, 1.2]];
 const gov = new Governor(); let shE = 3; let retail, petals, adv, alley, parked, station, stF; let d = {}, scene, cam, r, comp, ao, atm, tower, land, street, bld, forest, traffic, phys, Q, qk;
@@ -42,7 +44,7 @@ async function boot() {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, .25, Q.far); atm = new Atmosphere(scene, r); atm.shadow(Q.sh); atm.setHour(S.hour, S.day); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
   await step('도로와 지형을 까는 중', .64, () => { buildGround(scene, d); buildWater(scene, d); });
   await step('롯데월드타워 123층을 올리는 중', .70, () => { tower = new Tower(scene); land = buildLandmarks(scene); retail = new Retail(scene, d.retail); adv = new Adventure(scene); });
-  await step('건물 7,300여 동을 세우는 중', .76, () => { const [cx, cz] = land.castle; bld = buildBuildings(scene, d.buildings, (x, z, n) => Math.hypot(x - cx, z - cz) < 15 || n === '롯데월드' && x > -420, d.roofs); });
+  await step('건물 7,300여 동을 세우는 중', .76, () => { bld = buildBuildings(scene, d.buildings, (x, z, n) => n === '롯데월드' && x > -420, d.roofs); buildShops(scene, d.shops); land.col.push(...buildPlaza(scene, d.plaza)); });
   await step('다리, 신호등, 가로등을 설치하는 중', .84, () => { street = buildStreet(scene, d); makePetals(); alley = buildAlley(scene, d.roads, bld, inBld); });
   await step('지하철역을 짓는 중', .88, () => { station = new Station(scene); stF = station.enter(0); station.leave(); });
   await step('나무 2만 3천 그루를 심는 중', .88, async () => { forest = new Forest(scene, r, d.trees); await Promise.all(texJobs); forest.setSeason(S.season = seasonOf(S.day)); forest.init(Q.trees); forest.setSeason(S.season); });

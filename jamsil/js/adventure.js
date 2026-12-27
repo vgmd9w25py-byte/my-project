@@ -3,8 +3,8 @@ import { U, Geo, bar, mesh, tex, rng, hash, lerp, panelTex } from './util.js';
 import { hgt } from './ground.js';
 // 롯데월드 어드벤처. 외곽선은 지도 실측, 유리 지붕의 위치·크기·각도는 위성사진(Sentinel-2, 10m 해상도)에서 잰 값.
 // 실내는 공개 자료(유리 지붕 아래 4개 층, 가운데가 뚫려 아이스링크 36×65m가 내려다보임)를 따른 구성이고 매장·놀이기구의 정확한 자리는 추정이다.
-export const RING = [[-315.8, 76.6], [-319.3, 66], [-487, 118.5], [-519.6, 181.2], [-510.8, 209.1], [-504, 206.9], [-487.1, 260.6], [-471.7, 256.3], [-468.8, 265.6], [-433.9, 254.9], [-430.8, 264], [-393.7, 252], [-390.2, 261.9], [-353.4, 250], [-350.3, 260], [-309.2, 246.5], [-277.4, 240.4], [-276.6, 229.2], [-274.2, 217.4], [-267.6, 199.9], [-256.6, 181.4], [-243.9, 167.9], [-235.8, 160.7], [-243.2, 145.3], [-248.7, 127.8], [-252, 110.3], [-279.1, 95.9]];
-const C = [-377, 176], DX = [.958, -.287], S = 69, R0 = 26, R1 = 39, TOP = 34, RISE = 13, LV = [0, 6.4, 12.4, 18.4], RK = [34, 19.5];
+export const RING = [[-315.8, 76.6], [-319.3, 66], [-336.4, 13.2], [-493, 60.3], [-487, 118.5], [-519.6, 181.2], [-510.8, 209.1], [-504, 206.9], [-487.1, 260.6], [-471.7, 256.3], [-468.8, 265.6], [-433.9, 254.9], [-430.8, 264], [-393.7, 252], [-390.2, 261.9], [-353.4, 250], [-350.3, 260], [-309.2, 246.5], [-277.4, 240.4], [-276.6, 229.2], [-274.2, 217.4], [-267.6, 199.9], [-256.6, 181.4], [-243.9, 167.9], [-235.8, 160.7], [-243.2, 145.3], [-248.7, 127.8], [-252, 110.3], [-279.1, 95.9]];
+const C = [-377, 176], DX = [.958, -.287], S = 69, R0 = 26, R1 = 39, TOP = 34, RISE = 13, WT = 20, LV = [0, 6.4, 12.4, 18.4], RK = [34, 19.5];
 export const loc = (u, v) => [C[0] + u * DX[0] - v * DX[1], C[1] + u * DX[1] + v * DX[0]];
 export const inv = (x, z) => { const a = x - C[0], b = z - C[1]; return [a * DX[0] + b * DX[1], -a * DX[1] + b * DX[0]]; };
 const RY = -Math.atan2(DX[1], DX[0]), M = o => new THREE.MeshStandardMaterial(o);
@@ -26,7 +26,7 @@ function fronts() {
   return M({ map: draw(false), emissiveMap: draw(true), emissive: 0xffffff, emissiveIntensity: .75, roughness: .7 });
 }
 export class Adventure {
-  constructor(scene) { this.scene = scene; this.y = Math.max(...RING.map(p => hgt(...p)), 0) + .16; this.gates = [{ u: 60, s: -1 }, { u: 51, s: 1 }]; this.exterior(); }
+  constructor(scene) { this.scene = scene; this.y = Math.max(...RING.map(p => hgt(...p)), 0) + .16; this.gates = [{ u: -6, s: -1 }, { u: 51, s: 1 }]; this.exterior(); }
   P(u, v, h) { const p = loc(u, v); return [p[0], this.y + h, p[1]]; }
   nv(u, v) { return [u * DX[0] - v * DX[1], 0, u * DX[1] + v * DX[0]]; }
   // ---- 외관: 문 자리만 뚫린 외벽, 흰 지붕, 긴 유리 천장 ----
@@ -37,17 +37,18 @@ export class Adventure {
     RING.forEach((a, i) => {
       const b = RING[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let m = [d[1], -d[0]]; if (inRing((a[0] + b[0]) / 2 + m[0] * .4, (a[1] + b[1]) / 2 + m[1] * .4)) m = m.map(v => -v); const ry = -Math.atan2(d[1], d[0]), nn = [m[0], 0, m[1]], W = (t, h, o = 0) => [a[0] + d[0] * t + m[0] * o, y + h, a[1] + d[1] * t + m[1] * o], g = this.gates.find(q => q.i === i), gt = g ? g.t * L : 0, hw = 5; if (g) { g.p = W(gt, 0); g.n = m; g.ry = ry; }
       // 거리뷰를 보고 나눈 세 가지 벽: 북쪽 회색 판재, 호수 서쪽 흰 벽과 빨간 창, 호수 동쪽 베이지 고전풍
-      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, kind = i <= 3 ? 'n' : mx < -345 && mz > 150 || mx < -480 ? 'w' : 'c', WG = kind === 'n' ? pan : kind === 'w' ? wht : wall, uk = kind === 'c' ? .125 : 1 / 8.8;
-      for (const [t0, t1, h0, h1] of g ? [[0, gt - hw, -3, TOP], [gt + hw, L, -3, TOP], [gt - hw, gt + hw, 5, TOP]] : [[0, L, -3, TOP]]) { Q(WG, W(t0, h0), W(t1, h0), W(t1, h1), W(t0, h1), nn, [[t0 * uk, h0 * uk], [t1 * uk, h0 * uk], [t1 * uk, h1 * uk], [t0 * uk, h1 * uk]]); if (t1 - t0 > .1) B.push([...W((t0 + t1) / 2, (h0 + h1) / 2, -.2), (t1 - t0) / 2, (h1 - h0) / 2, .3, ry]); }
+      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, kind = i <= 5 ? 'n' : mx < -345 && mz > 150 || mx < -480 ? 'w' : 'c', WG = kind === 'n' ? pan : kind === 'w' ? wht : wall, uk = kind === 'c' ? .125 : 1 / 8.8;
+      const TP = i > 0 && i < 4 ? WT : TOP; // 1~3번 변은 올림픽로 쪽 낮은 쇼핑동
+      for (const [t0, t1, h0, h1] of g ? [[0, gt - hw, -3, TP], [gt + hw, L, -3, TP], [gt - hw, gt + hw, 5, TP]] : [[0, L, -3, TP]]) { Q(WG, W(t0, h0), W(t1, h0), W(t1, h1), W(t0, h1), nn, [[t0 * uk, h0 * uk], [t1 * uk, h0 * uk], [t1 * uk, h1 * uk], [t0 * uk, h1 * uk]]); if (t1 - t0 > .1) B.push([...W((t0 + t1) / 2, (h0 + h1) / 2, -.2), (t1 - t0) / 2, (h1 - h0) / 2, .3, ry]); }
       if (kind === 'n') {
         // 앞으로 나온 저층부: 세로로 긴 어두운 창과 부채꼴 장식, 노란 전구 처마
-        const F = 4, HB = 19, parts = g ? [[0, gt - 8.6], [gt + 8.6, L]] : L > 14 ? [[0, L]] : [];
+        const F = 4, HB = 19, parts = g ? [[0, gt - 8.6], [gt + 8.6, L]] : L > 14 && i > 3 ? [[0, L]] : [];
         for (const [t0, t1] of parts) { const w = t1 - t0, m0 = (t0 + t1) / 2, uq = (t, h) => [t / 8.8, h / 8.8]; Q(pan, W(t0, 4.6, F), W(t1, 4.6, F), W(t1, HB, F), W(t0, HB, F), nn, [uq(t0, 4.6), uq(t1, 4.6), uq(t1, HB), uq(t0, HB)]); for (const t of [t0, t1]) Q(pan, W(t, -1, 0), W(t, -1, F), W(t, HB, F), W(t, HB, 0), t === t0 ? [-d[0], 0, -d[1]] : [d[0], 0, d[1]], [uq(0, 0), uq(F, 0), uq(F, HB), uq(0, HB)]); Q(roof, W(t0, HB, 0), W(t1, HB, 0), W(t1, HB, F), W(t0, HB, F), [0, 1, 0]);
           B.push([...W(m0, HB / 2, F / 2), w / 2, HB / 2 + .5, F / 2, ry]); band.box(...W(m0, HB + .2, F), w, .5, .5, ry); band.box(...W(m0, 4.75, F + .5), w, .35, 1.3, ry); lit.box(...W(m0, 4.52, F + 1), w, .1, .1, ry); dk.box(...W(m0, 2.3, F - .1), w, 4.6, .1, ry); band.box(...W(m0, .15, F), w, .5, .3, ry);
           for (let t = t0 + 1; t < t1; t += 2.4) gold.box(...W(t, 2.4, F), .1, 4.4, .16, ry); gold.box(...W(m0, 3.3, F), w, .1, .14, ry); for (let t = t0 + 3.6; t < t1 - 5; t += 14.5) for (let c = 0; c < 2; c++) band.box(...W(t + c * 7.2, 2.3, F + .02), 1.1, 4.6, .3, ry);
           for (let t = t0 + 3.2, c = 0; t < t1 - 1.5; t += 5.6, c++) { dk.box(...W(t, 11.3, F + .02), .85, 11, .1, ry); for (let k = 0; k < 7; k++) { const q = (k + .5) / 7 * Math.PI, x = Math.cos(q), z = Math.sin(q); bar(band, W(t, 17.1, F + .08), W(t + x * 1.15, 17.1 + z * .85, F + .08), .05, undefined, 4); } band.box(...W(t, 17.1, F + .08), 2.4, .1, .12, ry); if (c % 4 === 1 && t + 5 < t1) this.ban = [...(this.ban || []), [W(t + 2.8, 11.6, F + .07), Math.atan2(m[0], m[1]), c]]; } }
-        for (let k = 0, nb = Math.round(L / 11); k < nb; k++) { const t = (k + .5) * L / nb; if (L > 30) dk.box(...W(t, 26, .04), .9, 9, .1, ry); }
-        band.box(...W(L / 2, TOP + .2, .1), L + .4, 1, .8, ry);
+        for (let k = 0, nb = Math.round(L / 11); k < nb; k++) { const t = (k + .5) * L / nb; if (L > 30 && TP === TOP) dk.box(...W(t, 26, .04), .9, 9, .1, ry); }
+        band.box(...W(L / 2, TP + .2, .1), L + .4, 1, .8, ry);
       } else if (kind === 'w') {
         const nb = Math.max(1, Math.round(L / 6.2)); band.box(...W(L / 2, TOP + .2, .1), L + .4, .8, .7, ry); band.box(...W(L / 2, 3.4, .15), L, .3, .5, ry);
         if (L > 12) for (let k = 0; k < nb; k++) { const t = (k + .5) * L / nb; if (g && Math.abs(t - gt) < hw + 2) continue; redG.box(...W(t, 14.5, .05), 1.25, 20, .14, ry); dk.box(...W(t, 14.5, .13), .5, 19.4, .06, ry); for (const e of [-1, 0, 1]) { const y0 = 26.2, y1 = 30; Q(redG, W(t + e * .42 - .16, y0, .09), W(t + e * .42 + .16, y0, .09), W(t + e * .95 + .42, y1, .09), W(t + e * .95 - .42, y1, .09), nn); } }
@@ -59,13 +60,16 @@ export class Adventure {
       if (g && g.s < 0) this.arch(g, W, gt, ry, nn, { band, pan, dk, metal, redG, gold, lit });
       if (g) { for (const e of [-hw, -1.7, 1.7, hw]) band.box(...W(gt + e, 2.5, .1), .35, 5, .6, ry); band.box(...W(gt, 5.6, 2), hw * 2 + 3, .5, 4.4, ry); lit.box(...W(gt, 5.3, 2), hw * 2, .06, 3, ry); for (const e of [-hw - 1, hw + 1]) bar(band, W(gt + e, -.2, 3.8), W(gt + e, 5.4, 3.8), .28, undefined, 14); }
     });
-    const shape = new THREE.Shape(RING.map(p => new THREE.Vector2(p[0], p[1]))), hole = N.map((_, i) => new THREE.Vector2(...loc(...nd(i, R0)))); const cnt = RING.map(p => new THREE.Vector2(...p)); if (THREE.ShapeUtils.isClockWise(cnt)) cnt.reverse(); if (!THREE.ShapeUtils.isClockWise(hole)) hole.reverse();
+    const hole = N.map((_, i) => new THREE.Vector2(...loc(...nd(i, R0)))); const cnt = RING.filter((_, i) => i !== 2 && i !== 3).map(p => new THREE.Vector2(...p)); if (THREE.ShapeUtils.isClockWise(cnt)) cnt.reverse(); if (!THREE.ShapeUtils.isClockWise(hole)) hole.reverse();
     const all = [...cnt, ...hole]; for (const t of THREE.ShapeUtils.triangulateShape(cnt, [hole])) { const [a, b, c] = t.map(k => all[k]), o = roof.count, f = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0; for (const p of f ? [a, c, b] : [a, b, c]) roof.vert([p.x, y + TOP, p.y], [0, 1, 0], [p.x * .1, p.y * .1]); roof.i.push(o, o + 1, o + 2); }
+    // 쇼핑동 지붕과 그 뒤로 솟은 본관 벽
+    { const [A, , , E] = [1, 2, 3, 4].map(i => RING[i]), l = Math.hypot(E[0] - A[0], E[1] - A[1]), d = [(E[0] - A[0]) / l, (E[1] - A[1]) / l], m = d[0] < 0 ? [d[1], -d[0]] : [-d[1], d[0]], o = m[1] > 0 ? [-m[0], -m[1]] : m, ry = -Math.atan2(d[1], d[0]), W = (t, h, e = 0) => [A[0] + d[0] * t + o[0] * e, y + h, A[1] + d[1] * t + o[1] * e], q = [1, 2, 3, 4].map(i => [RING[i][0], y + WT, RING[i][1]]);
+      Q(roof, ...q, [0, 1, 0], [[0, 0], [17, 0], [17, 5], [0, 5]]); Q(pan, W(0, WT - 1), W(l, WT - 1), W(l, TOP), W(0, TOP), [o[0], 0, o[1]], [[0, 0], [l / 8.8, 0], [l / 8.8, 1.7], [0, 1.7]]); B.push([...W(l / 2, (WT + TOP) / 2, -.2), l / 2, (TOP - WT) / 2, .3, ry]); band.box(...W(l / 2, TOP + .2, .1), l, 1, .8, ry); for (let t = 5; t < l; t += 11) dk.box(...W(t, 27, .04), .9, 8, .1, ry); for (let k = 0; k < 26; k++) { const t = 8 + hash(k * 2.3) * (l - 16), e = 6 + hash(k * 5.1) * 38; roof.box(...W(t, WT + 1, e), 2 + hash(k) * 4, 2, 2.2, ry, undefined, .1); } }
     // 유리 지붕: 가운데는 원통 볼트, 양끝은 반구형
     const J = 10, V = (i, j) => { const q = j / J * Math.PI / 2; return this.P(...nd(i, R0 * Math.cos(q)), TOP + 1.2 + RISE * Math.sin(q)); };
     for (let i = 0; i < K; i++) { Q(rib, this.P(...nd(i, R0 + .2), TOP), this.P(...nd(i + 1, R0 + .2), TOP), this.P(...nd(i + 1, R0 + .2), TOP + 1.3), this.P(...nd(i, R0 + .2), TOP + 1.3), this.nv(N[i][2], N[i][3]));
       for (let j = 0; j < J; j++) { const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1), q = (j + .5) / J * Math.PI / 2, m = this.nv(N[i][2] * Math.cos(q), N[i][3] * Math.cos(q)); m[1] = Math.sin(q); Q(glass, a, b, c, d, m); if (i % 2 === 0) bar(rib, a, d, i % 6 === 0 ? .34 : .13, undefined, 4); if (j % 2 === 0) bar(rib, a, b, .1, undefined, 4); } }
-    for (let k = 0; k < 46; k++) { const q = loc((hash(k) - .5) * 230, (hash(k + .3) - .5) * 130), p = inv(...q); if (inRing(...q) && Math.hypot(Math.max(0, Math.abs(p[0]) - S), p[1]) > R0 + 6) roof.box(q[0], y + TOP + 1, q[1], 2 + hash(k * 3) * 5, 2, 2.4, RY, undefined, .1); }
+    for (let k = 0; k < 46; k++) { const q = loc((hash(k) - .5) * 230, (hash(k + .3) - .5) * 130), p = inv(...q); if (inRing(...q) && q[1] > 66 - (q[0] + 319) * .313 + 4 && Math.hypot(Math.max(0, Math.abs(p[0]) - S), p[1]) > R0 + 6) roof.box(q[0], y + TOP + 1, q[1], 2 + hash(k * 3) * 5, 2, 2.4, RY, undefined, .1); }
     const cream = M({ map: panelTex(4, [214, 201, 184], 'rgba(120,105,88,.45)', 5, 2), roughness: .78 }), trim = M({ color: 0xe6dfd3, roughness: .6 }), G = this.ext = new THREE.Group(); this.lit = M({ color: 0x5a4a38, emissive: 0xffd9a0, emissiveIntensity: .2 }); this.dk = M({ color: 0x2c3a42, roughness: .08, metalness: .6, emissive: 0xffcf90, emissiveIntensity: 0 });
     this.gm = new THREE.MeshStandardMaterial({ color: 0x4c6a72, roughness: .06, metalness: .55, transparent: true, opacity: .42, side: 2, depthWrite: false, emissive: 0xffd9a0, emissiveIntensity: 0 });
     G.add(mesh(pan, M({ map: panelTex(4, [214, 211, 208], 'rgba(105,104,106,.7)', 5, 3), roughness: .5 })), mesh(wht, M({ map: panelTex(4, [236, 234, 229], 'rgba(150,148,144,.5)', 3, 2), roughness: .6 })), mesh(redG, M({ color: 0xb02a30, roughness: .45 })), mesh(metal, M({ map: panelTex(3, [158, 163, 166], 'rgba(80,84,88,.7)', 6, 3), roughness: .4, metalness: .35, side: 2 })), mesh(gold, M({ color: 0xb48a45, roughness: .3, metalness: .75 }), false), mesh(wall, cream), mesh(band, trim), mesh(dk, this.dk, false), mesh(roof, M({ color: 0xf2f3f3, roughness: .8 }), false), mesh(rib, M({ color: 0xdfe5e6, roughness: .4, metalness: .4 })), mesh(glass, this.gm, false), mesh(lit, this.lit, false));
