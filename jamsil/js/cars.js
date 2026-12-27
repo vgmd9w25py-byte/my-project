@@ -68,6 +68,7 @@ export class Traffic {
       const a2 = this.at(c.e, c.s + 3, c.d); c.pitch += (Math.atan2(a2[1] - here[1], 3) - c.pitch) * Math.min(1, dt * 5);
       if (c.s >= c.e.L) { if (!c.next) { this.remove(c); continue; } c.s -= c.e.L; [c.e, c.d] = c.next; c.max = [22, 15, 13.5, 12, 9, 7][c.e.c] || 6; c.next = null; c.ln = clamp(c.ln, 0, Math.max(0, (c.e.ow ? c.e.n : c.e.n >> 1) - 1)); }
       c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(-c.pitch, c.h, 0, 'YXZ'); c.sp += m / c.T.r; c.g.userData.wheels.forEach((w, i) => { w.r.rotation.x = c.sp; if (i < 2) w.h.rotation.y = clamp(dh, -.5, .5); });
+      const fd = D > 110; if (fd !== c.fd) { c.fd = fd; const w = c.g.userData.wheels; c.g.children.forEach((o, i) => { if (o.isMesh && i > 2 || o.isGroup) o.visible = !fd; }); }
       if (D < 75) { if (!c.body) c.body = this.phys.carBody(c); this.phys.moveKin(c.body, c.x, c.y + .75, c.z, c.g.quaternion); } else if (c.body) { this.phys.removeBody(c.body); c.body = null; }
     }
   }

@@ -100,7 +100,6 @@ class Store {
     let si = 0; for (const [u, v, face, w, d] of shops) { const ok = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]].every(q => inn(u + q[0] * w / 2, v + q[1] * d / 2, .9)); if (!ok) { if (inn(u, v, 2.2)) { const h = R(); if (h < .5) this.bench(box, solid, u, v); else this.plant(box, u, v, R); } continue; } if (this.doors.some(q => { const p = this.loc(u, v); return f === 1 && Math.hypot(q.x - p[0], q.z - p[1]) < 9.5; })) continue; this.shop(D.k[(si++ * 7 + (hash(u + v) * 3 | 0)) % D.k.length], u, v, face, w, d, Hh, { box, solid, g, y, R, col, hexc, seed: si + f * 100 }); }
     // 안내 표지
     for (const m in B) { const mm = A[m === 'ad' ? 'screen' : m]; const o = mesh(B[m], mm, !/light|cove|sign|glass|ceil|screen/.test(m)); if (m === 'ceil') { o.castShadow = true; } (this.cur ||= new THREE.Group()).add(o); }
-    for (const [u, v] of [[-VU - 6, -9], [VU + 6, 9], [-VU - 8, 12], [VU + 8, -12], [0, -14], [0, 14]]) { const p = this.loc(u, v); if (!inPoly(this.r, ...p)) continue; const l = new THREE.PointLight(0xffe9cc, 34, 30, 1.6); l.position.set(p[0], y + Hh - .8, p[1]); this.cur.add(l); }
     this.scene.add(this.cur); const door = this.doors[0], sp = f === 1 ? null : this.loc(LU - ls * 3.4, 0);
     return { y, H: Hh, boxes, r: this.r, v2: this.v2, tri: this.tri, seal: f === 0, spawn: sp || this.loc(LU - ls * 3.4, 0), look: Math.atan2(this.c[0] - this.loc(LU, 0)[0], this.c[1] - this.loc(LU, 0)[1]), title: D };
   }

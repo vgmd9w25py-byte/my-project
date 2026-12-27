@@ -6,7 +6,7 @@ export const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; r
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // 모든 재질이 공유하는 값: 밤(0~1), 시간
-export const U = { uNight: { value: 0 }, uTime: { value: 0 } };
+export const U = { uNight: { value: 0 }, uTime: { value: 0 }, uWinter: { value: 0 } };
 
 const loader = new THREE.TextureLoader();
 export const texJobs = [];

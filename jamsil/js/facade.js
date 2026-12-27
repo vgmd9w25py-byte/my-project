@@ -28,23 +28,25 @@ export function facadeMat() {
       vec3 V=normalize(cameraPosition-vWp),N=normalize(vNw),Tg=vec3(N.z,0.,-N.x);vec3 vt=vec3(dot(V,Tg),V.y,max(dot(V,N),.05));
       float r0=h1(sd),r1=h1(sd+3.1),r2=h1(sd+7.7);
       float fh=3.,bw=3.4;vec4 wr=vec4(.2,.8,.3,.85);vec3 wall=vec3(.7),glass=vec3(.05,.065,.075);float gm=.35,frame=.05,mull=2.;
-      vec3 brick=texture2D(tBrick,vF*.5).rgb,conc=texture2D(tConc,vF*.05).rgb*.55+.62;
+      vec3 brick=texture2D(tBrick,vF*.95).rgb,conc=texture2D(tConc,vF*.05).rgb*.55+.62;
       if(st==0){fh=2.9;bw=3.8;wr=vec4(.05,.95,.34,.93);wall=pal(r0,vec3(.80,.77,.70),vec3(.76,.76,.75),vec3(.82,.79,.74),vec3(.73,.71,.67))*conc;
-        float tone=step(HT*.86,vF.y);wall=mix(wall,wall*mix(vec3(.62,.55,.48),vec3(.55,.62,.70),step(.5,r1)),tone*.8);wall=mix(wall,wall*vec3(.70,.64,.58),step(vF.y,fh*3.));frame=.035;}
+        float tone=step(HT*.86,vF.y);float band=step(.5,r2)*step(abs(vF.x/max(L,1.)-.5),.16);wall=mix(wall,wall*mix(vec3(.62,.50,.40),vec3(.45,.56,.68),step(.5,r1)),max(tone,band)*.85);wall=mix(wall,wall*vec3(.70,.64,.58),step(vF.y,fh*3.));frame=.035;}
       else if(st==1){fh=3.;bw=3.1+r1;wr=vec4(.2,.8,.32,.82);wall=brick*pal(r0,vec3(.86,.47,.36),vec3(1.05,.93,.80),vec3(.72,.42,.34),vec3(1.12,1.08,1.02));}
       else if(st==2){fh=3.6;bw=3.4;wr=r1<.5?vec4(.03,.97,.28,.92):vec4(.12,.88,.26,.86);wall=pal(r0,vec3(.72,.71,.69),vec3(.60,.52,.45),vec3(.80,.78,.74),vec3(.42,.43,.46))*conc;if(r2>.7)wall=brick*vec3(.9,.72,.6);}
       else if(st==3){fh=4.;bw=1.6;wr=vec4(.03,.97,.0,1.);wall=pal(r0,vec3(.55,.58,.6),vec3(.30,.32,.35),vec3(.62,.6,.56),vec3(.75,.76,.77));glass=pal(r1,vec3(.03,.06,.09),vec3(.03,.07,.07),vec3(.05,.05,.055),vec3(.04,.07,.11));gm=.62;mull=1.;}
       else if(st==4){fh=3.4;bw=3.7;wr=vec4(.14,.86,.24,.88);wall=pal(r0,vec3(.78,.72,.63),vec3(.70,.69,.67),vec3(.83,.80,.75),vec3(.52,.44,.38))*conc;}
       else if(st==5){fh=6.;bw=3.;wr=vec4(.02,.98,.05,.97);wall=pal(r0,vec3(.80,.78,.75),vec3(.62,.58,.53),vec3(.82,.82,.81),vec3(.70,.62,.52));gm=.5;mull=2.;}
       else if(st==6){fh=3.6;bw=4.2;wr=vec4(.08,.92,.3,.86);wall=pal(r0,vec3(.80,.70,.56),vec3(.78,.77,.74),vec3(.70,.45,.36),vec3(.82,.79,.70))*conc;mull=3.;}
+      else if(st==8){fh=3.8;bw=3.2;wr=vec4(.22,.78,.22,.84);wall=pal(r0,vec3(.95,.78,.58),vec3(.72,.84,.86),vec3(.94,.70,.66),vec3(.95,.90,.74))*conc;float bt=step(vF.y,.9);wall=mix(wall,vec3(.55,.46,.40)*conc,bt);wall=mix(wall,vec3(.95,.93,.88),step(HT-.7,vF.y));}
       else{wall=vec3(.62,.64,.66);blank=true;}
       if(st==1&&r2>.6||st==6)wall*=.95;
-      float nb=max(1.,floor(L/bw+.5));bw=L/nb;float nf=max(1.,floor((HT-1.1)/fh+.5));float fv=(HT-1.1)/nf;
+      wall*=st==1?.94:st==2?.86:.74;float nb=max(1.,floor(L/bw+.5));bw=L/nb;float nf=max(1.,floor((HT-1.1)/fh+.5));float fv=(HT-1.1)/nf;
       vec2 c=vec2(vF.x/bw,vF.y/fv),w=vec2(fwidth(c.x),fwidth(c.y))+1e-4,id=floor(c),f=fract(c);float far=smoothstep(.45,1.4,max(w.x,w.y));
       float top=step(nf,id.y);
+      if(st==0){float k=mod(id.x,4.);bool wide=k<.5||k>2.5;wr=wide?vec4(.03,.97,.30,.93):vec4(.20,.80,.38,.88);if(!wide)mull=2.;else mull=3.;}
       bool shop=(st==2||(st==1&&r2>.72))&&id.y<.5;if(shop){wr=vec4(.03,.97,.03,.72);gm=.25;}
       bool solidB=(st==5&&h2(floor(vec2(c.x/6.,c.y))+sd)<.62)||(st==0&&h2(vec2(id.x,sd))<.10);
-      float inX=bx(f.x,wr.x,wr.y,w.x),inY=bx(f.y,wr.z,wr.w,w.y),win=mix(inX*inY,(wr.y-wr.x)*(wr.w-wr.z),far);
+      if(st==8){float ax=(f.x-.5)*bw;wr.w=min(wr.w,.62+sqrt(max(0.,.8-ax*ax))/fv);}float inX=bx(f.x,wr.x,wr.y,w.x),inY=bx(f.y,wr.z,wr.w,w.y),win=mix(inX*inY,(wr.y-wr.x)*(wr.w-wr.z),far);
       if(blank||solidB)win=0.;win*=1.-top;
       // 창이 벽보다 안쪽에 있는 깊이감: 시선 방향으로 밀어 창틀 안쪽 면을 드러낸다
       float dep=st==3?.05:st==5?.12:.22;vec2 sh=-vt.xy/vt.z*dep/vec2(bw,fv);vec2 fi=f+sh;
@@ -73,8 +75,15 @@ export function facadeMat() {
         float sy=fy/.86,sx=(fract(sc.x)-.04)/.92;if(has>.5&&sy>0.&&sy<1.&&sx>0.&&sx<1.){float k=floor(h2(vec2(sid+.5,id.y*3.+sd))*32.);vec2 cell=vec2(mod(k,4.),floor(k/4.));
           vec3 sg=texture2D(tSign,vec2((cell.x+sx)/4.,1.-(cell.y+1.-sy)/8.)).rgb;diffuseColor.rgb=sg*.85;gl=0.;emi=sg*uNight*1.1;}}
       if(shop&&gl>.1)emi+=vec3(1.,.9,.75)*.05;
-      if(top>.5&&st!=3)diffuseColor.rgb=wall*.93;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.86,.06,gl);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gl*gm;if(gl>.01)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(1.-gm)+vec3(.42,.47,.52)*gm*(st==3?.9:.75),gl);')
+      if(top>.5&&st!=3)diffuseColor.rgb=wall*.93;
+      // 창 위 물끊기 그늘, 창 아래 빗물 자국
+      if(!blank&&st!=3){float nr=1.-far;float sill=bx(f.y,wr.z-.045,wr.z,w.y)*inX*(1.-win)*nr;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.65,.62),sill*.7*(1.-top));
+        float str=texture2D(tConc,vec2(vF.x*.9,vF.y*.02+sd)).r;diffuseColor.rgb*=1.-.22*(1.-win)*inX*nr*smoothstep(wr.z,0.,f.y)*(1.-smoothstep(.3,.75,str));}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      // 유리 한 장마다 조금씩 다른 각도 → 반사가 실제 유리벽처럼 조각난다
+      if(gl>.01){float mi=floor(mx+floor((fi.x-wr.x)/(wr.y-wr.x)*mull));vec2 j=vec2(h2(id+mi*.37+sd),h2(id*1.31+mi*.71+sd))-.5;vec2 wv=vec2(sin(vF.x*2.1+sd)+sin(vF.y*3.3),sin(vF.y*2.7+sd)+sin(vF.x*1.7))*.004;vec3 up=vec3(0.,1.,0.),wn=normalize(N+Tg*(j.x*.05+wv.x)*(1.-far)+up*(j.y*.045+wv.y)*(1.-far));normal=normalize(mix(normal,normalize((viewMatrix*vec4(wn,0.)).xyz),gl));}
+      else if(far<.9){float hb=dot(diffuseColor.rgb,vec3(.33));vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);vec3 rx=cross(dpy,normal),ry=cross(normal,dpx);float dt=dot(dpx,rx);vec3 gr=sign(dt)*(dFdx(hb)*rx+dFdy(hb)*ry);normal=normalize(abs(dt)*normal-gr*.02*(1.-far));}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.86,.06,gl);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gl*gm;if(gl>.01)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(1.-gm)+vec3(.42,.47,.52)*gm*(st==3?.8:.5),gl);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=emi;');
   };
   return m;
@@ -84,39 +93,48 @@ function roofMat() {
   const m = new THREE.MeshStandardMaterial({ roughness: .93, vertexColors: true, map: tex('concrete.jpg') });
   return m;
 }
-export function buildBuildings(scene, rows, skip) {
+// 아파트 옆벽의 동 번호. 지도에 이름이 있는 동만 실제 번호를 그린다
+const GL = '0123456789동';
+function numMat() { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...GL].forEach((s, i) => { g.font = `800 ${i > 9 ? 84 : 122}px "Noto Sans KR","IBM Plex Sans KR",sans-serif`; g.fillText(s, (i % 8) * 128 + 64, (i >> 3) * 128 + 68); }); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return new THREE.MeshStandardMaterial({ color: 0x2f4a66, alphaMap: t, alphaTest: .5, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
+export function buildBuildings(scene, rows, skip, roofs = {}) {
+  const nm = numMat();
   const TILE = 260, tiles = new Map(), fm = facadeMat(), rm = roofMat(), chunks = new Map(), all = [];
   const shape = new THREE.Shape();
   rows.forEach((b, i) => {
-    const [st, h, mh, y0, name, rings] = b, sd = hash(i) * 97 + 1, R = rings.map(r => { const o = []; for (let k = 0; k < r.length; k += 2) o.push([r[k] / 100, r[k + 1] / 100]); return o; });
+    let [st, h, mh, y0, name, rings] = b; const sd = hash(i) * 97 + 1, R = rings.map(r => { const o = []; for (let k = 0; k < r.length; k += 2) o.push([r[k] / 100, r[k + 1] / 100]); return o; });
     let cx = 0, cz = 0; R[0].forEach(p => { cx += p[0]; cz += p[1]; }); cx /= R[0].length; cz /= R[0].length; if (skip(cx, cz, name)) return;
-    const key = Math.floor(cx / TILE) + ',' + Math.floor(cz / TILE); let t = tiles.get(key); if (!t) tiles.set(key, t = { w: new Geo({ aB: 4 }), r: new Geo({ color: 3 }) });
-    const base = y0 + mh - (mh ? 0 : 1.2), top = y0 + h, par = st === 7 ? 0 : st === 0 ? 1.2 : .9;
+    // 매직아일랜드: 지도에는 외곽선만 있어 놀이공원 건물풍의 낮은 파스텔 건물로 (모양은 추정)
+    const stage = name.includes('놀이마당'), isle = stage || cx > -300 && cx < -135 && cz > 335 && cz < 490; if (isle) { st = 8; h = stage ? 11 : 5.5 + hash(i * 3.7) * 5; }
+    const key = Math.floor(cx / TILE) + ',' + Math.floor(cz / TILE); let t = tiles.get(key); if (!t) tiles.set(key, t = { w: new Geo({ aB: 4 }), r: new Geo({ color: 3 }), q: new Geo({ color: 3 }), n: new Geo() });
+    const base = y0 + mh - (mh ? 0 : 1.2), top = y0 + h, par = st > 6 ? 0 : st === 0 ? 1.2 : .9;
     let maxL = 0; R.forEach(r => r.forEach((p, k) => { const q = r[(k + 1) % r.length]; maxL = Math.max(maxL, Math.hypot(q[0] - p[0], q[1] - p[1])); }));
     R.forEach((r, ri) => {
       let ar = 0; r.forEach((p, k) => { const q = r[(k + 1) % r.length]; ar += p[0] * q[1] - q[0] * p[1]; }); const cw = (ar > 0) === (ri === 0);
       r.forEach((p, k) => {
         let q = r[(k + 1) % r.length], a = p; if (cw) [a, q] = [q, p]; const L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < .05) return; const n = [-(q[1] - a[1]) / L, 0, (q[0] - a[0]) / L];
-        const blank = L < 1.6 || (st === 0 && L < 15 && maxL > 24) || (st === 1 && hash(i * 3 + k) < .22) ? 10 : 0, ex = { aB: [L, h - mh, sd, st + blank] }, v0 = mh ? 0 : -1.2, v1 = h - mh + par;
+        if (st === 0 && L > 8 && L < 17 && maxL > 24 && /^\d+동$/.test(name)) { const S = Math.min(3.4, L / name.length * .8), y = top - 4 - S, w = S * .62; [...name].forEach((ch, j) => { const e = (j - (name.length - 1) / 2) * w, g = GL.indexOf(ch), u = (g % 8) / 8, v = 1 - ((g >> 3) + 1) / 2, d = [(q[0] - a[0]) / L, (q[1] - a[1]) / L], P = (o, h) => [a[0] + d[0] * (L / 2 + e + o) + n[0] * .04, y + h, a[1] + d[1] * (L / 2 + e + o) + n[2] * .04]; t.n.quad(P(-S / 2, 0), P(S / 2, 0), P(S / 2, S), P(-S / 2, S), n, [[u, v], [u + .125, v], [u + .125, v + .5], [u, v + .5]]); }); }
+        const blank = L < 1.2 || st !== 8 && L < 1.6 || (st === 0 && L < 15 && maxL > 24) || (st === 1 && hash(i * 3 + k) < .22) ? 10 : 0, ex = { aB: [L, h - mh, sd, st + blank] }, v0 = mh ? 0 : -1.2, v1 = h - mh + par;
         t.w.quad([a[0], base, a[1]], [q[0], base, q[1]], [q[0], top + par, q[1]], [a[0], top + par, a[1]], n, [[0, v0], [L, v0], [L, v1], [0, v1]], ex);
-        if (par) { const ix = -n[0] * .22, iz = -n[2] * .22, C = { color: [.62, .61, .59] }; t.r.quad([a[0], top + par, a[1]], [q[0], top + par, q[1]], [q[0] + ix, top + par, q[1] + iz], [a[0] + ix, top + par, a[1] + iz], [0, 1, 0], null, C); t.r.quad([q[0] + ix, top, q[1] + iz], [a[0] + ix, top, a[1] + iz], [a[0] + ix, top + par, a[1] + iz], [q[0] + ix, top + par, q[1] + iz], [-n[0], 0, -n[2]], null, C); }
+        if (par) { const ix = -n[0] * .22, iz = -n[2] * .22, C = { color: [.62, .61, .59] }; t.q.quad([a[0], top + par, a[1]], [q[0], top + par, q[1]], [q[0] + ix, top + par, q[1] + iz], [a[0] + ix, top + par, a[1] + iz], [0, 1, 0], null, C); t.q.quad([q[0] + ix, top, q[1] + iz], [a[0] + ix, top, a[1] + iz], [a[0] + ix, top + par, a[1] + iz], [q[0] + ix, top + par, q[1] + iz], [-n[0], 0, -n[2]], null, C); }
       });
     });
     const vv = R.map(r => r.map(p => new THREE.Vector2(p[0], p[1]))); if (!THREE.ShapeUtils.isClockWise(vv[0])) vv[0].reverse(); vv.slice(1).forEach(o => { if (THREE.ShapeUtils.isClockWise(o)) o.reverse(); });
     const f = THREE.ShapeUtils.triangulateShape(vv[0], vv.slice(1)), flat = vv.flat(), o = t.r.count, g = hash(i * 7.3), rc = (st === 1 && g < .62) || (st === 2 && g < .3) ? [.24 + g * .1, .52, .36] : st === 0 ? [.62, .60, .57] : [.55 + g * .1, .54 + g * .1, .52 + g * .1];
+    const rs = roofs[i]; if (rs) rs.forEach((v, k) => { rc[k] = Math.min(.95, Math.max(.13, v * 1.35)); });
     flat.forEach(p => t.r.vert([p.x, top, p.y], [0, 1, 0], [p.x * .12, p.y * .12], { color: rc })); f.forEach(q => { const [a, b2, c] = q.map(k => flat[k]), s = (b2.x - a.x) * (c.y - a.y) - (b2.y - a.y) * (c.x - a.x); t.r.i.push(o + q[0], o + (s > 0 ? q[2] : q[1]), o + (s > 0 ? q[1] : q[2])); });
+    if (isle) { const r = R[0], xs = r.map(p => p[0]), zs = r.map(p => p[1]), D = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)), H = stage ? 7 : Math.min(9, D * (.22 + hash(i * 9.1) * .3)), c = stage ? [.9, .9, .9] : [[.10, .22, .50], [.55, .12, .10], [.08, .34, .32], [.42, .20, .42], [.62, .34, .10]][i % 5], o = stage || D < 22 ? 0 : .55; const K = p => [cx + (p[0] - cx) * o, top + H * (1 - o * .4), cz + (p[1] - cz) * o]; r.forEach((p, k) => { const q = r[(k + 1) % r.length], a = [p[0], top - .05, p[1]], b2 = [q[0], top - .05, q[1]], c2 = K(q), d2 = K(p), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; let n = [(q[1] - p[1]) / l, 1, -(q[0] - p[0]) / l]; if (n[0] * (p[0] - cx) + n[2] * (p[1] - cz) < 0) n = [-n[0], 1, -n[2]]; const m = Math.hypot(...n); n = n.map(v => v / m); const cr = (b2[2] - a[2]) * (d2[0] - a[0]) - (b2[0] - a[0]) * (d2[2] - a[2]); const uv = [[0, 0], [l * .2, 0], [l * .2, 1], [0, 1]]; cr > 0 ? t.r.quad(a, b2, c2, d2, n, uv, { color: c }) : t.r.quad(b2, a, d2, c2, n, uv, { color: c }); }); if (o) { const s = t.r.count; flat.forEach(p => t.r.vert(K([p.x, p.y]), [0, 1, 0], [p.x * .12, p.y * .12], { color: c })); const src = t.r.i.length; for (let k = 0; k < f.length; k++) { const [a, b2, c3] = f[k].map(k2 => flat[k2]), g2 = (b2.x - a.x) * (c3.y - a.y) - (b2.y - a.y) * (c3.x - a.x); t.r.i.push(s + f[k][0], s + f[k][g2 > 0 ? 2 : 1], s + f[k][g2 > 0 ? 1 : 2]); } } }
     // 옥탑: 계단실, 물탱크, 실외기
     const inside = (x, z) => { let c = false; const r = R[0]; for (let a = 0, b2 = r.length - 1; a < r.length; b2 = a++) if ((r[a][1] > z) !== (r[b2][1] > z) && x < (r[b2][0] - r[a][0]) * (z - r[a][1]) / (r[b2][1] - r[a][1]) + r[a][0]) c = !c; return c; };
     let e0 = R[0][0], e1 = R[0][1], bl = 0; R[0].forEach((p, k) => { const q = R[0][(k + 1) % R[0].length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > bl) { bl = l; e0 = p; e1 = q; } }); const ry = -Math.atan2(e1[1] - e0[1], e1[0] - e0[0]), rr = rng(i + 5);
-    if (st !== 7 && bl > 5 && inside(cx, cz)) {
-      const wh = { color: [.70, .69, .66] }, s = Math.min(bl * .22, 7), hh = st === 0 || h > 30 ? 4.2 : 2.6; t.r.box(cx, top + hh / 2, cz, Math.max(2.6, s), hh, Math.max(2.4, Math.min(s, 4.5)), ry, wh, .12);
-      for (let k = 0; k < (h > 30 ? 5 : 3); k++) { const d = (rr() - .5) * bl * .7, e = (rr() - .5) * 4, x = cx + Math.cos(ry) * d + Math.sin(ry) * e, z = cz - Math.sin(ry) * d + Math.cos(ry) * e; if (inside(x, z)) { if (k === 0 && st === 1) t.r.add(CYL, new THREE.Matrix4().compose(new THREE.Vector3(x, top + 1, z), new THREE.Quaternion(), new THREE.Vector3(.8, 1.6, .8)), { color: [.16, .34, .62] }); else t.r.box(x, top + .5, z, 1 + rr(), 1, .8, ry, { color: [.78, .78, .76] }, .12); } }
-      if (h > 28 && bl > 25) for (const q of [-.32, .32]) { const x = cx + Math.cos(ry) * bl * q, z = cz - Math.sin(ry) * bl * q; if (inside(x, z)) t.r.box(x, top + 1.8, z, 6, 3.6, 5, ry, wh, .12); }
+    if (st < 7 && bl > 5 && inside(cx, cz)) {
+      const wh = { color: [.70, .69, .66] }, s = Math.min(bl * .22, 7), hh = st === 0 || h > 30 ? 4.2 : 2.6; t.q.box(cx, top + hh / 2, cz, Math.max(2.6, s), hh, Math.max(2.4, Math.min(s, 4.5)), ry, wh, .12);
+      for (let k = 0; k < (h > 30 ? 5 : 3); k++) { const d = (rr() - .5) * bl * .7, e = (rr() - .5) * 4, x = cx + Math.cos(ry) * d + Math.sin(ry) * e, z = cz - Math.sin(ry) * d + Math.cos(ry) * e; if (inside(x, z)) { if (k === 0 && st === 1) t.q.add(CYL, new THREE.Matrix4().compose(new THREE.Vector3(x, top + 1, z), new THREE.Quaternion(), new THREE.Vector3(.8, 1.6, .8)), { color: [.16, .34, .62] }); else t.q.box(x, top + .5, z, 1 + rr(), 1, .8, ry, { color: [.78, .78, .76] }, .12); } }
+      if (h > 28 && bl > 25) for (const q of [-.32, .32]) { const x = cx + Math.cos(ry) * bl * q, z = cz - Math.sin(ry) * bl * q; if (inside(x, z)) t.q.box(x, top + 1.8, z, 6, 3.6, 5, ry, wh, .12); }
     }
     const rec = { R, y0: base, y1: top + par, name, cx, cz, h, st }; all.push(rec);
     const C = 52, xs = R[0].map(p => p[0]), zs = R[0].map(p => p[1]); for (let a = Math.floor(Math.min(...xs) / C); a <= Math.floor(Math.max(...xs) / C); a++) for (let b2 = Math.floor(Math.min(...zs) / C); b2 <= Math.floor(Math.max(...zs) / C); b2++) { const k = a + ',' + b2; (chunks.get(k) || chunks.set(k, []).get(k)).push(rec); }
   });
-  for (const t of tiles.values()) { scene.add(mesh(t.w, fm)); scene.add(mesh(t.r, rm)); }
+  for (const t of tiles.values()) { scene.add(mesh(t.w, fm)); scene.add(mesh(t.r, rm, false)); const q = mesh(t.q, rm); q.userData.lod = 650; scene.add(q); if (t.n.count) { const o = mesh(t.n, nm, false); o.userData.lod = 700; scene.add(o); } }
   return { chunks, all, fm };
 }
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 14);

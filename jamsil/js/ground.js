@@ -15,7 +15,7 @@ export function groundMat(name, scale, o = {}) {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvW=(modelMatrix*vec4(position,1.)).xz;\nvMapUv=vW*${scale.toFixed(4)};vNormalMapUv=vMapUv;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vW;float gh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+      varying vec2 vW;uniform float uWinter;float gh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}`)
       .replace('#include <map_fragment>', `vec3 t1=texture2D(map,vMapUv).rgb,t2=texture2D(map,vMapUv*.231+.37).rgb;
         float mac=gn(vW*.021)*.6+gn(vW*.13)*.4;diffuseColor.rgb*=mix(t1,t2,.38)*(.72+.56*mac);${o.frag || ''}`)
@@ -26,9 +26,9 @@ export function groundMat(name, scale, o = {}) {
 export const mats = {};
 export function buildGround(scene, d) {
   Object.assign(mats, {
-    road: groundMat('asphalt', .22, { rough: .86, ns: .7, frag: 'diffuseColor.rgb*=1.5;', roughFrag: 'roughnessFactor*=.86+.14*gn(vW*.3);' }),
+    road: groundMat('asphalt', .22, { rough: .9, ns: .7, frag: 'diffuseColor.rgb*=vec3(2.25,2.15,2.0);', roughFrag: 'roughnessFactor*=.86+.14*gn(vW*.3);' }),
     walk: groundMat('paver', .25, { ns: .9, frag: 'diffuseColor.rgb*=vec3(1.55,1.5,1.42);' }), pave: groundMat('concrete', .12, { color: 0xffffff, ns: .6, key: 'v', frag: 'vec2 jf=abs(fract(vW/3.)-.5);float jw=fwidth(vW.x/3.)+fwidth(vW.y/3.);float jn=smoothstep(.492-jw,.5,max(jf.x,jf.y));diffuseColor.rgb*=vec3(1.12,1.08,1.)*(1.-.35*jn);' }), path: groundMat('asphalt', .3, { key: 'r', ns: .5, frag: 'diffuseColor.rgb*=vec3(4.4,1.75,1.25);' }),
-    grass: groundMat('grass', .3, { ns: .8, color: 0xffffff, frag: 'diffuseColor.rgb*=mix(vec3(1.45,1.75,.95),vec3(2.1,2.0,1.15),gn(vW*.05+7.));' }),
+    grass: groundMat('grass', .3, { ns: .8, color: 0xffffff, frag: 'diffuseColor.rgb*=mix(mix(vec3(1.45,1.75,.95),vec3(2.1,2.0,1.15),gn(vW*.05+7.)),mix(vec3(2.5,1.62,1.25),vec3(2.0,1.25,.95),gn(vW*.09+3.)),uWinter);' }),
     pitch: groundMat('concrete', .1, { key: 'p', color: 0xb8623e, ns: .8 }), curb: new THREE.MeshStandardMaterial({ color: 0x9c9a94, roughness: .85 })
   });
   const LIFT = .13;
@@ -66,12 +66,12 @@ export function buildWater(scene, d, hi) {
     const n = v.length / 2, p = new Float32Array(n * 3), q = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p.set([v[2 * i] / 100, y, v[2 * i + 1] / 100], 3 * i); q[3 * i + 1] = 1; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setIndex(idx); g.computeBoundingSphere();
     // 하늘 반사는 환경맵으로, 물결은 겹친 노멀맵 두 장으로
-    const m = new THREE.MeshPhysicalMaterial({ color: k ? 0x1d3a35 : 0x21404a, roughness: .07, metalness: 0, ior: 1.333, envMapIntensity: .85, normalMap: wn });
+    const m = new THREE.MeshPhysicalMaterial({ color: k ? 0x1d3a35 : 0x21404a, roughness: .07, metalness: 0, ior: 1.333, envMapIntensity: .48, normalMap: wn });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW3;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW3=position;vNormalMapUv=position.xz*.05;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW3;uniform float uTime,uNight;')
         .replace('#include <normal_fragment_maps>', `vec2 w1=texture2D(normalMap,vW3.xz*.043+uTime*vec2(.006,.004)).xy,w2=texture2D(normalMap,vW3.xz*.011-uTime*vec2(.0022,.0031)).xy,w3=texture2D(normalMap,vW3.zx*.17+uTime*vec2(-.018,.013)).xy;
-          float wd=length(cameraPosition-vW3);vec2 ww=((w1-.5)+(w2-.5)*1.1+(w3-.5)*.8)*mix(.34,.025,smoothstep(3.,130.,wd));
+          float wd=length(cameraPosition-vW3);vec2 ww=((w1-.5)+(w2-.5)*1.1+(w3-.5)*.8)*mix(.2,.03,smoothstep(3.,130.,wd));
           normal=normalize((viewMatrix*vec4(normalize(vec3(ww.x,1.,ww.y)),0.)).xyz);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.07,.24,smoothstep(20.,500.,length(cameraPosition-vW3)));'); };
     const w = new THREE.Mesh(g, m); w.receiveShadow = true; scene.add(w); out.push(w);

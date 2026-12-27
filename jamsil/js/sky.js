@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { sun } from './live.js';
 import { U, clamp, smooth, lerp } from './util.js';
 
 const CLOUD = `
@@ -35,23 +36,23 @@ export class Atmosphere {
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; scene.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight(0xbcd4f0, 0x6b6558, .25); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0xb8c8d8, .00015);
-    this.pm = new THREE.PMREMGenerator(renderer); this.es = new THREE.Scene(); this.last = -99; this.dir = new THREE.Vector3();
+    this.pm = new THREE.PMREMGenerator(renderer); this.es = new THREE.Scene(); this.last = -99; this.day0 = 97; this.dir = new THREE.Vector3();
   }
-  inside(v) { this.ind = v; if (v) this.room ||= this.pm.fromScene(new RoomEnvironment(), .04).texture; this.scene.environment = v ? this.room : this.rt.texture; this.scene.environmentIntensity = v ? .42 : this.envI; }
+  inside(v) { this.ind = v; if (v) this.room ||= this.pm.fromScene(new RoomEnvironment(), .04).texture; this.scene.environment = v ? this.room : this.rt.texture; this.scene.environmentIntensity = v ? .62 : this.envI; }
   shadow(size) { const s = this.sun.shadow; s.mapSize.set(size, size); s.bias = -.00025; s.normalBias = .06; s.map?.dispose(); s.map = null; }
-  setHour(h) {
-    this.hour = h; const a = (h - 6.2) / 12.6 * Math.PI, el = Math.sin(a) * 58, az = (h - 12.5) / 6.3 * 95;       // 봄 서울의 태양 경로
-    const e = el * Math.PI / 180, z = az * Math.PI / 180; this.dir.set(-Math.sin(z) * Math.cos(e), Math.sin(e), Math.cos(z) * Math.cos(e));
+  setHour(h, day0 = this.day0) {
+    if (day0 !== this.day0) { this.day0 = day0; this.last = -99; } this.hour = h; const [e, z] = sun(day0, h), el = e * 180 / Math.PI;       // 날짜와 시각으로 계산한 서울의 실제 태양 위치
+    this.dir.set(-Math.sin(z) * Math.cos(e), Math.sin(e), Math.cos(z) * Math.cos(e));
     const day = smooth(-5, 7, el), low = 1 - smooth(3, 28, el), night = 1 - smooth(-8, 1.5, el); U.uNight.value = night;
     const u = this.sky.material.uniforms; u.sunPosition.value.copy(this.dir).multiplyScalar(1000);
     const c = new THREE.Color().setRGB(1, lerp(.95, .55, low), lerp(.88, .25, low)); u.uSunCol.value.copy(c).multiplyScalar(lerp(.25, 1.02, day)); u.rayleigh.value = lerp(1.15, 2.4, low);
     const moon = night > .85; this.lightDir = moon ? new THREE.Vector3(.4, .75, .35).normalize() : this.dir.clone().setY(Math.max(this.dir.y, .04)).normalize();
-    this.sun.color.copy(moon ? new THREE.Color(.55, .68, 1) : c); this.sun.intensity = moon ? .16 : 5.6 * smooth(-1, 12, el); this.hemi.intensity = lerp(.22, .3, day);
-    this.hemi.color.setRGB(lerp(.35, .74, day), lerp(.42, .83, day), lerp(.62, .94, day)); this.hemi.groundColor.setRGB(lerp(.5, .42, day), lerp(.36, .4, day), lerp(.22, .36, day));
+    this.sun.color.copy(moon ? new THREE.Color(.55, .68, 1) : c); this.sun.intensity = moon ? .16 : 4.9 * smooth(-1, 12, el); this.hemi.intensity = lerp(.22, .75, day);
+    this.hemi.color.setRGB(lerp(.35, .95, day), lerp(.42, .90, day), lerp(.62, .84, day)); this.hemi.groundColor.setRGB(lerp(.5, .42, day), lerp(.36, .4, day), lerp(.22, .36, day));
     this.scene.fog.color.setRGB(lerp(.030, lerp(.58, .80, low), day), lerp(.034, lerp(.69, .62, low), day), lerp(.052, lerp(.82, .50, low), day));
     if (Math.abs(h - this.last) > .12) {
       this.last = h; const p = this.sky.parent; this.es.add(this.sky); this.rt?.dispose(); this.rt = this.pm.fromScene(this.es, .01, 1, 20000); p.add(this.sky);
-      this.envI = lerp(1.15, 1.25, day); this.inside(this.ind);
+      this.envI = lerp(1.3, 1.0, day); this.inside(this.ind);
     }
   }
   follow(cam, focus, span) {

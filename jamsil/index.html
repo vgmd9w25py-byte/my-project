@@ -33,6 +33,7 @@
 <section id="pmap" class="panel" hidden><button data-close aria-label="닫기">닫기</button><h2>어디로 갈까요?</h2><div id="places"></div><p>지도를 누르면 그 자리로 이동합니다.</p><canvas id="big" aria-label="잠실 지도"></canvas></section>
 <section id="lift" class="panel" hidden><button data-close>닫기</button><h2>몇 층으로 갈까요?</h2><nav id="lift-b" aria-label="건물"><button data-b="dept">롯데백화점</button><button data-b="mall">롯데월드몰</button><button data-b="avenuel">에비뉴엘</button><button data-b="tower">롯데월드타워</button></nav><form id="fl-go"><label for="fl">층 번호 (1–123)</label><input id="fl" type="number" inputmode="numeric" min="1" max="123" value="118"><button>이동</button></form><div id="lift-z"></div></section>
 <section id="pset" class="panel" hidden><button data-close>닫기</button><h2>설정</h2>
+  <label class="ck"><input id="live" type="checkbox" checked> 지금 서울의 시각과 계절 따라가기</label><label for="sea">계절</label><select id="sea"></select>
   <label for="hour">시각 <output id="clock">16:24</output></label><input id="hour" type="range" min="0" max="23.95" step="0.05">
   <label class="ck"><input id="run" type="checkbox"> 시간이 흐르게 하기 (1분에 1시간)</label><label class="ck"><input id="mute" type="checkbox" checked> 소리</label>
   <label for="q">화질</label><select id="q"></select>
