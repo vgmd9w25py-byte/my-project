@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>꿀꺽 시티</title>
-<meta name="claude:search" content="A 3D arcade game in Korean where the player drags a black hole around one of four toy worlds (city, snow village, desert, amusement park), swallowing people, cars and buildings to grow, and eats smaller rival holes. Four modes: two-minute match, last hole standing, untimed relaxed play and solo city clearing, with boosters, missions, coins and upgrades. Bright pastel low-poly look with touch and keyboard controls. Similar to Hole.io, a hole-eating io game.">
+<meta name="claude:search" content="A 3D arcade game in Korean where the player drags a black hole around one of five toy worlds (city, snow village, desert, amusement park, orc battlefield with endless marching armies), swallowing people, cars and buildings to grow, and eats smaller rival holes. Four modes: two-minute match, last hole standing, untimed relaxed play and solo city clearing, with boosters, missions, coins and upgrades. Bright pastel low-poly look with touch and keyboard controls. Similar to Hole.io, a hole-eating io game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
@@ -37,7 +37,7 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
 .card{width:min(440px,100%);background:#fff;border-radius:28px;padding:16px;box-shadow:0 8px 0 #2a1a4a33;flex:none}
 .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .modes button{background:#eaf8fa;border-radius:16px;padding:10px 4px;font-size:17px;line-height:1.2}
-.modes button[aria-pressed=true]{background:var(--ink);color:#fff}
+.modes button[aria-pressed=true],.four button[aria-pressed=true]{background:var(--ink);color:#fff}
 #desc{margin:10px 2px;text-align:center;min-height:2.7em;display:grid;place-items:center;font-size:16px}
 .skins{display:flex;justify-content:space-between;margin-bottom:14px}
 .skins button{width:44px;height:44px;padding:0;border-radius:50%;background:radial-gradient(circle at 50% 60%,#160b2b 46%,var(--c) 49%);border:3px solid #fff}
@@ -51,10 +51,11 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
 #final{list-style:none;margin:0 0 14px;padding:0}
 #final li{display:flex;gap:10px;padding:6px 12px;border-radius:12px}#final span{flex:1}#final .me{background:var(--sun)}
 .two{grid-template-columns:repeat(2,minmax(0,1fr))}.four{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}.four button{font-size:15px;background:#fff1c9}
+.four .wide{grid-column:1/-1}.four .wide:not([aria-pressed=true]){background:#cfe8a0}
 .sub{margin-top:14px}.sub button{background:var(--sun)}
 .card h2,#over h2{word-break:keep-all}
 .card h2{margin:2px 0 8px;text-align:center;font-size:28px;font-weight:400}.card p{word-break:keep-all}
-.card label,.lb{display:block;margin:12px 2px 6px;font-size:15px}#tset .two{margin-top:4px}
+.card label,.lb{display:block;margin:12px 2px 6px;font-size:15px}#tset .last{margin-top:4px}
 #name{width:100%;min-height:46px;font:inherit;font-size:18px;color:var(--ink);background:#eaf8fa;border:0;border-radius:14px;padding:0 14px;user-select:text;-webkit-user-select:text}#name:focus-visible{outline:3px solid var(--ink)}
 #coins,#earn{margin:0 0 8px;text-align:center;font-size:20px}
 #ups{list-style:none;margin:0;padding:0}#ups li{display:flex;align-items:center;gap:10px;padding:8px 0}#ups div{flex:1}#ups small{display:block;font-size:14px}
@@ -94,7 +95,7 @@ h1{margin:0;text-align:center;font-weight:400;font-size:clamp(60px,18vw,116px);l
       <label for="name">내 이름</label><input id="name" maxlength="8" autocomplete="off">
       <p class="lb">상대 난이도</p><div class="modes" id="diff"></div>
       <p class="lb">구멍 색</p><div class="skins" id="skins"></div>
-      <div class="modes two"><button class="snd">소리 켜짐</button><button class="back">완료</button></div>
+      <div class="modes last"><button class="snd">소리 켜짐</button><button id="eco">절전 꺼짐</button><button class="back">완료</button></div>
     </div>
   </div>
 </main>

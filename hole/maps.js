@@ -1,5 +1,5 @@
 'use strict';
-// 맵 네 곳의 물건 모형과 배치. 도형 함수(box, cyl, ball …)와 def()는 game.js에 있다.
+// 맵들의 물건 모형과 배치. 도형 함수(box, cyl, ball …)와 def()는 game.js에 있다.
 
 function defineMapTypes() {
   const fence = (c, r, n, h) => Array.from({length: n}, (_, i) => box(c, .14, h, .14, Math.cos(i / n * 6.283) * r, 0, Math.sin(i / n * 6.283) * r));
@@ -49,6 +49,27 @@ function defineMapTypes() {
   });
   def('circus', 5.4, 11, 80, [['#ff5470', '#fff'], ['#3a86ff', '#ffe08a']], ([a, b]) => { const p = []; for (let i = 0; i < 16; i++) { const o = i / 16 * 6.2832, c = i % 2 ? a : b; p.push({g: new THREE.CylinderGeometry(5, 5, 3.4, 2, 1, true, o, .3928), c, x: 0, y: 1.7, z: 0}, {g: new THREE.CylinderGeometry(.3, 5.7, 5, 2, 1, true, o, .3928), c, x: 0, y: 5.9, z: 0}); } return [...p, box('#4b3f72', 2, 2.6, .4, 0, 0, 4.8), cyl('#fff', .1, .1, 2.4, 0, 8.2, 0, 6), box(a, 1.6, .8, .08, .8, 9.7)]; });
   def('castle', 8, 28, 200, [0], () => { const p = [box('#fff', 11, 7, 9), box('#ffd9ea', 6, 6, 5.5, 0, 7), box('#4b3f72', 2.4, 3.8, .3, 0, 0, 4.5), box('#ffd23f', 2.9, .4, .5, 0, 3.8, 4.5)]; for (const [x, z, h, r] of [[-5.5, 4.5, 11, 1.5], [5.5, 4.5, 11, 1.5], [-5.5, -4, 13, 1.5], [5.5, -4, 13, 1.5], [0, 0, 20, 1.9]]) p.push(cyl('#fff', r, r, h, x, 0, z, 12), cyl('#ffd23f', r * 1.2, r, .6, x, h, z, 12), cyl(x ? '#7d8cff' : '#ff5470', 0, r * 1.35, r * 3, x, h + .6, z, 12)); for (let i = 0; i < 5; i++) p.push(box('#8fc7ff', .9, 1.4, .2, -3.6 + i * 1.8, 4.6, 4.5)); return p; });
+  /* 오크 군단. 한꺼번에 수백 명이 나오므로 병사는 상자만으로 가볍게 만든다 */
+  const orc = (skin, cloth) => [box('#4a3a2e', .2, .42, .24, -.15), box('#4a3a2e', .2, .42, .24, .15), box(cloth, .66, .6, .42, 0, .42), box(skin, .18, .55, .22, -.43, .46), box(skin, .18, .55, .22, .43, .46), box(skin, .46, .42, .42, 0, 1.04, .04), box('#fff6dc', .07, .16, .07, -.13, 1.06, .27), box('#fff6dc', .07, .16, .07, .13, 1.06, .27)];
+  def('orc', .38, 1.6, 1, [['#6fae4a', '#8a4b32'], ['#5c9a45', '#6b4a7a'], ['#84bd55', '#a33c3c']], ([k, c]) => [...orc(k, c), box('#7a5236', .08, 1.5, .08, .46, .3, .2), box('#cfd2e0', .36, .34, .07, .56, 1.4, .2)]);
+  def('orcguard', .5, 1.8, 2, ['#d9483b', '#3b4fa8'], c => [...orc('#5c9a45', '#59607a'), box('#8b91a8', .54, .24, .5, 0, 1.36, .03), box('#8b91a8', .1, .3, .1, 0, 1.58), box(c, .72, .95, .12, -.2, .3, .38), box('#ffd23f', .22, .22, .06, -.2, .68, .46)]);
+  def('wolf', .95, 2.1, 5, ['#7d8296', '#5b5470'], c => [box(c, .62, .62, 1.6, 0, .55), box(c, .5, .5, .6, 0, .9, 1), box(c, .28, .24, .34, 0, .92, 1.42), box('#ffd23f', .3, .07, .04, 0, 1.24, 1.31), box(c, .16, .16, .7, 0, .9, -1.05), ...[-.2, .2].flatMap(x => [-.55, .6].map(z => box(c, .17, .6, .2, x, 0, z))), box('#8a4b32', .55, .6, .4, 0, 1.15, -.1), box('#6fae4a', .42, .4, .4, 0, 1.72, -.06), box('#7a5236', .07, .07, 1.9, .42, 1.4, .4)]);
+  def('ogre', 1.8, 4, 14, ['#8fae5a', '#7b9fb0'], c => [box('#4a3a2e', .7, 1, .8, -.5), box('#4a3a2e', .7, 1, .8, .5), box(c, 2.1, 1.7, 1.5, 0, .95), box('#8a4b32', 2.16, .45, 1.56, 0, .9), box(c, .6, 1.7, .7, -1.3, .9), box(c, .6, 1.7, .7, 1.3, .9), box(c, 1, .95, 1, 0, 2.6, .15), box('#fff6dc', .15, .4, .15, -.3, 2.65, .7), box('#fff6dc', .15, .4, .15, .3, 2.65, .7), cyl('#7a5236', .42, .18, 2.4, 1.5, 1, .7, 7)]);
+  def('chief', 2.7, 5.6, 40, [0], () => [box('#3b2f2a', .9, 1.4, 1, -.7), box('#3b2f2a', .9, 1.4, 1, .7), box('#a33c3c', 2.9, 2.1, 1.9, 0, 1.3), box('#ffd23f', 2.96, .4, 1.96, 0, 1.4), box('#5c9a45', .8, 2, .9, -1.8, 1.3), box('#5c9a45', .8, 2, .9, 1.8, 1.3), box('#59607a', 1.1, .6, 1.2, -1.75, 3.1), box('#59607a', 1.1, .6, 1.2, 1.75, 3.1), box('#5c9a45', 1.3, 1.2, 1.3, 0, 3.4, .2), box('#ffd23f', 1.4, .35, 1.4, 0, 4.6, .2), cyl('#ffd23f', 0, .25, .6, -.5, 4.95, .7, 5), cyl('#ffd23f', 0, .25, .6, .5, 4.95, .7, 5), box('#7a5236', .2, 4.8, .2, 2.2, .3, .9), box('#cfd2e0', 1.7, 1.4, .16, 2.2, 3.9, .9)]);
+  def('mammoth', 4, 7.5, 70, [0], () => [box('#8a5a44', 3.6, 3, 5.4, 0, 1.9), box('#8a5a44', 2.5, 2.5, 2, 0, 2.9, 3.3), box('#754a38', .8, 3, .8, 0, .4, 4.3), ...[-1.2, 1.2].flatMap(x => [-1.8, 1.8].map(z => box('#754a38', 1.1, 2.1, 1.1, x, 0, z))), ...[-1, 1].map(x => ({g: new THREE.CylinderGeometry(.08, .3, 2.8, 7).rotateX(1.1), c: '#fff6dc', x, y: 2.5, z: 5.2})), box('#a33c3c', 3.8, .5, 3, 0, 4.7, -.4), box('#7a5236', 2.6, 1.3, 2.4, 0, 5.2, -.4), box('#6fae4a', .7, 1.1, .6, 0, 6.3, -.2), box('#d9483b', 1.3, .9, .08, 1, 6.6, -1.5)]);
+  def('skull', .42, 2, 2, [0], () => [box('#7a5236', .14, 1.5, .14), box('#fff6dc', .5, .42, .46, 0, 1.4), box('#2b2740', .13, .13, .06, -.12, 1.55, .23), box('#2b2740', .13, .13, .06, .12, 1.55, .23)]);
+  def('torch', .35, 2.2, 1, [0], () => [cyl('#7a5236', .07, .1, 1.6, 0, 0, 0, 6), cyl('#59607a', .22, .12, .3, 0, 1.5, 0, 7), cyl('#ff9345', 0, .22, .6, 0, 1.75, 0, 6), cyl('#ffd23f', 0, .12, .4, 0, 1.78, .1, 5)]);
+  def('banner', .5, 3.6, 2, ['#d9483b', '#6b4a7a', '#2f8f62'], c => [cyl('#7a5236', .07, .09, 3.5, 0, 0, 0, 6), box('#7a5236', 1.1, .08, .08, 0, 3.2), box(c, .95, 1.5, .06, 0, 1.7), box('#fff6dc', .4, .4, .08, 0, 2.3)]);
+  def('spikes', .85, 1.4, 2, [0], () => [-.7, -.35, 0, .35, .7].map((x, i) => ({g: new THREE.CylinderGeometry(0, .13, 1.7, 6).rotateX(i % 2 ? .6 : -.5), c: i % 2 ? '#8f6344' : '#7a5236', x, y: .65, z: 0})));
+  def('deadtree', .8, 3.6, 3, [0], () => [cyl('#5e4a48', .13, .28, 2.6, 0, 0, 0, 6), {g: new THREE.CylinderGeometry(.04, .1, 1.6, 5).rotateZ(-.8), c: '#5e4a48', x: .5, y: 2.5, z: 0}, {g: new THREE.CylinderGeometry(.04, .1, 1.7, 5).rotateZ(.6), c: '#5e4a48', x: -.45, y: 2.8, z: .1}]);
+  def('fire', 1, 1.7, 4, [0], () => [cyl('#6d6a78', .9, 1, .25, 0, 0, 0, 9), cyl('#ff5a36', 0, .6, 1.5, 0, .2, 0, 7), cyl('#ffd23f', 0, .35, 1, .1, .25, .25, 6)]);
+  def('catapult', 1.9, 3.4, 12, [0], () => [box('#8f6344', 2, .4, 3.4, 0, .5), box('#7a5236', .25, 2, .25, -.8, .9), box('#7a5236', .25, 2, .25, .8, .9), box('#7a5236', 1.9, .25, .25, 0, 2.8), {g: new THREE.BoxGeometry(.25, .25, 3.8).rotateX(.5), c: '#a87a55', x: 0, y: 2.1, z: -.4}, ball('#6d6a78', .5, 0, 3.1, -2), wheel(.55, .3, -1.1, 1.1), wheel(.55, .3, 1.1, 1.1), wheel(.55, .3, -1.1, -1.1), wheel(.55, .3, 1.1, -1.1)]);
+  def('orctent', 2.2, 3.2, 12, ['#a3553f', '#7c5b8a', '#b98a4e'], c => [cyl(c, .15, 2.2, 2.9, 0, 0, 0, 7), cyl('#7a5236', .05, .05, .9, 0, 2.7, 0, 5), box('#2f2530', .9, 1.3, .2, 0, 0, 1.55), box('#fff6dc', .4, .35, .1, 0, 1.45, 1.4)]);
+  def('hut', 3.3, 5.4, 24, ['#8f6344', '#7a5a4a'], c => [cyl(c, 2.6, 2.8, 2.6, 0, 0, 0, 9), cyl('#c9a25e', .2, 3.5, 2.6, 0, 2.5, 0, 9), box('#2f2530', 1.2, 1.9, .3, 0, 0, 2.65), box('#fff6dc', .2, 1, .2, -.9, 1.6, 2.7), box('#fff6dc', .2, 1, .2, .9, 1.6, 2.7)]);
+  def('watch', 3, 11, 40, [0], () => [...[-1.5, 1.5].flatMap(x => [-1.5, 1.5].map(z => box('#7a5236', .4, 7, .4, x, 0, z))), box('#8f6344', 4.2, .4, 4.2, 0, 6.8), box('#a87a55', 4.2, 1.1, .25, 0, 7.2, 2), box('#a87a55', .25, 1.1, 4.2, -2, 7.2), box('#a87a55', .25, 1.1, 4.2, 2, 7.2), cyl('#a33c3c', 0, 3.3, 2, 0, 9, 0, 4), box('#7a5236', 3, .3, .3, 0, 3, 1.5)]);
+  def('longhouse', 4.7, 8, 55, ['#7a5a4a', '#6e6480'], c => [box(c, 7.4, 3.6, 7), roof('#a3553f', 9, 4, 8, 3.6), box('#2f2530', 2, 2.8, .2, 0, 0, 3.5), box('#fff6dc', 1.6, 1.2, .3, 0, 4.2, 4.1), ...[-2.6, 2.6].map(x => box('#d9483b', 1, 2, .1, x, 1.2, 3.55))]);
+  def('stronghold', 5.5, 17, 80, ['#6d6a88', '#7d6478'], c => [box(c, 8.4, 11, 8.4), ...[-3.6, 3.6].flatMap(x => [-3.6, 3.6].map(z => cyl('#59566e', 0, .9, 3.6, x, 11, z, 5))), box('#59566e', 9, .9, 9, 0, 10.4), box('#8f6344', 4.4, 3.6, 4.4, 0, 11), cyl('#a33c3c', 0, 3.6, 2.6, 0, 14.4, 0, 4), box('#2f2530', 2.4, 3.6, .2, 0, 0, 4.2), ...[-2.6, 2.6].flatMap(x => [5, 8].map(y => box('#ff9345', .9, 1.3, .1, x, y, 4.22)))]);
+  def('citadel', 8, 27, 200, [0], () => { const p = [box('#59566e', 13, 6, 12), box('#6d6a88', 8, 8, 8, 0, 6), cyl('#59566e', 2.2, 3.2, 8, 0, 14, 0, 6), cyl('#a33c3c', 0, 3.4, 5, 0, 22, 0, 6), box('#2f2530', 3.2, 4.4, .3, 0, 0, 6), box('#fff6dc', 3, 2.4, .5, 0, 8.6, 4.1), box('#ff5a36', .7, .6, .2, -.7, 9.9, 4.4), box('#ff5a36', .7, .6, .2, .7, 9.9, 4.4)]; for (const x of [-6, 6]) for (const z of [-5.5, 5.5]) p.push(cyl('#6d6a88', 1.2, 1.6, 9, x, 0, z, 7), cyl('#fff6dc', 0, .9, 3.6, x, 9, z, 6)); return p; });
 }
 
 /* ---------- 블록별 배치 ----------
@@ -90,6 +111,15 @@ const BLOCKS = {
   bigtop: ['#ffe3a8', ({P, scatter}) => { P('circus', -3.6, -3.6); P('stall', 7, -6); P('stall', 7, 0); P('stall', -5, 7.8); scatter('bear', 6); scatter('balloon', 9); scatter('person', 7); }],
   fair: ['#ffd1b0', ({P, scatter}) => { for (const x of [-7, -2.4, 2.4, 7]) { P('stall', x, -7); P('stall', x, 5.5); } scatter('table', 3); scatter('balloon', 8); scatter('bear', 4); scatter('person', 10); }],
   castleplaza: ['#f3d4ff', ({P, scatter}) => { P('castle', 0, -1); scatter('balloon', 12, 10); scatter('bear', 5, 10); scatter('flower', 14, 10); scatter('person', 8, 10); }],
+
+  warcamp: ['#8c8a52', ({P, scatter}) => { for (const [x, z] of [[-7, -7], [0, -7.5], [7, -7], [-7, 6], [7, 6]]) P('orctent', x, z); P('fire', 0, 0); scatter('skull', 5); scatter('banner', 4); scatter('orcguard', 7); }],
+  huts: ['#93904f', b => { quadHouse('hut')(b); b.P('fire', 0, -1); b.scatter('skull', 5); b.scatter('torch', 6); b.scatter('orc', 6); }],
+  siege: ['#a08058', ({P, scatter}) => { for (const x of [-6.5, 0, 6.5]) { P('catapult', x, -5.5); P('catapult', x, 4.5); } scatter('rock', 7); scatter('spikes', 6); scatter('orc', 7); }],
+  field: ['#7f9350', ({scatter, disc}) => { disc('#8c8a52', 7, -2, 1); disc('#94804f', 3.6, 6, -5); scatter('deadtree', 6); scatter('rock', 6); scatter('spikes', 4); scatter('bush', 7); }],
+  watchpost: ['#a08058', ({P, scatter}) => { P('watch', -6, -6); P('watch', 6, 5.5); P('orctent', 6, -6); P('orctent', -6, 5.5); scatter('spikes', 6); scatter('torch', 6); scatter('orcguard', 6); }],
+  halls: ['#8c8a52', ({P, scatter}) => { P('longhouse', -5, -5); P('longhouse', 5, 4.8); scatter('banner', 6); scatter('skull', 5); scatter('fire', 1); scatter('orcguard', 5); }],
+  strong: ['#8a7f78', ({P, scatter}) => { P('stronghold', -4.7, -4.6); P('stronghold', 5, 4.9); scatter('torch', 7); scatter('spikes', 4); scatter('orcguard', 6); }],
+  citadelplaza: ['#8a7f78', ({P, scatter}) => { P('citadel', 0, 0); scatter('torch', 9, 10); scatter('banner', 7, 10); scatter('skull', 8, 10); }],
 };
 const rep = o => Object.entries(o).flatMap(([k, n]) => Array(n).fill(k));
 // inner는 가운데 24칸, outer는 바깥 24칸
@@ -110,4 +140,9 @@ const MAPS = {
     center: 'castleplaza', inner: rep({bigtop: 6, wheel: 6, drops: 5, rides: 4, fair: 3}), outer: rep({rides: 5, bumpers: 5, fair: 6, park: 4, wheel: 2, parking: 2}),
     street: rep({balloon: 16, tree: 12, bear: 8, bin: 9, flower: 14, lamp: 8, bench: 9, vend: 5, bush: 7}), corner: 'balloon', cars: rep({train: 5, bumper: 2}), walkers: ['person', 'bear'],
     miss: [['풍선', ['balloon'], [12, 20]], ['곰인형', ['bear'], [6, 10]], ['범퍼카', ['bumper'], [6, 12]], ['회전목마', ['carousel'], [1, 2]], ['매점', ['stall', 'kiosk'], [3, 6]], ['대관람차', ['ferris'], [1, 2]]]},
+  orc: {name: '오크 대군이 끝없이 몰려온다', wide: true, wild: true, road: '#a5865f', walk: '#c2a878', line: '#b3946a', shore: '#a08058', wall: '#7a5f48', sea: '#e0683a', foam: '#ffb14a', isle: ['#59505e', '#6d6272', '#ff9345'], boats: false,
+    center: 'citadelplaza', inner: rep({strong: 6, halls: 6, warcamp: 5, siege: 4, watchpost: 3}), outer: rep({huts: 7, warcamp: 6, field: 6, siege: 2, watchpost: 3}),
+    street: rep({torch: 14, skull: 14, spikes: 12, banner: 10, deadtree: 8, rock: 10, bush: 8}), corner: 'torch', cars: rep({wolf: 4, catapult: 1}), walkers: ['orc', 'orcguard'],
+    horde: {orc: 420, orcguard: 130, wolf: 60, ogre: 36, chief: 8, mammoth: 8},   // 동시에 나올 수 있는 최대 수. 먹힌 병사는 새 부대로 다시 온다
+    miss: [['오크 병사', ['orc'], [80, 120]], ['방패병', ['orcguard'], [20, 35]], ['늑대기병', ['wolf'], [10, 16]], ['오거', ['ogre'], [5, 9]], ['대장·매머드', ['chief', 'mammoth'], [2, 3]], ['막사', ['orctent', 'hut'], [4, 7]]]},
 };

@@ -39,10 +39,11 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem('gulp-' + 
 const save = (k, v) => { try { localStorage.setItem('gulp-' + k, JSON.stringify(v)); } catch {} };
 
 /* ---------- 내 기록: 이 기기와 (가능하면) 내 계정 저장소에 함께 보관 ---------- */
-const P = {rev: 0, name: '나', coins: 0, up: {size: 0, speed: 0, boost: 0}, best: {}, skin: SKINS[0], mode: 'classic', map: 'city', diff: 'normal', games: 0, wins: 0};
+const P = {rev: 0, name: '나', coins: 0, up: {size: 0, speed: 0, boost: 0}, best: {}, skin: SKINS[0], mode: 'classic', map: 'city', diff: 'normal', eco: false, games: 0, wins: 0};
 function adopt(d) {
   if (!d || typeof d !== 'object') return;
   for (const k of ['rev', 'coins', 'games', 'wins']) if (Number.isFinite(d[k])) P[k] = Math.max(0, d[k]);
+  P.eco = d.eco === true;
   if (typeof d.name === 'string') P.name = d.name.slice(0, 8);
   if (MODES[d.mode]) P.mode = d.mode; if (MAPS[d.map]) P.map = d.map; if (DIFF[d.diff]) P.diff = d.diff; if (SKINS.includes(d.skin)) P.skin = d.skin;
   for (const k in UPS) P.up[k] = clamp(d.up?.[k] | 0, 0, UPS[k].max);
@@ -158,14 +159,14 @@ function defineTypes() {
 }
 
 /* ---------- 장면 ---------- */
-let renderer, scene, camera, sun, ground, solidMat, city = null;
+let last = 0, idle = 0, renderer, scene, camera, sun, ground, solidMat, city = null;
 const uH = {value: []};
 const small = Math.min(innerWidth, innerHeight) < 600;
 
 function initScene() {
   uH.value = Array.from({length: MAXH}, () => new THREE.Vector3());
-  renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: devicePixelRatio < 2.5, powerPreference: 'high-performance'});
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = small ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: devicePixelRatio < 2.5});
+  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = small ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   scene = new THREE.Scene(); scene.background = new THREE.Color('#35c3d6');
   camera = new THREE.PerspectiveCamera(42, 1, 1, 420);
   scene.add(new THREE.HemisphereLight('#ffffff', '#c9b8ff', .68));
@@ -183,7 +184,7 @@ function initScene() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vG;uniform vec3 uH[${MAXH}];`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nfor(int i=0;i<${MAXH};i++){vec2 d=vG-uH[i].xy;if(dot(d,d)<uH[i].z*uH[i].z)discard;}`);
   };
-  const fit = () => { applyTier(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  const fit = () => { idle = 0; applyTier(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', fit); fit();
 }
 
@@ -223,7 +224,64 @@ function loopAt(m, s) {
   return [m.cx + q[0], m.cz + q[1], a - k * Math.PI / 2];
 }
 
-let deco = null;
+let deco = null, squads = [], waveNo = 0, waveT = 0, squadT = 0;
+/* ---------- 몰려오는 부대 ---------- */
+// 한 부대: 대열을 맞춰 걷다가 구멍 쪽으로 천천히 방향을 튼다. 먹힌 병사는 대기열로 돌아가 다음 부대가 된다.
+function addSquad(target, angle, plan) {
+  const far = Math.min(75, cam.d * .75 + 14), lim = HALF - 8; let x, z;
+  for (let i = 0; i < 10; i++) {
+    x = clamp(target.x + Math.sin(angle) * far, -lim, lim); z = clamp(target.z + Math.cos(angle) * far, -lim, lim);
+    if (Math.hypot(x - target.x, z - target.z) > far * .8) break; angle += .7;
+  }
+  const s = {x, z, a: Math.atan2(target.x - x, target.z - z), sp: plan.sp * rnd(.9, 1.1), age: 0, target, men: []};
+  let row = 0;
+  for (const [t, n, cols, gap] of plan.rows) {
+    const free = city.horde.filter(o => o.t.name === t && o.st === 2 && !o.sq).slice(0, n);
+    free.forEach((o, i) => {
+      Object.assign(o, {st: 0, sc: .01, y: 0, tilt: 0, vy: 0, by: null, loose: false, shake: 0, paid: false, sq: s, ox: (i % cols - (cols - 1) / 2) * gap + rnd(-.15, .15), oz: -row - (i / cols | 0) * gap, ph: rnd(6)}); s.men.push(o);
+    });
+    row += Math.ceil(n / cols) * gap + .8;
+  }
+  if (s.men.length) { squads.push(s); marchMen(s); }
+}
+function planFor(lv) {
+  const c = ['orc', 'orc', 'guard']; if (lv >= 2) c.push('wolf', 'wolf'); if (lv >= 4) c.push('ogre', 'ogre'); if (lv >= 6) c.push('chief', 'mammoth');
+  return {
+    orc: {sp: 3.6, rows: [['orc', 40, 8, 1.15]]}, guard: {sp: 3.2, rows: [['orcguard', 14, 7, 1.3], ['orc', 21, 7, 1.15]]},
+    wolf: {sp: 6, rows: [['wolf', 9, 3, 2.4]]}, ogre: {sp: 2.8, rows: [['ogre', 4, 4, 4], ['orc', 24, 12, 1.15]]},
+    chief: {sp: 2.8, rows: [['orcguard', 10, 10, 1.3], ['chief', 1, 1, 5], ['orc', 24, 12, 1.15]]}, mammoth: {sp: 3, rows: [['mammoth', 2, 2, 9], ['orc', 20, 10, 1.15]]},
+  }[pick(c)];
+}
+function marchMen(s) {
+  const sa = Math.sin(s.a), ca = Math.cos(s.a), lim = HALF - 1.5;
+  for (const o of s.men) if (o.st === 0 && !o.loose) {
+    o.x = clamp(s.x + o.ox * ca + o.oz * sa, -lim, lim); o.z = clamp(s.z - o.ox * sa + o.oz * ca, -lim, lim);
+    o.ry = s.a; o.y = Math.abs(Math.sin(G.t * s.sp * 2.4 + o.ph)) * .14 * Math.min(2.5, o.t.fit + .5);
+  }
+}
+function stepHorde(dt) {
+  const alive = holes.filter(h => h.alive); if (!alive.length) return;
+  const focus = me && me.alive ? me : pick(alive);
+  if ((squadT -= dt) <= 0) {                       // 평소에도 부대가 끊이지 않는다
+    squadT = .9; const near = squads.filter(s => Math.hypot(s.x - focus.x, s.z - focus.z) < 90).reduce((n, s) => n + s.men.length, 0);
+    if (near < 170 + focus.lv * 14) addSquad(focus, rnd(6.28), planFor(focus.lv));
+  }
+  if ((waveT -= dt) <= 0) {                        // 20초마다 한 방향에서 대군
+    waveT = 20; waveNo++; const a = rnd(6.28);
+    for (let i = -2; i <= 2; i++) addSquad(focus, a + i * .3, planFor(focus.lv));
+    if (G.on) { say(`오크 대군 ${waveNo}진!`, 1500); [110, 110, 147].forEach((f, i) => tone(f, f * .97, .4, .16, 'sawtooth', i * .28)); }
+  }
+  for (const s of squads) {
+    s.age += dt; if (!s.target.alive) s.target = focus;
+    const dx = s.target.x - s.x, dz = s.target.z - s.z, d = Math.hypot(dx, dz);
+    if (d > 4) { let da = Math.atan2(dx, dz) - s.a; da = Math.atan2(Math.sin(da), Math.cos(da)); s.a += clamp(da, -.6 * dt, .6 * dt); }
+    s.x = clamp(s.x + Math.sin(s.a) * s.sp * dt, -HALF + 3, HALF - 3); s.z = clamp(s.z + Math.cos(s.a) * s.sp * dt, -HALF + 3, HALF - 3);
+    const gone = s.age > 40 && d > cam.d * .8 + 25;
+    s.men = s.men.filter(o => { if (gone && o.st === 0) { o.st = 2; o.sc = 0; } if (o.st === 2) o.sq = null; return o.st !== 2; });
+    marchMen(s);
+  }
+  squads = squads.filter(s => s.men.length);
+}
 function buildCity(key) {
   if (city) for (const m of city.meshes) { scene.remove(m); m.dispose(); }
   if (deco) { scene.remove(deco); deco.geometry.dispose(); }
@@ -251,8 +309,8 @@ function buildCity(key) {
     const ring = Math.max(Math.abs(i - mid), Math.abs(j - mid)), kind = ring === 0 ? map.center : ring < mid ? inner.pop() : outer.pop();
     const cx = (i - mid) * PITCH, cz = (j - mid) * PITCH, first = objs.length, [floor, fill] = BLOCKS[kind];
     F.push(quad(map.walk, 26, 26, cx, .02, cz), quad(floor, 21, 21, cx, .035, cz));
-    for (const s of [-1, 1]) for (let q = 0; q < 5; q++) F.push(quad('#fff', .7, 2.4, cx + 14.2 + q * 1.9, .02, cz + s * 11), quad('#fff', 2.4, .7, cx + s * 11, .02, cz + 14.2 + q * 1.9));
-    for (let q = -3; q <= 3; q++) F.push(quad(map.line, .25, 1.5, cx + 18, .02, cz + q * 2.8), quad(map.line, 1.5, .25, cx + q * 2.8, .02, cz + 18));
+    if (!map.wild) for (const s of [-1, 1]) for (let q = 0; q < 5; q++) F.push(quad('#fff', .7, 2.4, cx + 14.2 + q * 1.9, .02, cz + s * 11), quad('#fff', 2.4, .7, cx + s * 11, .02, cz + 14.2 + q * 1.9));
+    if (!map.wild) for (let q = -3; q <= 3; q++) F.push(quad(map.line, .25, 1.5, cx + 18, .02, cz + q * 2.8), quad(map.line, 1.5, .25, cx + q * 2.8, .02, cz + 18));
     const P = (t, x, z, ry, e) => put(t, cx + x, cz + z, ry, e);
     for (let side = 0; side < 4; side++) {         // 보도 위 소품
       const a = side * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), at = (t, u, v = 12.2) => P(t, u * ca + v * sa, -u * sa + v * ca, a);
@@ -275,6 +333,8 @@ function buildCity(key) {
     for (let n = 0; n < nc; n++) put(pick(map.cars), 0, 0, 0, {mv: {cx, cz, off: 15.6, s: n * 40, sp}});
     for (let n = 0; n < 3; n++) put(pick(map.walkers), 0, 0, 0, {mv: {cx, cz, off: 11.1, s: rnd(88), sp: rnd(1, 1.7) * (n % 2 ? -1 : 1)}});
   }
+  for (const [t, n] of Object.entries(map.horde || {})) for (let i = 0; i < n; i++) put(t, 0, 0, 0, {horde: true, st: 2, sc: 0});
+  squads = []; waveNo = 0; waveT = 6; squadT = 0;
   ground.geometry.dispose(); ground.geometry = merge(F);
   const meshes = [], groups = new Map();
   for (const o of objs) { const g = o.t.geos[o.v]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(o); }
@@ -284,7 +344,7 @@ function buildCity(key) {
     m.userData.list = list; meshes.push(m); scene.add(m);
     list.forEach((o, i) => { if (o.mv) moveObj(o, 0); place(o); m.instanceMatrix.array.set(o.m, i * 16); });
   }
-  city = {objs, meshes, total: objs.length, eaten: 0, warm: true};
+  city = {objs, meshes, total: objs.filter(o => !o.horde).length, eaten: 0, warm: true, horde: map.horde ? objs.filter(o => o.horde) : null};
 }
 // 화면(과 그림자)에 걸리는 물건만 골라 GPU로 보낸다. 맵이 넓어져도 그리는 양은 그대로다.
 function cull() {
@@ -460,6 +520,7 @@ function step(dt) {
     if (G.on && b.isMe) { say(a.name + '에게 먹혔어요', mode.respawn ? 2600 : 1600); window.buzz?.('HEAVY'); tone(300, 50, .7, .25, 'sawtooth'); }
   }
   if (G.on) stepGems(dt);
+  if (city.horde) stepHorde(dt);
   const pull = me && me.alive && me.fx.magnet > 0 ? me.r * 2.2 + 4 : 0;
   // 물건
   for (const o of city.objs) {
@@ -483,10 +544,10 @@ function step(dt) {
         o.paid = true; h.eaten++; h.count[o.t.name] = (h.count[o.t.name] || 0) + 1; if (h.alive || h.isMe) addScore(h, o.t.pts);
         if (h.isMe && G.on) { popSound(f); gain.n += o.t.pts; }
       }
-      if (o.y < -o.t.h - 1.5) { o.st = 2; o.sc = 0; city.eaten++; o.back = G.mode === 'relax' || G.mode !== 'solo' && f < 4 ? rnd(18, 35) : 0; }
+      if (o.y < -o.t.h - 1.5) { o.st = 2; o.sc = 0; if (!o.horde) city.eaten++; o.back = o.horde ? 0 : G.mode === 'relax' || G.mode !== 'solo' && f < 4 ? rnd(18, 35) : 0; }
       place(o); continue;
     }
-    let dirty = !!o.mv && !o.loose; if (dirty) moveObj(o, dt);
+    let dirty = !!(o.mv || o.sq) && !o.loose; if (dirty && o.mv) moveObj(o, dt);
     if (pull && o.t.fit <= me.r) {
       const dx = me.x - o.x, dz = me.z - o.z, d = Math.hypot(dx, dz);
       if (d < pull && d > .1) { const v = Math.min(d, dt * (9 + me.r * 2)) / d; o.x += dx * v; o.z += dz * v; o.loose = dirty = true; }
@@ -551,6 +612,7 @@ function pop(x, z, text, size) {
   el.animate([{opacity: 1, transform: `translate(${jx}px,${sy - 30}px) translate(-50%,-50%) scale(.6)`}, {opacity: 1, transform: `translate(${jx}px,${sy - 62}px) translate(-50%,-50%) scale(1)`, offset: .35}, {opacity: 0, transform: `translate(${jx}px,${sy - 105}px) translate(-50%,-50%) scale(1)`}], {duration: 750, easing: 'ease-out'});
 }
 const cam = {x: 0, z: 0, d: 40, snap: true, ext: 0};
+let shadowN = 0, shadowExt = 0;
 function draw(dt) {
   holes.forEach((h, i) => {
     const show = h.r > .02; h.g.visible = show;
@@ -571,6 +633,8 @@ function draw(dt) {
   const ext = Math.ceil(cam.d * .75 / 8) * 8 + 8;
   if (ext !== cam.ext) { cam.ext = ext; const c = sun.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 1; c.far = 260; c.updateProjectionMatrix(); }
   const sx = Math.round(cam.x / 4) * 4, sz = Math.round(cam.z / 4) * 4;
+  // 그림자는 두 프레임에 한 번만 새로 그린다 (발열 감소). 위치가 바뀌는 순간에는 바로 그린다.
+  if (++shadowN % 2 === 0 || sx !== sun.target.position.x || sz !== sun.target.position.z || ext !== shadowExt || city.warm) { renderer.shadowMap.needsUpdate = true; shadowExt = ext; }
   sun.target.position.set(sx, 0, sz); sun.position.set(sx - 60, 110, sz + 45);
   for (const g of gems) { g.m.children[0].rotation.y = G.t * 2.5; g.m.children[0].position.y = 1.7 + Math.sin(G.t * 3 + g.x) * .3; }
   cull(); renderer.render(scene, camera);
@@ -616,7 +680,7 @@ function bind() {
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (G.on && /^Arrow/.test(e.code)) e.preventDefault(); if ((e.code === 'KeyP' || e.code === 'Escape') && G.on) pause(!G.paused); keys.add(e.code); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => { keys.clear(); endStick(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.on) pause(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.on) pause(true); if (AC) AC.suspend().catch(() => {}); } else if (AC) AC.resume().catch(() => {}); });
   const start = () => { wakeAudio(); document.activeElement?.blur(); setup(P.mode, true); };
   $('play').onclick = start; $('again').onclick = start;
   $('quit').onclick = finish;
@@ -629,7 +693,7 @@ const sndText = () => { document.querySelectorAll('.snd').forEach(b => { b.textC
 
 /* ---------- 메뉴 ---------- */
 function showBest() { const b = P.best[P.map + '-' + P.mode]; $('best').textContent = b ? `최고 기록 ${b}${P.mode === 'solo' ? '%' : '점'}, ${P.games}판 중 ${P.wins}승` : '화면을 끌어서 움직여요 (키보드는 방향키)'; }
-const choices = (id, obj, cur, set) => $(id).replaceChildren(...Object.entries(obj).map(([k, m]) => { const b = document.createElement('button'); b.textContent = m.name; b.setAttribute('aria-pressed', k === cur); b.onclick = () => { set(k); keep(); menu(); }; return b; }));
+const choices = (id, obj, cur, set) => $(id).replaceChildren(...Object.entries(obj).map(([k, m]) => { const b = document.createElement('button'); b.textContent = m.name; b.setAttribute('aria-pressed', k === cur); if (m.wide) b.className = 'wide'; b.onclick = () => { set(k); keep(); menu(); }; return b; }));
 const price = k => Math.round(UPS[k].cost * Math.pow(P.up[k] + 1, 1.5) / 10) * 10;
 function tab(id) { for (const t of ['tmain', 'tup', 'tset']) $(t).hidden = t !== id; }
 function menu() {
@@ -642,17 +706,23 @@ function menu() {
     b.onclick = () => { P.coins -= c; P.up[k]++; keep(); wakeAudio(); tone(520, 1040, .2, .14, 'triangle'); menu(); }; li.append(d, b); return li;
   }));
   if (document.activeElement !== $('name')) $('name').value = P.name;
+  $('eco').textContent = P.eco ? '절전 켜짐' : '절전 꺼짐'; $('eco').setAttribute('aria-pressed', P.eco);
   $('coins').textContent = `내 코인 ${P.coins}`; $('desc').textContent = MODES[P.mode].desc; showBest(); sndText();
 }
 $('name').oninput = e => { P.name = e.target.value.slice(0, 8); keep(); };
+$('eco').onclick = () => { P.eco = !P.eco; keep(); menu(); };
 $('toup').onclick = () => tab('tup'); $('toset').onclick = () => tab('tset');
 document.querySelectorAll('.back').forEach(b => { b.onclick = () => tab('tmain'); });
 
 /* ---------- 시작 ---------- */
-let last = 0, sdt = 1 / 60;
+let sdt = 1 / 60;
 function frame(t) {
   requestAnimationFrame(frame);
-  const raw = Math.min(.1, (t - last) / 1000 || 0); if (last) watchSpeed(t - last); last = t;
+  // 발열 줄이기: 게임은 최대 60프레임, 메뉴와 절전은 30프레임, 멈춘 화면은 아예 그리지 않는다.
+  const slow = !G.on || P.eco;
+  if (last && t - last < (slow ? 1000 / 30 : 1000 / 60) - 3) return;
+  if (G.paused || G.over) { if (++idle > 3) { last = t; return; } } else idle = 0;
+  const raw = Math.min(.1, (t - last) / 1000 || 0); if (last && !slow) watchSpeed(t - last); last = t;
   sdt += (raw - sdt) * .25; const dt = Math.min(.05, sdt);   // 프레임 간격의 잔떨림을 걸러 움직임을 고르게
   if (!G.paused && !G.over) { readKeys(); step(dt); showGain(dt); }
   draw(dt); hud(dt);
