@@ -25,7 +25,7 @@ async function phone(store, state, ctx) {
     return null;
   });
   await p.addInitScript(() => {
-    window.__appsInTossConstants = { safeAreaInsets: { top: 47, bottom: 34, left: 0, right: 0 }, tossAppVersion: '5.290.0', platformOS: 'ios', operationalEnvironment: 'toss', appsInTossGlobals: {}, deploymentId: 'x' };
+    window.__appsInTossConstants = { safeAreaInsets: { top: 47, bottom: 34, left: 0, right: 0 }, tossAppVersion: '5.290.0', platformOS: 'ios', operationalEnvironment: 'toss', appsInTossGlobals: {}, deploymentId: 'x', isLoadFullScreenAdSupported: true, isShowFullScreenAdSupported: true };
     const subs = {};
     window.__fire = (m, v) => { for (const s of Object.values(subs)) if (s.m === m) window.nativeEmitterMap[s.b].emit('postMessage/appsInTossEvent', { subscriptionId: s.id, kind: 'event', payload: v }) };
     window.ReactNativeWebView = { postMessage: async t => {
@@ -33,7 +33,7 @@ async function phone(store, state, ctx) {
       if (type === 'requestHydrate') return window.nativeEmitterMap[bridgeId].emit('hydrate', { bridgeMethods: ['getStorageItem'], nativeInitialState: {} });
       if (type !== 'bridge') return;
       const a = body.args[0];
-      if (body.method === '__subscribeAppEvent') subs[a.subscriptionId] = { m: a.method, id: a.subscriptionId, b: bridgeId };
+      if (body.method === '__subscribeAppEvent') { subs[a.subscriptionId] = { m: a.method, id: a.subscriptionId, b: bridgeId }; if (/^load/.test(a.method)) setTimeout(() => window.__fire(a.method, { type: 'loaded' }), 50); (window.__subs ||= []).push(a.method) }
       const v = await window.__native(body.method, a);
       window.nativeEmitterMap[bridgeId].emit(`${body.method}-${body.eventId}`, v);
     } };
@@ -65,4 +65,8 @@ const store = {}, key = '#gate';
 
 { const st = { down: true }, old = store['save-u1'], a = await phone(store, st); await a.p.waitForSelector('#bootB:not([hidden])', { timeout: 9000 });
   check('저장소를 못 읽으면 시작하지 않음', store['save-u1'] === old && await a.p.evaluate(() => !window.gateGame)); st.down = false; await a.p.click('#bootB'); await a.on(); check('다시 시도하면 이어짐', await a.p.evaluate(() => gateGame.save.coins) === 4321); await a.ctx.close() }
+{ const s = {}, a = await phone(s, {}); await a.on(); const p = a.p, gems = () => p.evaluate(() => gateGame.save.gems), tap = async evs => { await p.evaluate(() => { gateGame.tab('shop'); [...document.querySelectorAll('#goods button')].find(b => /광고/.test(b.textContent)).click() }); await sleep(150); for (const t of evs) await p.evaluate(t => __fire(__subs.filter(m => /^show/.test(m)).pop(), t === 'userEarnedReward' ? { type: t, data: { unitType: '', unitAmount: 1 } } : { type: t }), t); await sleep(500) };
+  await p.evaluate(() => gateGame.tab('shop')); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOT || dist, 'ad.png') });
+  const g0 = await gems(); await tap(['show', 'dismissed']); check('광고를 중간에 닫으면 보상 없음', await gems() === g0); await tap(['show', 'userEarnedReward', 'userEarnedReward', 'dismissed']); check('끝까지 보면 한 번만 지급', await gems() === g0 + 30, await gems() - g0);
+  for (let i = 0; i < 4; i++) await tap(['userEarnedReward', 'dismissed']); check('하루 5번까지', await gems() === g0 + 150 && !await p.evaluate(() => [...document.querySelectorAll('#goods button')].some(b => /광고/.test(b.textContent)))); check('광고 뒤 소리 설정 유지', await p.evaluate(() => gateGame.pref.mute === false)); check('광고 오류 없음', !a.errs.length, a.errs[0]); await a.ctx.close() }
 await b.close(); srv.close(); console.log(bad ? `실패 ${bad}개` : '모두 통과'); process.exit(bad ? 1 : 0);

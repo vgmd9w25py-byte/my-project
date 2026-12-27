@@ -1,5 +1,5 @@
 // 토스 앱과 게임을 잇는다. 게임은 window.host의 네 함수만 알고, 토스 밖에서는 이 파일이 없다.
-import { SafeArea, Screen, Storage, User, graniteEvent } from '@apps-in-toss/web-framework';
+import { Ads, SafeArea, Screen, Storage, User, graniteEvent } from '@apps-in-toss/web-framework';
 
 const KEYS = ['gate-squad-2', 'gate-squad-2-bak', 'gate-pref', 'gate-before-reset'];
 const AT = 'host-at', OWNER = 'host-owner';
@@ -61,6 +61,29 @@ window.host = {
   async close() { await mirror(); quiet(() => Screen.close()) },
   ready(o) { back = o.back; $('boot')?.remove() },
 };
+
+/* 보상형 광고: 미리 하나 받아 두고, 다 보면 다음 것을 받는다. 광고 ID가 없으면 게임에 광고가 보이지 않는다 */
+const AD = REWARD_AD; let adReady = false, adLoading = false, adWait = 5000;
+function loadAd() {
+  if (adReady || adLoading) return; adLoading = true;
+  const fail = () => { if (!adLoading) return; adLoading = false; setTimeout(loadAd, adWait); adWait = Math.min(adWait * 2, 120000) };
+  try { Ads.loadFullScreenAd({ options: { adGroupId: AD }, onEvent: e => { if (e.type === 'loaded') { adReady = true; adLoading = false; adWait = 5000 } }, onError: fail }) } catch { fail() }
+}
+// 보상은 userEarnedReward가 왔을 때만 준다. 결과는 ok(받음), skip(끝까지 안 봄), none(광고 없음)
+const showAd = ({ start, reward }) => new Promise(done => {
+  if (!adReady) { loadAd(); return done('none') }
+  adReady = false; let got = false, over = false;
+  const end = r => { if (over) return; over = true; done(r); loadAd() };
+  start();
+  try {
+    Ads.showFullScreenAd({ options: { adGroupId: AD }, onError: () => end(got ? 'ok' : 'none'), onEvent: e => {
+      if (e.type === 'userEarnedReward' && !got) { got = true; reward() }
+      if (e.type === 'dismissed') setTimeout(() => end(got ? 'ok' : 'skip'), 300);
+      if (e.type === 'failedToShow') end('none');
+    } });
+  } catch { end('none') }
+});
+try { if (AD && Ads.loadFullScreenAd.isSupported() && Ads.showFullScreenAd.isSupported()) { window.host.ad = showAd; loadAd() } } catch {}
 document.addEventListener('visibilitychange', () => { if (document.hidden) mirror(); awake(up) });
 addEventListener('pagehide', mirror);
 

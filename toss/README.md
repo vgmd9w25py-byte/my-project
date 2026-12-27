@@ -12,8 +12,15 @@
 - 등급분류가 없는 게임은 [출시할 수 없습니다](https://developers-apps-in-toss.toss.im/faq.html).
 - 방법: 게임물관리위원회에서 간소화 등급분류를 신청합니다. 스토어명은 [기타-앱인토스](https://toss.im/apps-in-toss/blog/game_rating_classification). 게임 설명서와 실행 영상이 필요하고, 영리 게임은 수수료가 있습니다(금액 확인).
 - 기간은 [3일 걸렸다는 후기](https://techchat-apps-in-toss.toss.im/t/topic/5343)와 [10~15일이라는 글](https://techchat-apps-in-toss.toss.im/t/ai-ms/5219)이 있습니다. 원스토어의 "AI 게임" 경로로 받은 등급은 반려됐다는 후기도 있습니다.
-- [게임제작업 등록](https://toss.im/apps-in-toss/blog/game-developer-registration-guide)이 필요합니다. 콘솔에 등록번호를 넣습니다.
-- 사업자등록은 [광고 누적 수익 5천 원 전까지 미룰 수 있지만](https://toss.im/apps-in-toss/blog/business-registration-deferral-guide), 결제 상품을 팔려면 먼저 있어야 합니다. 게임제작업 등록에 사업자등록이 필요한지는 관할 구청에 확인하세요.
+- **순서는 사업자등록 → 게임제작업 등록 → 콘솔 입력**입니다. [게임제작업 등록](https://toss.im/apps-in-toss/blog/game-developer-registration-guide)은 정부24나 관할 구청에 신청하고 보통 영업일 3일 안에 나옵니다. 신청서, 사업자등록증, 신분증 사본, 제작시설 및 장비 명세서(쓰는 컴퓨터와 프로그램 목록)를 냅니다. 비용은 구청마다 다릅니다(면허세 4만 원 안팎인 곳이 있음, 확인).
+- 토스가 사업자등록을 [광고 예상 수익 5천 원까지 미뤄 주는 것](https://toss.im/apps-in-toss/blog/business-registration-deferral-guide)은 광고 정산 이야기입니다. 게임은 게임제작업 등록 때문에 결국 먼저 필요합니다.
+- 낼 자료: `grade/게임설명서.pdf`, `grade/실행영상.mp4`(55초)
+
+## 광고 ID 받기
+1. 콘솔의 인앱 광고에서 광고 그룹을 만듭니다. 종류는 **보상형**, 이름은 `Shop_RewardedAd`, 보상은 `다이아` `30`.
+2. 만든 그룹의 상세 화면에서 광고 그룹 ID를 복사합니다. 쓸 수 있게 되기까지 [최대 2시간](https://developers-apps-in-toss.toss.im/guide/en/monetization/in-app-ad) 걸립니다.
+3. `ads.json`의 `rewarded`에 넣고 다시 묶습니다. 비어 있으면 게임에 광고 버튼이 나오지 않습니다.
+- "앱 정보 승인 후 등록해 주세요"가 뜨면 앱 정보 검토를 먼저 통과해야 합니다. [그런 후기](https://techchat-apps-in-toss.toss.im/t/topic/3610)가 있습니다.
 
 ## 콘솔에 넣을 것
 | 항목 | 준비한 것 |
@@ -45,7 +52,8 @@
 
 ## 아직 없는 것
 - **기기 변경**: 기록은 휴대폰에 저장됩니다. 새 휴대폰으로 자동으로 옮기려면 서버가 필요합니다. 지금은 백업 코드로 옮깁니다.
-- **결제와 광고**: 첫 버전은 무료입니다. 결제를 붙이면 [앱마켓 15%와 토스 5%](https://developers-apps-in-toss.toss.im/guide/en/monetization/in-app-payment), 광고는 15% 수수료로 안내됩니다. 다이아를 돈 받고 팔면 뽑기 확률 표시가 법적 의무가 되고, 구매 확인 서버도 필요합니다.
+- **결제**: 붙이면 [앱마켓 15%와 토스 5%](https://developers-apps-in-toss.toss.im/guide/en/monetization/in-app-payment) 수수료로 안내됩니다. 다이아를 돈 받고 팔면 뽑기 확률 표시가 법적 의무가 되고, 구매 확인 서버도 필요합니다.
+- **광고**: 보상형 광고(상점, 하루 5번, 다이아 30개)는 붙여 두었고 ID만 넣으면 켜집니다. 실제 광고로는 아직 시험하지 못했습니다.
 
 ## 다시 묶기
 `npm install` 한 번, 그다음 `npm run build`. 검사는 `npm test`, 그림은 `node shots.mjs`.

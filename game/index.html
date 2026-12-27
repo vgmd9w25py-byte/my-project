@@ -1043,14 +1043,20 @@ $('pull1').onclick=()=>pull(1);$('pull10').onclick=()=>pull(10);$('resX').onclic
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 function shopDay(){if(save.shop.day!==today()){save.shop={day:today(),roll:0,got:[]};store()}}
 function shopFree(){shopDay();return !save.shop.got.includes('free')}
+const ADS=5;let adBusy=0;
+async function watch(g){if(adBusy)return;adBusy=1;const day=save.shop.day,mute=pref.mute;
+  const r=await window.host.ad({start(){pref.mute=true},reward(){if(day!==today())shopDay();if(save.shop.got.includes(g.id))return;save.shop.got.push(g.id);save.gems+=30;store()}});
+  pref.mute=mute;adBusy=0;if(r==='ok'){sfx.good();toast('다이아 30개 획득')}else toast(r==='skip'?'끝까지 보면 다이아를 드립니다':'지금은 볼 수 있는 광고가 없습니다. 잠시 뒤 다시 눌러 주세요');if(mode==='menu')tab(page)}
 function goods(){shopDay();let a=save.shop.roll*7919+17;for(const c of save.shop.day)a=Math.imul(a^c.charCodeAt(0),16777619)>>>0;
   const rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},up=1+Math.min(LAST,save.stage)*.01;
   const l=[{id:'free',n:'오늘의 선물',s:'다이아 60개',ic:'gem',p:0,do:()=>save.gems+=60},{id:'gold'+save.shop.roll,n:'코인 상자',s:`코인 ${fmt(1000+80*save.stage)}`,ic:'coin',g:40,do:()=>save.coins+=1000+80*save.stage}];
+  // 토스 앱에서만: 하루 다섯 번, 광고를 끝까지 보면 다이아를 준다
+  if(window.host?.ad){const n=save.shop.got.filter(x=>x.startsWith('ad-')).length;l.splice(1,0,{id:'ad-'+Math.min(n,ADS-1),n:'광고 선물',s:`다이아 30개 (${n}/${ADS})`,ic:'gem',p:0,ad:1})}
   const used={};for(let i=0;i<6;i++){let h;do h=pick(rnd,i===5?2:0);while(used[h.id]);used[h.id]=1;const q=[6,4,2,1,1][h.r];l.push({id:`h${save.shop.roll}-${i}`,h,n:h.n,s:`${RAR[h.r].n} 영웅 ${q}장`,p:Math.round([300,700,1600,5000,16000][h.r]*up/50)*50,do:()=>give(h.id,q)})}
   return l}
 function shopView(){$('goods').innerHTML=goods().map((g,i)=>{const got=save.shop.got.includes(g.id),poor=got||(g.g?save.gems<g.g:save.coins<g.p);
-  return `<div${g.h?` style="background:linear-gradient(#fff,#fff8) ${RAR[g.h.r].c}"`:''}>${g.h?`<img src="${face[g.h.id]}" alt="">`:`<div class="ic"><span class="${g.ic}">0</span></div>`}${g.n}<small>${g.s}</small><button data-i="${i}" class="${poor?'poor':''}">${got?'구매 완료':g.g?`<span class="cost"><span class="gem">${g.g}</span></span>`:g.p?`<span class="cost"><span class="coin">${fmt(g.p)}</span></span>`:'무료로 받기'}</button></div>`}).join('');$('reroll').classList.toggle('poor',save.gems<20)}
-$('goods').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=goods()[b.dataset.i];if(save.shop.got.includes(g.id))return;if(g.g?save.gems<g.g:save.coins<g.p)return toast(g.g?'다이아가 부족합니다':'코인이 부족합니다');
+  return `<div${g.h?` style="background:linear-gradient(#fff,#fff8) ${RAR[g.h.r].c}"`:''}>${g.h?`<img src="${face[g.h.id]}" alt="">`:`<div class="ic"><span class="${g.ic}">0</span></div>`}${g.n}<small>${g.s}</small><button data-i="${i}" class="${poor?'poor':''}">${got?'구매 완료':g.g?`<span class="cost"><span class="gem">${g.g}</span></span>`:g.p?`<span class="cost"><span class="coin">${fmt(g.p)}</span></span>`:g.ad?'광고 보고 받기':'무료로 받기'}</button></div>`}).join('');$('reroll').classList.toggle('poor',save.gems<20)}
+$('goods').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=goods()[b.dataset.i];if(save.shop.got.includes(g.id))return;if(g.ad)return watch(g);if(g.g?save.gems<g.g:save.coins<g.p)return toast(g.g?'다이아가 부족합니다':'코인이 부족합니다');
   if(g.g)save.gems-=g.g;else save.coins-=g.p;save.shop.got.push(g.id);g.do();store();wake();sfx.good();toast(`${g.s} 획득`);tab('shop')};
 $('reroll').onclick=()=>{if(save.gems<20)return toast('다이아가 부족합니다');save.gems-=20;save.shop.roll++;store();tab('shop')};
 

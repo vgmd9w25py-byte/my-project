@@ -16,7 +16,10 @@ let code = files.slice(1).map(f => fs.readFileSync(path.join(game, f), 'utf8')).
 if (!test) { const n = code.length; code = code.replace(/^window\.gateGame=.*$/m, ''); need(code.length < n, '검사용 창구를 찾지 못했습니다') }
 fs.writeFileSync(dist + '/game.js', (await transform(code, { minifyWhitespace: true, minifySyntax: true, target: 'es2020', charset: 'utf8' })).code);
 fs.copyFileSync(game + '/three.min.js', dist + '/three.min.js');
-await build({ entryPoints: [here + '/src/host.js'], bundle: true, minify: true, target: 'es2020', format: 'iife', outfile: dist + '/host.js' });
+// 광고 그룹 ID는 ads.json에 적는다. 검사용 ID가 든 묶음은 심사에서 반려되므로 막는다
+const ad = test ? 'ait.dev.43daa14da3ae487b' : JSON.parse(fs.readFileSync(here + '/ads.json', 'utf8')).rewarded;
+need(test || !/dev|test/i.test(ad), 'ads.json에 검사용 광고 ID가 들어 있습니다');
+await build({ define: { REWARD_AD: JSON.stringify(ad) }, entryPoints: [here + '/src/host.js'], bundle: true, minify: true, target: 'es2020', format: 'iife', outfile: dist + '/host.js' });
 
 // 글꼴은 게임에 나오는 글자가 든 조각만 담는다 (Jua, Noto Sans KR 모두 SIL OFL 1.1)
 const used = new Set([...html + code].map(c => c.codePointAt(0)));
@@ -43,4 +46,5 @@ fs.writeFileSync(dist + '/index.html', html);
 let size = 0, n = 0;
 for (const f of fs.readdirSync(dist, { recursive: true, withFileTypes: true })) if (f.isFile()) { size += fs.statSync(path.join(f.parentPath, f.name)).size; n++ }
 need(size < 100e6, '압축 전 100MB를 넘습니다');
+console.log(ad ? '보상형 광고 켜짐' : '보상형 광고 꺼짐 (ads.json이 비어 있음)');
 console.log(`dist 완성: 파일 ${n}개, ${(size / 1e6).toFixed(1)}MB`);
