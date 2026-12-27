@@ -66,13 +66,14 @@ export function buildWater(scene, d, hi) {
     const n = v.length / 2, p = new Float32Array(n * 3), q = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p.set([v[2 * i] / 100, y, v[2 * i + 1] / 100], 3 * i); q[3 * i + 1] = 1; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setIndex(idx); g.computeBoundingSphere();
     // 하늘 반사는 환경맵으로, 물결은 겹친 노멀맵 두 장으로
-    const m = new THREE.MeshPhysicalMaterial({ color: k ? 0x1d3a35 : 0x21404a, roughness: .07, metalness: 0, ior: 1.333, envMapIntensity: 1.5, normalMap: wn });
+    const m = new THREE.MeshPhysicalMaterial({ color: k ? 0x1d3a35 : 0x21404a, roughness: .07, metalness: 0, ior: 1.333, envMapIntensity: .85, normalMap: wn });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW3;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW3=position;vNormalMapUv=position.xz*.05;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW3;uniform float uTime,uNight;')
         .replace('#include <normal_fragment_maps>', `vec2 w1=texture2D(normalMap,vW3.xz*.043+uTime*vec2(.006,.004)).xy,w2=texture2D(normalMap,vW3.xz*.011-uTime*vec2(.0022,.0031)).xy,w3=texture2D(normalMap,vW3.zx*.17+uTime*vec2(-.018,.013)).xy;
-          float wd=length(cameraPosition-vW3);vec2 ww=((w1-.5)+(w2-.5)*1.1+(w3-.5)*.8)*mix(.62,.20,smoothstep(20.,900.,wd));
-          normal=normalize((viewMatrix*vec4(normalize(vec3(ww.x,1.,ww.y)),0.)).xyz);`); };
+          float wd=length(cameraPosition-vW3);vec2 ww=((w1-.5)+(w2-.5)*1.1+(w3-.5)*.8)*mix(.34,.025,smoothstep(3.,130.,wd));
+          normal=normalize((viewMatrix*vec4(normalize(vec3(ww.x,1.,ww.y)),0.)).xyz);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.07,.24,smoothstep(20.,500.,length(cameraPosition-vW3)));'); };
     const w = new THREE.Mesh(g, m); w.receiveShadow = true; scene.add(w); out.push(w);
   });
   return out;
