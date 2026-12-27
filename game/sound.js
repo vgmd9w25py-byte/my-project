@@ -1,6 +1,6 @@
 // 소리: 파일 없이 WebAudio로 바로 만든다. 첫 터치 뒤부터 난다
 const sound=(()=>{
-  let ac,out,mus,noise,off=()=>false,timer=0,beat=0,next=0,mood='menu',tagEl,tagOK=false,master,altEl,altOn=false,wantAlt=false,tries=0;const last={};
+  let ac,out,bus,wet,strings={},mus,noise,off=()=>false,timer=0,beat=0,next=0,mood='menu',tagEl,tagOK=false,master,altEl,altOn=false,wantAlt=false,tries=0;const last={};
   // 아이폰은 무음 스위치가 켜져 있으면 웹 소리를 끈다. 재생용 소리로 등록하면 난다
   function unlock(){
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
@@ -8,8 +8,7 @@ const sound=(()=>{
       // 여러 번 눌러도 켜지지 않는 소리 장치는 버리고 새로 만든다
       if(ac&&ac.state!=='running'&&++tries>4){ac.close().catch(()=>{});clearInterval(timer);ac=null;altOn=false;tries=0;next=0;for(const k in last)delete last[k]}
       if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
-        const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=2.6;c.threshold.value=-16;c.ratio.value=9;c.attack.value=.002;c.release.value=.12;const o2=master=ac.createGain();o2.gain.value=1.25;out.connect(c).connect(o2).connect(ac.destination);mus=ac.createGain();mus.gain.value=.42;mus.connect(out);
-        noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+        master=build();mus=ac.createGain();mus.gain.value=.36;mus.connect(out);
         timer=setInterval(music,60)}
       if(ac.state!=='running')ac.resume().catch(()=>{});
       // 재생용 소리로 등록한다. 터치가 인정되지 않아 거절되면 다음 터치에 다시 한다
@@ -23,6 +22,11 @@ const sound=(()=>{
     try{const d=ac.createMediaStreamDestination();altEl=new Audio();altEl.setAttribute('playsinline','');altEl.srcObject=d.stream;master.connect(d);altEl.play().then(()=>{master.disconnect(ac.destination);altOn=true},()=>master.disconnect(d))}catch{}}
   // 실제로 신호가 나가는지 잰다
   async function probe(){if(!ac||ac.state!=='running')return 0;const a=ac.createAnalyser(),d=new Float32Array(1024);master.connect(a);let m=0;for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,30));a.getFloatTimeDomainData(d);for(const v of d)m=Math.max(m,Math.abs(v))}master.disconnect(a);return m}
+  // 소리 길: 묶음(out) → 압축 → 마지막 음량. 울림(wet)은 짧은 공간감을 더한다
+  function build(){const c=ac.createDynamicsCompressor(),end=ac.createGain(),sr=ac.sampleRate;out=bus=ac.createGain();out.gain.value=2.6;c.threshold.value=-16;c.ratio.value=9;c.attack.value=.002;c.release.value=.12;end.gain.value=1.25;out.connect(c).connect(end).connect(ac.destination);
+    noise=ac.createBuffer(1,sr,sr);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const ir=ac.createBuffer(2,sr*1.1|0,sr);for(let k=0;k<2;k++){const q=ir.getChannelData(k);let l=0;for(let i=0;i<q.length;i++){const u=i/q.length;l+=(Math.random()*2-1-l)*(.75-.6*u);q[i]=l*(1-u)**3.2}}
+    wet=ac.createConvolver();wet.buffer=ir;const w=ac.createGain();w.gain.value=.55;wet.connect(w).connect(out);strings={};return end}
   function silence(){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return 'data:audio/wav;base64,'+btoa(String.fromCharCode(...b))}
   for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,()=>{if(!ac||ac.state!=='running'||!tagOK||wantAlt&&!altOn)unlock()},{capture:true,passive:true});
   document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend().catch(()=>{}):ac.resume().catch(()=>{})});
@@ -30,10 +34,63 @@ const sound=(()=>{
   const gate=(id,gap)=>{if(!on()||ac.currentTime-(last[id]||-9)<gap)return false;last[id]=ac.currentTime;return true};
   let P=1; // 음 높이 배율: 같은 소리도 영웅마다 다르게 들린다
   function env(g,t,len,vol){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+len)}
-  function tone(f,f2,len,vol,type='square',at=0,dst=out){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;f*=P;f2*=P;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+len);env(g,t,len,vol);o.connect(g).connect(dst);o.start(t);o.stop(t+len+.02)}
-  function hiss(f,f2,q,len,vol,type='bandpass',at=0,dst=out){const t=ac.currentTime+at,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;b.type=type;b.Q.value=q;f=Math.min(16000,f*P);f2=Math.min(16000,f2*P);b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,len,vol);s.connect(b).connect(g).connect(dst);s.start(t,Math.random()*.8);s.stop(t+len+.02)}
+  function tone(f,f2,len,vol,type='square',at=0,dst=bus){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;f*=P;f2*=P;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+len);env(g,t,len,vol);o.connect(g).connect(dst);o.start(t);o.stop(t+len+.02)}
+  function hiss(f,f2,q,len,vol,type='bandpass',at=0,dst=bus){const t=ac.currentTime+at,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;b.type=type;b.Q.value=q;f=Math.min(16000,f*P);f2=Math.min(16000,f2*P);b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,len,vol);s.connect(b).connect(g).connect(dst);s.start(t,Math.random()*.8);s.stop(t+len+.02)}
+  /* 무기 소리의 재료 */
+  // 휘두르는 바람: 커졌다가 작아진다
+  function air(f,peak,f2,q,len,vol,at=0){const t=ac.currentTime+at,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),F=b.frequency;s.buffer=noise;s.loop=true;b.type='bandpass';b.Q.value=q;F.setValueAtTime(f*P,t);F.exponentialRampToValueAtTime(Math.min(15000,peak*P),t+len*.45);F.exponentialRampToValueAtTime(f2*P,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+len*.42);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(b).connect(g).connect(bus);s.start(t,Math.random()*.8);s.stop(t+len+.02)}
+  // 활시위: 실제 줄이 떨리는 방식으로 계산한다. br이 크면 팽팽하고 밝다
+  function pluck(f,len,vol,br=.5,at=0){const sr=ac.sampleRate,k=f+'_'+br+'_'+len;let b=strings[k];
+    if(!b){const n=Math.ceil(sr*len),N=Math.max(2,Math.round(sr/f)),d=(b=strings[k]=ac.createBuffer(1,n,sr)).getChannelData(0);let l=0;for(let i=0;i<N;i++){l+=(Math.random()*2-1-l)*br;d[i]=l}for(let i=N;i<n;i++)d[i]=(d[i-N]*(.5+br*.3)+d[i-N+1]*(.5-br*.3))*.985;let m=0;for(const v of d)m=Math.max(m,Math.abs(v));for(let i=0;i<n;i++)d[i]*=Math.min(1,(n-i)/(sr*.04))/m}
+    const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=P;g.gain.value=vol;s.connect(g).connect(bus);s.start(ac.currentTime+at)}
+  // 쇠 울림: 칼날, 방패, 종은 배음 구성이 다르다
+  const MET={blade:[1,2.32,4.25,6.63],plate:[1,1.47,2.09,2.56,3.6],bell:[1,2,2.4,3,4.5],ice:[1,2.76,5.4,8.9]};
+  function ring(f,len,vol,kind='blade',at=0){MET[kind].forEach((m,i)=>{if(f*m*P<15000)tone(f*m,f*m*.996,len/(1+i*.45),vol*1.9/(1+i*.55),'sine',at)})}
+  const thud=(f,len,vol,at=0)=>{tone(f*2.4,f,len,vol,'sine',at);hiss(1400,160,.7,len*.5,vol*.7,'lowpass',at)};
+  const bits=(n,f,vol,gap,at=0,len=.035)=>{for(let i=0;i<n;i++)hiss(f*(.6+Math.random()*.9),f*.5,4,len,vol*(.6+Math.random()*.6),'bandpass',at+i*gap*(.7+Math.random()*.6))};
+  // 으르렁거림: 낮은 음을 빠르게 떨어 목소리처럼 만든다
+  function growl(f,f2,len,vol,at=0,rate=27){const t=ac.currentTime+at,o=ac.createOscillator(),b=ac.createBiquadFilter(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain(),h=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*P,t);o.frequency.exponentialRampToValueAtTime(f2*P,t+len);b.type='lowpass';b.Q.value=5;b.frequency.setValueAtTime(500*P,t);b.frequency.exponentialRampToValueAtTime(1500*P,t+len*.3);b.frequency.exponentialRampToValueAtTime(260*P,t+len);l.frequency.value=rate;lg.gain.value=.5;h.gain.value=.5;l.connect(lg).connect(h.gain);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+len*.18);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(b).connect(h).connect(g).connect(bus);for(const x of[o,l]){x.start(t);x.stop(t+len+.02)}}
+  const arc=(n,vol,at=0,gap=.03)=>{for(let i=0;i<n;i++){tone(700+Math.random()*2400,180,.045,vol,'sawtooth',at+i*gap);hiss(7000,2500,.8,.04,vol*1.1,'bandpass',at+i*gap)}};
+  const chord=(l,len,vol,type='sine',at=0,gap=0)=>l.forEach((f,i)=>tone(f,f*1.002,len,vol,type,at+i*gap));
+  // 영웅마다 [기본 공격, 스킬]. 무기 재질과 속성에 맞춰 따로 만든다
+  const HS={
+    rookie:[()=>{air(700,3200,1100,1.4,.17,.4);ring(1250,.16,.05,'blade',.07)},()=>{air(600,3000,900,1.3,.18,.4);air(800,3900,1200,1.3,.2,.45,.16);ring(1250,.35,.09,'blade',.24);thud(95,.2,.25,.26)}],
+    hunter:[()=>{pluck(147,.32,.5,.45);air(2600,5200,1900,3,.2,.18,.03)},()=>{for(let i=0;i<3;i++){pluck(147+i*18,.3,.42,.5,i*.08);air(2600,6000,1800,3,.2,.18,i*.08+.03)}hiss(1500,400,1,.09,.3,'bandpass',.36)}],
+    novice:[()=>{tone(660,1180,.16,.16,'sine');tone(1320,2100,.14,.06,'sine',.04)},()=>{chord([660,880,1109],.3,.1,'sine',0,.05);arc(6,.08,.16)}],
+    guard:[()=>{ring(310,.26,.17,'plate');thud(120,.14,.3)},()=>{ring(310,.6,.17,'plate');thud(90,.25,.4);chord([392,494,587],.6,.09,'triangle',.12,.06)}],
+    thief:[()=>{for(let i=0;i<2;i++){air(3200,7800,4200,4,.08,.34,i*.07);ring(3300,.06,.05,'blade',i*.07+.03)}},()=>{for(let i=0;i<5;i++){air(3000,8200,4200,4,.08,.32,i*.055);ring(2900+i*150,.07,.05,'blade',i*.055)}ring(2350,.35,.07,'bell',.3);ring(3100,.35,.06,'bell',.37)}],
+    earth:[()=>{thud(82,.2,.36);bits(6,1300,.3,.03,.03,.05)},()=>{hiss(240,90,.6,.7,.5,'lowpass');for(let i=0;i<4;i++)thud(100-i*13,.26,.4,i*.12);bits(12,1100,.3,.045,.1,.06)}],
+    gladi:[()=>{air(330,1200,420,1.3,.17,.34);hiss(2600,420,1.4,.06,.5,'bandpass',.13);tone(170,75,.12,.36,'triangle',.13);ring(520,.3,.13,'plate',.13)},()=>{growl(190,120,.42,.42,0,19);for(let i=0;i<3;i++)air(360,1700,480,1.1,.2,.48,.1+i*.15);ring(520,.3,.13,'plate',.46);thud(85,.25,.4,.46)}],
+    bolter:[()=>{hiss(2600,2100,5,.025,.4);pluck(82,.22,.6,.85,.035);hiss(1700,500,1,.06,.38,'bandpass',.035);air(4200,2400,1300,3,.18,.16,.05)},()=>{for(let i=0;i<5;i++){hiss(2300+i*180,1900,6,.022,.42,'bandpass',i*.05);ring(1700+i*120,.03,.05,'plate',i*.05)}pluck(65,.4,.7,.9,.3);thud(70,.3,.45,.3);air(5000,2600,900,2.5,.32,.3,.32)}],
+    fist:[()=>{air(500,1500,700,1,.08,.26);hiss(1500,260,.9,.07,.5,'bandpass',.05);tone(210,70,.1,.42,'triangle',.05)},()=>{for(let i=0;i<4;i++){hiss(1500,260,.9,.06,.45,'bandpass',i*.075);tone(230-i*15,70,.09,.36,'triangle',i*.075)}air(320,1900,260,.6,.45,.5,.28);thud(65,.35,.5,.32)}],
+    lancer:[()=>{air(1500,6200,3200,3.5,.12,.3);ring(1900,.34,.09,'ice',.05);bits(4,6600,.16,.024,.07)},()=>{air(1200,7000,2600,3,.16,.36);bits(11,6200,.2,.026,.1,.04);[1900,2380,2850,3560].forEach((f,i)=>ring(f,.5,.05,'ice',.1+i*.055));hiss(7500,3500,1.5,.6,.14,'bandpass',.15)}],
+    volt:[()=>arc(5,.17,0,.026),()=>{tone(180,1500,.13,.16,'sawtooth');hiss(6500,350,.5,.4,.6,'bandpass',.13);arc(9,.15,.14,.035);tone(130,42,.45,.4,'triangle',.13)}],
+    black:[()=>{air(210,900,260,1.1,.28,.62);ring(230,.32,.12,'blade',.13);tone(110,48,.26,.36,'triangle',.12)},()=>{chord([92,97.5],.8,.16,'sawtooth');air(180,1000,200,1,.32,.6,.1);air(190,1200,180,1,.34,.62,.28);ring(196,.7,.15,'blade',.42);thud(50,.5,.55,.42)}],
+    wind:[()=>{ring(2650,.2,.045,'blade');air(1900,6800,2600,2.2,.13,.44,.02)},()=>{ring(2650,.45,.08,'blade');for(let i=0;i<5;i++)air(700+i*90,2400+i*500,800,4,.3,.36,.08+i*.1)}],
+    pyro:[()=>{air(260,1500,420,.7,.3,.56);bits(4,2600,.2,.05,.05)},()=>{air(1900,900,300,1.4,.36,.36);tone(620,120,.36,.12,'sine');hiss(950,70,.4,.7,.7,'lowpass',.34);thud(55,.5,.5,.34);bits(9,2300,.22,.055,.4)}],
+    priest:[()=>{thud(100,.18,.42);ring(587,.42,.1,'bell',.02)},()=>{ring(440,1.1,.13,'bell');ring(660,1,.09,'bell',.14);chord([440,554,659,880],1,.06,'triangle',.1,.05)}],
+    dragon:[()=>{growl(130,85,.3,.4);air(300,1900,500,.6,.38,.55)},()=>{growl(150,58,.95,.62,0,23);air(260,2300,320,.5,.95,.62,.12);bits(12,2400,.2,.06,.2)}],
+    golem:[()=>{hiss(330,120,1.2,.18,.6,'lowpass');thud(48,.32,.62,.07);bits(5,750,.4,.035,.09,.07)},()=>{growl(62,38,.9,.55,0,11);for(let i=0;i<5;i++)thud(62-i*4,.36,.55,i*.13);bits(18,800,.36,.045,.08,.08);chord([294,370,440],.7,.05,'sine',.5)}],
+    shadow:[()=>{air(5200,1300,6800,3,.2,.44);tone(740,185,.2,.08,'triangle')},()=>{hiss(500,7000,2.5,.22,.3);for(let i=0;i<3;i++){air(5600,1400,7400,3,.17,.46,.18+i*.1);ring(1480-i*210,.25,.06,'blade',.2+i*.1)}chord([139,147],.8,.13,'sawtooth',.2)}],
+    thunder:[()=>{air(1100,5200,2100,2.4,.15,.42);ring(980,.16,.07,'blade',.05);arc(3,.12,.09)},()=>{tone(240,1900,.2,.16,'sawtooth');air(900,7000,1800,2,.2,.5,.12);hiss(5200,160,.45,.65,.72,'bandpass',.26);tone(105,36,.6,.5,'triangle',.26);arc(7,.14,.3,.05);ring(980,.6,.09,'blade',.26)}],
+    dking:[()=>{air(170,1100,210,.9,.3,.66);growl(98,62,.34,.46,0,31);ring(277,.3,.1,'blade',.13)},()=>{growl(110,41,1.15,.7,0,29);chord([69,73.5,104],1,.12,'sawtooth',.05);air(150,1700,130,.7,.5,.68,.2);thud(40,.7,.65,.42);air(300,1500,190,.5,.7,.45,.45)}],
+    storm:[()=>{arc(4,.12,0,.02);chord([1175,1568],.26,.07,'sine',.02,.03);hiss(5200,900,.7,.16,.4,'bandpass',.05)},()=>{chord([294,440,587,880],.9,.06,'triangle',0,.04);for(let i=0;i<3;i++){hiss(6000,220,.45,.4,.58,'bandpass',.12+i*.17);tone(125-i*14,38,.45,.36,'triangle',.12+i*.17)}arc(12,.1,.12,.05);hiss(170,60,.5,1.1,.55,'lowpass',.35)}],
+    hero:[()=>{air(620,4200,1500,1.4,.2,.46);ring(1047,.42,.08,'bell',.06)},()=>{chord([523,659,784,1047],1,.08,'triangle',0,.05);air(500,6200,900,1.2,.34,.52,.16);ring(1047,1,.12,'bell',.3);ring(1568,.9,.07,'bell',.36);thud(58,.5,.5,.34)}]
+  };
+  // 진화할수록 낮은 울림과 반짝임이 겹쳐 묵직해진다
+  function hero(f,big){const id=f.base||f.id,e=f.evo||0,q=HS[id];if(!q||!gate('h_'+id+(big?1:0),.05))return;blow(id,big,e)}
+  function blow(id,big,e){const g=ac.createGain(),lv=(LV[id]||[1,1])[big?1:0];g.gain.value=lv*(1+.08*e);g.connect(out);const w=ac.createGain();w.gain.value=(big?.5:.16)+.08*e;g.connect(w).connect(wet);bus=g;P=(big?1:.96+Math.random()*.08)*(1-.03*e);
+    try{HS[id][big?1:0]();if(e){tone(120-e*14,45,.2+.08*e,.1+.05*e,'sine',.05);if(e>1)ring(1800+e*250,.35,.02*e,'ice',.06)}}finally{bus=out;P=1}}
+  // 확인용: 소리 하나를 파형으로 뽑는다
+  async function bake(id,big,e=0){const keep=[ac,out,bus,wet,noise,strings];ac=new OfflineAudioContext(1,48000*2.4,48000);build();try{HS[id]?blow(id,big,e):S[id][1]();const c=ac;return (await(([ac,out,bus,wet,noise,strings]=keep),c.startRendering())).getChannelData(0)}finally{[ac,out,bus,wet,noise,strings]=keep}}
+  const BOWS=[[165,.4],[196,.65],[98,.75],[156,.3],[220,.7],[262,.6]];
+  // 영웅끼리 크기를 맞추는 값 (재서 정함)
+  const LV={rookie:[0.93,0.63], hunter:[0.41,0.51], novice:[1.43,1.09], guard:[0.83,0.79], thief:[1.41,1.23], earth:[0.8,0.48], gladi:[0.42,0.5], bolter:[0.31,0.35], fist:[0.52,0.39], lancer:[0.96,1.14], volt:[0.84,0.5], black:[0.35,0.36], wind:[1.01,1.65], pyro:[0.62,0.37], priest:[0.69,0.68], dragon:[0.53,0.51], golem:[0.24,0.37], shadow:[1.65,0.77], thunder:[0.86,0.4], dking:[0.52,0.32], storm:[0.63,0.47], hero:[0.61,0.36]};
   const S={
-    shot:[.07,()=>{const k=.9+Math.random()*.25;hiss(3400*k,1500,2.5,.07,.09);tone(420*k,250,.06,.07,'triangle')}],
+// 궁수 부대: 활 종류마다 시위 음이 다르고, 여러 명이 조금씩 어긋나게 쏜다
+    ...Object.fromEntries(BOWS.map(([f,br],n)=>['bow'+n,[.11,()=>{for(let i=0;i<2;i++)pluck(f*(i?1.06:1),.2,.13,br,i*.022+Math.random()*.012);air(2400,4800,1900,2.5,.14,.07,.02);if(n===3)air(400,1600,500,.8,.2,.12,.03);if(n===4)arc(2,.05,.03);if(n===5)ring(1568,.18,.025,'bell',.03)}]])),
+    // 졸병: 짧은 칼이 부딪치는 소리
+    foot:[.13,()=>{const k=.85+Math.random()*.4;air(1400*k,4200*k,1800,1.8,.1,.16);ring(1700*k,.12,.045,'blade',.05)}],
     kill:[.05,()=>{tone(300,80,.09,.11,'triangle');hiss(900,300,1,.05,.07)}],
     grow:[.07,()=>tone(900+Math.random()*300,1500,.05,.045,'sine')],
     good:[.05,()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.16,.13,'triangle',i*.055))],
@@ -89,9 +146,7 @@ const sound=(()=>{
       if(fight){if(i%4===0)tone(140,42,.13,.32,'sine',at,mus);if(i%8===4)hiss(1900,1200,.7,.11,.16,'bandpass',at,mus);if(i%2===1)hiss(8000,7000,1,.03,.07,'highpass',at,mus);if(mood==='boss'&&i%4===2)tone(hz(c[0]-12),hz(c[0]-13),sp*1.4,.07,'sawtooth',at,mus)}
       next+=sp;beat++}
   }
-  return {unlock,alt,probe,get altOn(){return altOn},play:(k,p=1)=>{const s=S[k];if(s&&gate(k,s[0])){P=p;try{s[1]()}finally{P=1}}},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
+  return {unlock,hero,bake,ids:Object.keys(HS),alt,probe,get altOn(){return altOn},play:(k,p=1)=>{const s=S[k];if(s&&gate(k,s[0])){P=p;try{s[1]()}finally{P=1}}},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
 })();
-// 효과 종류마다 나는 소리
+// 보스 공격 소리: 효과 종류에 따라 고른다
 const FXSND={wave:'slash',hwave:'wind',cross:'heavy',arrow:'bow',quarrel:'arrow',lance:'thrust',spear:'thrust',orb:'magic',shield:'clang',axe:'axe',scythe:'scythe',fist:'punch',knives:'knife',spikes:'rock',quake:'rock',meteor:'fire',chain:'zap',sky:'bolt',skies:'bolt',tornado:'wind',hammer:'clang',swords:'holy',breath:'flame',doom:'dark',swing:'slash'};
-// 영웅마다 다른 음 높이
-const voice=h=>{let n=0;for(const c of h.base||h.id)n=(n*31+c.charCodeAt(0))%97;return (.82+n/97*.4)/(1+.05*(h.evo||0))};

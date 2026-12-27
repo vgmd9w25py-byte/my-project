@@ -7,7 +7,7 @@ function makeStand(ren,mat,ink){
   solid([[cy(.04,.05,.6,8),'#6b4526',0,.3,0],[rb(.42,.5,.26,.1),'#d9b36a',0,.72,0],[eg(.19,.2,.18),'#e6c47e',0,1.14,0],[cy(.035,.035,.9,8),'#6b4526',0,.82,0,0,1.571],[tor(.12,.02),'#c23a2e',0,.72,.14,0,0,1],[eg(.05,.05,.02,8),'#c23a2e',0,.72,.14,0,0,1],[cy(.24,.28,.06,12),'#5a3a24',0,.03,0]],dummy);dummy.position.z=-FAR;
   const ped=RAR.map(r=>{const g=new T.Group(),c=dark(r.c,.45);solid([[la([[0,-.16],[.72,-.16],[.76,-.12],[.7,-.08],[.64,-.03],[.62,0],[0,0]],1,1,28),'!'+c,0,0,0],[tor(.69,.022).rotateX(1.571),'!'+r.c,0,-.085,0,0,0,1],[tor(.5,.012).rotateX(1.571),r.c,0,.004,0,0,0,1]],g);g.visible=false;base.add(g);return g});
   let h=null,clip='idle',t0=0,fired=-1,shake=0,prev=0,plain=0;
-  const sound0=(k,u)=>{if(typeof sound!=='undefined')u?sound.play('u_'+k):sound.play(FXSND[k],voice(h)*(clip==='skill'?.85:1))};
+  const sound0=(k,u)=>{if(typeof sound!=='undefined')u?sound.play('u_'+k):sound.hero(h,clip==='skill')};
   const S={fx,fighting:()=>clip!=='idle'&&clip!=='run',
     show(hero,c){h=hero;clip=c;t0=performance.now();fired=-1;shake=0;fx.clear()},
     snap(hero,cv,w,ry,t){plain=1;S.draw(hero,cv,w,w,ry,t,'idle',-1,'skill',false);plain=0},
