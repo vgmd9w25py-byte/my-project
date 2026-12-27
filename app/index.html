@@ -43,13 +43,13 @@ ul{padding-left:20px;margin:0 0 12px}li{margin:4px 0}
 <main>
 <div id="goal">
 <section><h2>2027년 목표까지 생산을 5배로 늘려야 해요</h2><p class="s">브라질 광산의 4분기 판매 목표 325톤을 1년으로 환산한 1,300톤과 2027년 말 목표 6,400톤을 비교했어요. 판매량과 생산능력의 비교라 참고용입니다.</p><div class="panel" id="ramp"></div></section>
-<section><h2>회사가 제시한 목표</h2><p class="s">새 실적이 나오면 현재값을 넣어 저장하세요. 달성률이 다시 계산돼요.</p><div id="targets"></div></section>
+<section><h2>회사가 제시한 목표</h2><p class="s">열 때마다 에이전트가 공시와 실적 발표에서 실제 수치를 찾아 넣어요. 찾은 값에는 기준일과 출처가 함께 붙고, 틀리면 직접 고칠 수 있어요.</p><div id="targets"></div></section>
 <section><h2>목표 달성에 필요한 것</h2><div id="needs"></div></section>
 <section><h2>분기 매출</h2><p class="s">단위 백만 달러, SEC 공시 데이터. 회사가 제시한 매출 목표는 찾지 못했어요.</p><div class="panel" id="rev"></div></section>
 </div>
 <div id="exit" hidden>
 <section><h2 id="exitTitle"></h2><p class="s">막대 길이는 처음 받은 물량이에요. 붉은 띠는 12월 증자 투자자가 10~25% 수익을 보는 구간으로, 이 비율은 가정입니다.</p><div id="ladder"></div></section>
-<section><h2>자금별 매도 가능성</h2><p class="s">남은 물량은 아직 공시로 확인되지 않았어요. 2월 중순 기관 공시가 나오면 넣어 주세요. 비워 두면 처음 물량으로 계산합니다.</p><div id="holders"></div></section>
+<section><h2>자금별 매도 가능성</h2><p class="s">남은 물량은 에이전트가 13G와 Form 4에서 찾아요. 못 찾으면 처음 물량으로 계산합니다.</p><div id="holders"></div></section>
 <section><h2>매수 쪽 신호</h2><div class="panel"><p>블리처 이사가 12월 16일 4.66달러에 60만 주를 샀어요. 매수 후 6개월 안에 팔아 얻은 차익은 회사에 돌려줘야 해서 당분간 팔 가능성이 낮아요. <a href="https://www.sec.gov/Archives/edgar/data/0001970622/000145842326000014/wk-form4_1797505660.xml">Form 4</a></p></div></section>
 <section><h2>눈여겨볼 날짜</h2><div id="dates"></div></section>
 </div>
@@ -65,7 +65,7 @@ ul{padding-left:20px;margin:0 0 12px}li{margin:4px 0}
 </div>
 <div id="short" hidden>
 <section><h2 id="siTitle"></h2><p class="s" id="siSub"></p><div class="panel" id="si"></div></section>
-<section><h2>새 잔고 넣기</h2><div class="row"><label>기준일<select id="siDate"><option value="2026-12-31">2026-12-31</option><option value="2027-01-15">2027-01-15</option><option value="2027-01-29">2027-01-29</option></select></label><label>공매도 잔고(백만 주)<input id="siVal" inputmode="decimal" autocomplete="off"></label><button id="siSave">저장</button></div></section>
+<section><h2>새 잔고 넣기</h2><p class="s">FINRA 발표가 나오면 에이전트가 자동으로 넣어요. 먼저 보셨으면 여기에 넣어도 돼요.</p><div class="row"><label>기준일<select id="siDate"><option value="2026-12-31">2026-12-31</option><option value="2027-01-15">2027-01-15</option><option value="2027-01-29">2027-01-29</option></select></label><label>공매도 잔고(백만 주)<input id="siVal" inputmode="decimal" autocomplete="off"></label><button id="siSave">저장</button></div></section>
 <section><h2>1월 청산 가설 판정</h2><div class="panel"><p id="verdict"></p><p class="s" style="margin:0">판정 기준은 제가 정했어요. 12월 말 9,500만 주 이상이면 유지, 8,000만 주 이하면 약화. 1월 중순에 12월 말보다 15% 이상 줄면 지지로 봅니다.</p></div></section>
 <section><h2>청산되면 얼마나 살까</h2><div class="panel"><label for="cover">공매도 중 청산 비율</label><input id="cover" type="range" min="5" max="100" step="5" value="20" style="padding:0"><p id="coverOut" style="margin:8px 0 0"></p></div></section>
 <section><h2>공매도의 성격</h2><div id="siKind"></div></section>
@@ -104,14 +104,19 @@ const H=[
 const D=[['2026-12-30','공매도 손실을 올해 처리할 마지막 매수일'],['2026-12-31','절세 매도 마지막 거래일'],['2027-02-16','기관의 12월 말 보유량 공시 마감(예상)'],['2027-03-02','브라질 광산 매각 측 마지막 매도 제한 해제(보도 기준)'],['2027-03-31','정부 계약상 자본 조달 기한']];
 const SI=[['2026-11-30',69.75],['2026-12-15',101.3]];
 const PROB={dec:x=>x>=5.962?.5:x>=5.42?.2:.12,sv:()=>.3,pipe:x=>x>=21.5?.6:.12,war:x=>x>=7?.45:x>=5.42?.2:.05,doc:()=>.02};
+let loading=false;
 let st={price:6.10,priceDate:'2026-12-24',actual:{},left:{},si:{},oi:{},cover:20,auto:{}},book=[],db=null,ready=false,sample=null,tab='goal',ctl=null;
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 const dd=d=>{const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);return n>0?`${n}일 남음`:n?'지남':'오늘'};
 const say=t=>$('msg').textContent=t,num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)&&n>=0?n:null};
-const link=u=>`<a href="${esc(u)}">출처</a>`;
+const link=(u,t='출처')=>/^https?:\/\//.test(u||'')?`<a href="${esc(u)}">${t}</a>`:'';
+// A stored value is either a plain number (typed) or {v,at,src} (fetched).
+const V=o=>o&&typeof o==='object'?num(o.v):num(o);
+const prov=o=>o&&typeof o==='object'&&o.at?`<small>${esc(String(o.at).slice(0,10))} 자동 조회 ${link(o.src)}</small>`:o!=null?'<small>직접 넣은 값</small>':'';
+const fix=(id,lab,o)=>`<details><summary class="s" style="cursor:pointer;min-height:44px;display:flex;align-items:center">직접 고치기</summary><div class="row" style="margin-top:6px"><label>${lab}<input id="${id}" inputmode="decimal" autocomplete="off" value="${V(o)!=null?esc(V(o)):''}"></label><button data-${id[0]}="${id.slice(2)}">저장</button></div></details>`;
 const bars=(a,max,fmt)=>a.map(([l,v])=>`<div class="hb"><span>${esc(l)}</span><i style="width:${Math.max(1,v/max*100)}%"></i><b>${fmt(v)}</b></div>`).join('');
 const oi=()=>{const m=new Map(OPT.map(o=>[o[0]+'|'+o[1]+'|'+o[2],o]));for(const[k,v]of Object.entries(st.oi)){const p=k.split('|');m.set(k,[p[0],+p[1],p[2],+v])}return[...m.values()].filter(o=>o[3]>0).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1])};
-const si=()=>{const m=new Map(SI);for(const[k,v]of Object.entries(st.si))m.set(k,+v);return[...m].sort((a,b)=>a[0]<b[0]?-1:1)};
+const si=()=>{const m=new Map(SI);for(const[k,v]of Object.entries(st.si)){const n=V(v);if(n!=null)m.set(k,n)}return[...m].sort((a,b)=>a[0]<b[0]?-1:1)};
 const TABS=[['goal','목표'],['exit','큰손'],['flow','수급'],['short','공매도'],['ask','클로드']];
 const OPT=[['2027-01-15',7.5,'call',5571],['2027-01-15',6,'put',4521],['2027-01-15',6,'call',2053],['2027-01-15',7.5,'put',360],['2027-01-15',12,'call',5763],['2027-01-15',3,'put',3823]];
 const KIND=[['헤지성','12월 증자 투자자가 5.42달러 물량의 위험을 줄이려 판 물량. 주식을 받으면 갚아요.','세금과 무관하게 빨리 닫혀요'],['차익거래','전환사채나 워런트와 묶인 공매도. 제인스트리트 같은 시장조성자 물량이 여기 섞여요.','가격 방향과 무관해요'],['방향성','주가 하락에 거는 물량. 올해 초 20달러대에서 들어왔다면 큰 이익이에요.','1월로 미룰 이유가 가장 큰 쪽']];
@@ -183,18 +188,18 @@ function draw(){
  if(document.activeElement!==$('price'))$('price').value=x.toFixed(2);
  $('ramp').innerHTML=bars([['4분기 환산',1300],['2027년 2분기',4000],['2027년 말',6400]],6400,v=>f(v)+'톤');
  $('rev').innerHTML=bars(REV,6,v=>f(v,1));
- $('targets').innerHTML=T.map(t=>{const a=st.actual[t.id],p=t.goal&&a!=null?a/t.goal*100:null;return `<div class="item"><div class="top"><h3>${t.n}</h3><b>${t.goal?f(t.goal)+t.u:'결정'}</b></div><small>${t.d.replace(/-/g,'.')}까지, ${dd(t.d)}</small>${t.goal?`<div class="track"><i style="width:${Math.min(100,p||0)}%"></i></div><p>${p==null?'아직 넣은 실적이 없어요.':`<span class="hot">${f(p)}% 달성</span>, ${p>=100?'목표 도달':f(t.goal-a)+t.u+' 더 필요'}`} ${t.s}. ${link(t.src)}</p><div class="row"><label>현재값(${t.u})<input id="a-${t.id}" inputmode="decimal" autocomplete="off" value="${a!=null?esc(a):''}"></label><button data-a="${t.id}">저장</button></div>`:`<p>${t.s}. ${link(t.src)}</p>`}</div>`}).join('');
+ $('targets').innerHTML=T.map(t=>{const o=st.actual[t.id],a=V(o),p=t.goal&&a!=null?a/t.goal*100:null;return `<div class="item"><div class="top"><h3>${t.n}</h3><b>${t.goal?f(t.goal)+t.u:'결정'}</b></div><small>${t.d.replace(/-/g,'.')}까지, ${dd(t.d)}</small>${t.goal?`<div class="track"><i style="width:${Math.min(100,p||0)}%"></i></div><p>${p==null?(loading?'찾는 중…':'아직 공개된 실적이 없어요.'):`<b>${f(a)}${t.u}</b> · <span class="hot">${f(p)}% 달성</span>, ${p>=100?'목표 도달':f(t.goal-a)+t.u+' 더 필요'}`}</p>${o&&typeof o==='object'&&o.note?`<p class="s">${esc(o.note)}</p>`:''}<p>${t.s}. ${link(t.src,'회사 발표')} ${prov(o)}</p>${fix('a-'+t.id,'현재값('+t.u+')',o)}`:`<p>${t.s}. ${link(t.src,'회사 발표')}</p>`}</div>`}).join('');
  $('needs').innerHTML=N.map(([n,d,s,u])=>`<div class="item"><h3>${n}</h3>${d?`<small>${d.replace(/-/g,'.')}까지, ${dd(d)}</small>`:''}<p style="margin:4px 0 0">${s} ${link(u)}</p></div>`).join('');
  $('exitTitle').textContent=x>=5.962&&x<=6.775?`${x.toFixed(2)}달러는 12월 투자자의 차익 매도 구간이에요`:x<5.42?`${x.toFixed(2)}달러에서는 표시한 큰손이 모두 손실이에요`:x<5.962?'12월 투자자의 매도 구간 바로 아래예요':'12월 투자자의 예상 매도 구간을 넘었어요';
  const lo=Math.log(Math.min(4,x*.9)),hi=Math.log(Math.max(24,x*1.1)),y=v=>(hi-Math.log(v))/(hi-lo)*100;
  $('ladder').innerHTML=`<div id="zone" style="top:${y(6.775)}%;height:${y(5.962)-y(6.775)}%"></div>`+H.map(h=>`<div class="lv" style="top:${y(h.p)}%"><b>${h.p.toFixed(2)}</b><i style="width:${h.m/126.85*28}%"></i><span>${h.n}</span></div>`).join('')+`<div id="now" style="top:${y(x)}%"><b>현재 ${x.toFixed(2)}</b></div>`;
- $('holders').innerHTML=H.map(h=>{const[l,w]=h.j(x),left=st.left[h.id],m=left??h.m,g=(x/h.p-1)*100;return `<div class="item"><div class="top"><h3>${h.n}</h3><b class="${l==='높음'?'hot':''}">가능성 ${l}</b></div><p style="margin:4px 0">${h.id==='war'||h.id==='doc'?'행사가':h.id==='sv'?'환산가':'매입가'} ${h.p.toFixed(2)}달러, 현재 ${g>=0?'+':''}${f(g)}%<br>${left!=null?'남은 물량':'처음 물량'} ${man(m)}, 하루 평균 거래량의 ${f(m/VOL,1)}배</p><p>${w} ${link(h.src)}</p><div class="row"><label>남은 물량(백만 주)<input id="l-${h.id}" inputmode="decimal" autocomplete="off" value="${left!=null?esc(left):''}"></label><button data-l="${h.id}">저장</button></div></div>`}).join('');
+ $('holders').innerHTML=H.map(h=>{const[l,w]=h.j(x),lo=st.left[h.id],left=V(lo),m=left??h.m,g=(x/h.p-1)*100;return `<div class="item"><div class="top"><h3>${h.n}</h3><b class="${l==='높음'?'hot':''}">가능성 ${l}</b></div><p style="margin:4px 0">${h.id==='war'||h.id==='doc'?'행사가':h.id==='sv'?'환산가':'매입가'} ${h.p.toFixed(2)}달러, 현재 ${g>=0?'+':''}${f(g)}%<br>${left!=null?'남은 물량':'처음 물량'} ${man(m)}, 하루 평균 거래량의 ${f(m/VOL,1)}배</p><p>${w} ${link(h.src)}</p>${prov(lo)}${fix('l-'+h.id,'남은 물량(백만 주)',lo)}</div>`}).join('');
  $('dates').innerHTML=D.map(([d,n])=>`<div class="item top"><span>${n}</span><b>${d.slice(2).replace(/-/g,'.')}<br><small>${dd(d)}</small></b></div>`).join('');
  const s=si(),[ld,lv]=s[s.length-1],pv=s[s.length-2][1],ch=(lv/pv-1)*100;
  $('siTitle').textContent=`공매도 잔고가 직전보다 ${f(Math.abs(ch))}% ${ch>=0?'늘었어요':'줄었어요'}`;
  $('siSub').textContent=`${ld} 기준 ${man(lv)}, 발행 주식의 약 ${f(lv/SHARES*100)}%. 발행 주식은 9월 말 공시에 12월 증자를 더한 추정치예요.`;
  $('si').innerHTML=bars(s,Math.max(...s.map(a=>a[1])),v=>f(v,1)+'M')+'<small>M은 백만 주. <a href="https://massive.com/quote/usar">12월 15일 출처</a>, <a href="https://wiseek.ai/ticker/usar/">11월 30일 출처</a></small>';
- const a=st.si['2026-12-31'],b=st.si['2027-01-15'];
+ const a=V(st.si['2026-12-31']),b=V(st.si['2027-01-15']);
  $('verdict').innerHTML=a==null?'<b>아직 판단할 수 없어요.</b> 1월 중순에 나오는 12월 말 잔고가 필요해요.':b==null?(a>=95?'<b>가설 유지.</b> 공매도가 해를 넘겨 남아 있어요.':a<=80?'<b>가설 약화.</b> 12월에 이미 많이 청산됐어요.':'<b>판단 보류.</b> 일부만 줄었어요. 1월 중순 잔고를 기다리세요.'):(b<=a*.85?'<b>가설 지지.</b> 1월 들어 공매도가 뚜렷하게 줄었어요. 다만 이유가 세금인지는 이 숫자로 알 수 없어요.':'<b>지지하지 않음.</b> 1월 들어 공매도가 크게 줄지 않았어요.');
  const au=st.auto||{};
  $('now0').textContent=x.toFixed(2)+' 달러';
@@ -230,7 +235,7 @@ $('stop').onclick=()=>ctl?.abort();
 // Pulls today's price and option book, then writes a reading of them.
 async function auto(){
  if(!sample||!web){$('nowSub').textContent='자동 조회를 쓸 수 없어요. 가격을 직접 넣어 주세요.';return}
- $('refresh').disabled=true;$('nowSub').textContent='현재 시세와 옵션 수급을 불러오는 중…';
+ $('refresh').disabled=true;$('nowSub').textContent='현재 시세와 옵션 수급을 불러오는 중…';say('에이전트가 공시와 실적을 찾는 중이에요. 30초쯤 걸려요.');
  try{
   const r=await sample.json(`웹에서 나스닥 USAR(USA Rare Earth)의 최신 정보를 찾아라. 찾지 못한 값은 null로 둔다. 추측하지 마라. JSON만 답하라.
 {"price":최근 정규장 종가 숫자,"date":"YYYY-MM-DD","changePct":전일 대비 퍼센트 숫자,"volume":거래량 주식수 숫자,
@@ -257,13 +262,37 @@ async function reading(){
   for(const sc of r.sources||[])if(/^https?:\/\//.test(sc.url)){const li=document.createElement('li'),a=document.createElement('a');a.href=sc.url;a.textContent=sc.title||sc.url;li.append(a);$('oreadS').append(li)}
  }catch(e){$('oreadT').textContent=err(e)}
 }
-$('refresh').onclick=auto;
+
+// Second pass: the agent looks up the figures a person would otherwise type in.
+async function fetchFacts(){
+ if(!sample||!web)return;
+ const want=T.filter(t=>t.goal).map(t=>({id:t.id,무엇:t.n,목표:t.goal+t.u,기한:t.d}));
+ const holders=H.map(h=>({id:h.id,이름:h.n,처음물량_백만주:h.m}));
+ try{
+  const r=await sample.json(`웹에서 USA Rare Earth(나스닥 USAR)의 최신 공시와 실적 발표를 찾아, 아래 항목의 실제 수치를 채워라.
+규칙: 출처에 분명히 적힌 수치만 쓴다. 없으면 반드시 null. 추정하거나 계산해서 만들어내지 마라. 각 수치마다 출처 URL과 기준일을 적는다.
+항목1 목표별 실제 달성치(단위는 목표와 같게): ${JSON.stringify(want)}
+항목2 각 자금이 현재 보유한 주식 수(백만 주 단위, 13G/13D/Form 4 기준): ${JSON.stringify(holders)}
+항목3 FINRA 공매도 잔고(백만 주): 2026-12-31, 2027-01-15, 2027-01-29 기준일 중 이미 발표된 것
+JSON만 답하라:
+{"targets":{"<id>":{"v":숫자 또는 null,"at":"YYYY-MM-DD","src":"https://...","note":"한 문장 설명 또는 null"}},
+"holders":{"<id>":{"v":숫자 또는 null,"at":"YYYY-MM-DD","src":"https://..."}},
+"si":{"YYYY-MM-DD":{"v":숫자,"at":"YYYY-MM-DD","src":"https://..."}}}`,{webSearch:true,cache:true});
+  const take=(obj,keep)=>{const o={};for(const[k,x]of Object.entries(obj||{})){const v=num(x?.v);if(v!=null&&keep(k,v))o[k]={v,at:String(x.at||'').slice(0,10)||today(),src:/^https:\/\//.test(x.src||'')?x.src:'',...(x.note?{note:String(x.note).slice(0,200)}:{})}}return o};
+  const a=take(r?.targets,k=>T.some(t=>t.id===k)),h=take(r?.holders,(k,v)=>H.some(x=>x.id===k&&v<=x.m*1.5)),
+        si2=take(r?.si,k=>/^20\d\d-\d\d-\d\d$/.test(k)&&k>'2026-12-15'&&k<=today());
+  const n=Object.keys(a).length+Object.keys(h).length+Object.keys(si2).length;
+  if(n){const patch={actual:{...st.actual,...a},left:{...st.left,...h},si:{...st.si,...si2}};Object.assign(st,patch);draw();save(patch,`새로 찾은 값 ${n}건을 넣었어요.`)}
+  else say('새로 공개된 수치는 없었어요. 실적 발표 전이면 비어 있는 게 정상이에요.');
+ }catch(e){say(err(e))}
+}
+$('refresh').onclick=()=>{auto();fetchFacts()};
 let web=false;
 const hot=window.claude?.hot,boot=d=>{show(d?.tab||'goal');if(d?.q)$('q').value=d.q;if(d?.v)$('siVal').value=d.v;if(d?.b)book=d.b};
 hot?.snapshot?.(()=>({tab,q:$('q').value,v:$('siVal').value,b:book}));
 $('cover').value=st.cover;draw();say(`${st.priceDate} 종가예요.`);
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
-(async()=>{sample=await window.claude?.use?.('sample')??null;if(!sample){$('out').hidden=false;$('ans').textContent='이 화면에서는 클로드를 쓸 수 없어요. 클로드 앱에서 로그인한 상태로 열어 주세요.';return}$('go').disabled=false;try{web=!!(await sample.limits()).webSearch}catch(e){}auto()})();
+(async()=>{sample=await window.claude?.use?.('sample')??null;if(!sample){$('out').hidden=false;$('ans').textContent='이 화면에서는 클로드를 쓸 수 없어요. 클로드 앱에서 로그인한 상태로 열어 주세요.';return}$('go').disabled=false;try{web=!!(await sample.limits()).webSearch}catch(e){}loading=true;draw();auto().then(()=>{loading=false;return fetchFacts()}).then(()=>{loading=false;draw()})})();
 (async()=>{db=await window.claude?.use?.('db')??null;if(!db)return;db.doc('usar/state').onSnapshot(s=>{if(!s.metadata?.fromCache)ready=true;if(s.exists){const d=s.data();const n=num(d.price);$('cover').value=num(d.cover)??20;st={price:n||6.1,priceDate:String(d.priceDate||''),actual:{...d.actual},left:{...d.left},si:{...d.si},oi:{...d.oi},cover:num(d.cover)??20,auto:{...d.auto}};if(!document.activeElement?.matches('main input'))draw();$('nowSub').textContent=`${st.priceDate} 기준 저장된 값이에요.`}},()=>say('저장된 값을 불러오지 못했어요.'))})();
 }
 </script></body></html>
