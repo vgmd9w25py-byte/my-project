@@ -73,13 +73,20 @@ class Store {
   }
   // 에비뉴엘: 번갈아 살짝 돌아간 정사각 판재(바람개비 무늬)와 맨 위 세로 루버
   twist(k, p, d, nn, l, y0, top) {
+    if (Math.hypot(p[0] + d[0] * l / 2 + 98.3, p[1] + d[1] * l / 2 + 19) < 3) return this.gate(p, d, nn, l, y0, top);
     const pn = this.pn ||= new Geo({ color: 3 }), bk = this.bk ||= new Geo(), lv = this.lv ||= new Geo(), LV = 4.2, y1 = top - LV, W = (t, h, o) => [p[0] + d[0] * t + nn[0] * o, h, p[1] + d[1] * t + nn[1] * o], n3 = [nn[0], 0, nn[1]], S = (y1 - y0) / 8, nx = Math.max(1, Math.round(l / S)), w = l / nx; this.tw ||= 0;
     const q = (G, a, b, c, e, n, ex) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], s = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2]; s >= 0 ? G.quad(a, b, c, e, n, null, ex) : G.quad(e, c, b, a, n, null, ex); };
     q(bk, W(0, y0, -.3), W(l, y0, -.3), W(l, top, -.3), W(0, top, -.3), n3);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < 8; j++) { const s = (i + j + this.tw) % 2 ? 1 : -1, a = s * .105, c = Math.cos(a), z = Math.sin(a), hw = w * .458, hh = S * .458, cx = (i + .5) * w, cy = y0 + (j + .5) * S, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const x = u * hw, yy = v * hh; return [cx + x * c - yy * z, cy + x * z + yy * c]; }), t = .88 + .16 * hash(i * 7.3 + j * 3.1 + k), col = { color: [t * .45, t * .447, t * .435] }, dark = { color: [.2, .2, .195] };
+    for (let i = 0; i < nx; i++) for (let j = 0; j < 8; j++) { const s = (i + j + this.tw) % 2 ? 1 : -1, a = s * .105, c = Math.cos(a), z = Math.sin(a), hw = w * .458, hh = S * .458, cx = (i + .5) * w, cy = y0 + (j + .5) * S, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const x = u * hw, yy = v * hh; return [cx + x * c - yy * z, cy + x * z + yy * c]; }), t = .88 + .16 * hash(i * 7.3 + j * 3.1 + k), col = { color: [t * .66, t * .64, t * .60] }, dark = { color: [.2, .2, .195] };
       // 판마다 한쪽이 조금 들려 있어 빛을 다르게 받는다
       const o = [.10, .10, .10, .10].map((v, m) => v + (s > 0 ? [0, .22, .22, 0] : [0, 0, .22, .22])[m]), F = C.map((e, m) => W(e[0], e[1], o[m])), tl = s > 0 ? [-d[0] * .12, 0, -d[1] * .12] : [0, -.12, 0], nm = n3.map((v, m) => v + tl[m]); q(pn, ...F, nm, col); for (let m = 0; m < 4; m++) { const e = C[m], f = C[(m + 1) % 4], mx = (e[0] + f[0]) / 2 - cx, my = (e[1] + f[1]) / 2 - cy, ml = Math.hypot(mx, my); q(pn, F[m], F[(m + 1) % 4], W(f[0], f[1], -.3), W(e[0], e[1], -.3), [d[0] * mx / ml, my / ml, d[1] * mx / ml], dark); } }
-    this.tw += nx; const ry = -Math.atan2(d[1], d[0]); for (let t = .3; t < l; t += .62) lv.box(...W(t, top - LV / 2 + .2, -.02), .26, LV - .3, .42, ry); lv.box(...W(l / 2, y1 + .1, .05), l + .2, .3, .5, ry);
+    this.tw += nx; const ry = -Math.atan2(d[1], d[0]); for (let t = .3; t < l; t += .62) lv.box(...W(t, top - LV / 2 + .2, -.02), .54, LV - .3, .2 + .3 * hash(t * 3.7 + k), ry); lv.box(...W(l / 2, y1 + .1, .05), l + .2, .3, .5, ry);
+  }
+  // 두 덩어리 사이 입구: 짙은 갈색 유리 커튼월과 넓은 금색 처마
+  gate(p, d, nn, l, y0, top) {
+    const g = this.eg ||= new Geo({ color: 3 }), w = this.gd ||= new Geo(), ry = -Math.atan2(d[1], d[0]), W = (t, h, o) => [p[0] + d[0] * t + nn[0] * o, h, p[1] + d[1] * t + nn[1] * o], nx = 9, ny = 14, H = (top - 3 - y0) / ny;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const v = .7 + .5 * hash(i * 3.1 + j * 7.7); g.box(...W((i + .5) * l / nx, y0 + (j + .5) * H, -.1), l / nx - .07, H - .07, .12, ry, { color: [.085 * v, .062 * v, .045 * v] }); } for (let i = 0; i <= nx; i++) w.box(...W(i * l / nx, (y0 + top - 3) / 2, 0), .09, top - 3 - y0, .28, ry); w.box(...W(l / 2, top - 2.8, 0), l, .5, .5, ry);
+    w.box(...W(l / 2, y0 - .55, 3.4), l + 9, .75, 7.6, ry); this.dsign ||= []; this.dsign.push([W(l / 2, y0 - .5, 7.26), Math.atan2(nn[0], nn[1])]);
   }
   // 롯데백화점: 줄눈이 맞는 큰 판재, 송파대로 쪽 세로 창 세 줄과 가로 창 일곱 단, 둥근 유리 모서리
   deptWall(k, l, P, B, y0, top, st, fr, nn, ry) {
@@ -97,7 +104,7 @@ class Store {
     const ry = Math.atan2(n[0], n[1]), q = at(-2.5); w.box(q[0], top + 1, q[1], 7.2, 15, 1.6, ry); this.tower = [at(-1.62), top + 1, ry];
   }
   extra(dp) {
-    const S = o => new THREE.MeshStandardMaterial(o), out = [[this.pn, S({ vertexColors: true, roughness: .62, metalness: .12 })], [this.bk, S({ color: 0x101112, roughness: .9 })], [this.lv, S({ color: 0x9a9b98, roughness: .5, metalness: .3 })], [this.pk, S({ color: 0xb79a98, roughness: .5 })], [this.rd, S({ color: 0x9c2a34, roughness: .7 })], [this.wh, S({ color: 0xdedcd6, roughness: .5 })]];
+    const S = o => new THREE.MeshStandardMaterial(o), out = [[this.pn, S({ vertexColors: true, roughness: .62, metalness: .12 })], [this.bk, S({ color: 0x101112, roughness: .9 })], [this.eg, S({ vertexColors: true, roughness: .07, metalness: .55 })], [this.gd, S({ color: 0x8f7142, roughness: .35, metalness: .7 })], [this.lv, S({ color: 0xe4e3de, roughness: .5, metalness: .1 })], [this.pk, S({ color: 0xb79a98, roughness: .5 })], [this.rd, S({ color: 0x9c2a34, roughness: .7 })], [this.wh, S({ color: 0xdedcd6, roughness: .5 })]];
     if (this.dg) { this.dgm = S({ color: 0x2c2f33, roughness: .06, metalness: .55, emissive: 0xffd9a0, emissiveIntensity: 0 }); out.push([this.dg, this.dgm]); }
     if (this.tower) { const [p, h, ry] = this.tower, t = canvasTex(512, 1024, g => { g.fillStyle = '#e4e2dc'; g.fillRect(0, 0, 512, 1024); g.fillStyle = '#1b1b1c'; g.beginPath(); g.arc(256, 330, 165, 0, 7); g.fill(); g.fillStyle = '#e4e2dc'; g.font = `700 210px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('L', 256, 342); g.fillStyle = '#1b1b1c'; g.font = `800 128px ${FONT}`; g.fillText('LOTTE', 256, 680, 460); }), o = new THREE.Mesh(new THREE.PlaneGeometry(7, 14.4), S({ map: t, roughness: .5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .05 })); o.position.set(p[0], h, p[1]); o.rotation.y = ry; this.scene.add(o); }
     return out;

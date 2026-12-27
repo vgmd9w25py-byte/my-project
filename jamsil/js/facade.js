@@ -58,9 +58,9 @@ export function facadeMat() {
       else if(st==6){fh=3.6;bw=4.2;wr=vec4(.08,.92,.3,.86);wall=pal(r0,vec3(.80,.70,.56),vec3(.78,.77,.74),vec3(.70,.45,.36),vec3(.82,.79,.70))*conc;mull=3.;}
       else if(st==8){fh=3.8;bw=3.2;wr=vec4(.22,.78,.22,.84);wall=pal(r0,vec3(.95,.78,.58),vec3(.72,.84,.86),vec3(.94,.70,.66),vec3(.95,.90,.74))*conc;float bt=step(vF.y,.9);wall=mix(wall,vec3(.55,.46,.40)*conc,bt);wall=mix(wall,vec3(.95,.93,.88),step(HT-.7,vF.y));}
       else{wall=vec3(.62,.64,.66);blank=true;}
-      if(slab){bw=4.2;fh=2.9;mull=4.;wr=vec4(.015,.985,.40,.965);wall=vec3(1.02,1.,.96)*conc;frame=.03;}
+      if(slab){bw=4.2;fh=2.9;mull=4.;wr=vec4(.015,.985,.40,.965);wall=vec3(.86,.82,.75)*conc;frame=.03;glass=mix(vec3(.10,.075,.055),vec3(.05,.085,.085),step(.72,h2(floor(vec2(vF.x/8.4,vF.y/2.9))+sd)));}
       if(st==0&&blank)wall=(slab?vec3(1.02,1.,.95):vec3(.90,.845,.81))*conc;
-      if(gold){bw=1.5;fh=3.7;wall=vec3(.44,.405,.32);glass=vec3(.12,.10,.066);gm=.7;frame=.02;}
+      if(gold){bw=1.5;fh=3.7;mull=1.;wr=vec4(.02,.98,.40,.97);wall=mix(vec3(.47,.375,.215),vec3(.55,.45,.28),h2(floor(vF/vec2(1.5,3.7))+sd))*(1.-.25*step(.95,fract(vF.x/1.5)));wall=mix(wall,vec3(.62,.63,.62),step(fract(vF.x/9.),.05));glass=mix(vec3(.10,.12,.12),vec3(.22,.21,.17),step(.6,h2(floor(vF/vec2(1.5,3.7))+sd*2.)));gm=.6;frame=.03;}
       if(hotel){fh=3.35;bw=3.2;mull=1.;wr=vec4(.27,.73,.27,.72);wall=vec3(1.24,1.20,1.12)*conc;}
       float lad=0.;if(pod){fh=4.6;bw=1.55;mull=1.;wr=vec4(.02,.98,.03,.97);wall=vec3(.30,.29,.25);glass=vec3(.075,.085,.07);gm=.62;frame=.03;lad=step(abs(vF.x/max(L,1.)-.5)*L,3.4)*step(36.,L);if(lad>.5){fh=3.1;bw=3.4;mull=1.;wr=vec4(.16,.84,.24,.84);wall=vec3(1.16,1.15,1.11)*conc;}}
       if(ston){fh=5.4;bw=5.2;mull=4.;frame=.035;wr=vec4(.16,.84,.16,.86);vec2 pq=vF/vec2(1.5,.75);vec2 pg=abs(fract(pq)-.5);float pw=max(fwidth(pq.x),fwidth(pq.y));wall=vec3(1.10,1.05,.96)*conc*(.94+.1*h2(floor(pq)+sd))*(1.-.22*max(smoothstep(.485-pw,.495,pg.x),smoothstep(.47-pw*2.,.49,pg.y))*(1.-smoothstep(.1,.5,pw)));}
@@ -129,13 +129,14 @@ export function buildBuildings(scene, rows, skip, roofs = {}) {
   const TILE = 260, tiles = new Map(), fm = facadeMat(), rm = roofMat(), chunks = new Map(), all = [];
   const shape = new THREE.Shape();
   rows.forEach((b, i) => {
-    let [st, h, mh, y0, name, rings] = b; if (name === '_dup') return; const sv = st; if (st === 9) st = 0; else if (st === 10) st = 3; else if (st === 11 || st === 13) st = 4; else if (st === 12) st = 3; const real = b[6] ? 40 : 0; const sd = hash(i) * 97 + 1, R = rings.map(r => { const o = []; for (let k = 0; k < r.length; k += 2) o.push([r[k] / 100, r[k + 1] / 100]); return o; });
+    let [st, h, mh, y0, name, rings] = b; if (name === '_dup') return; const sv = st; if (st === 9) st = 0; else if (st === 10) st = 3; else if (st === 11 || st === 13) st = 4; else if (st === 12) st = 3; const real = b[6] ? 40 : 0; const hand = sv === 14; const sd = hash(i) * 97 + 1, R = rings.map(r => { const o = []; for (let k = 0; k < r.length; k += 2) o.push([r[k] / 100, r[k + 1] / 100]); return o; });
     let cx = 0, cz = 0; R[0].forEach(p => { cx += p[0]; cz += p[1]; }); cx /= R[0].length; cz /= R[0].length; if (skip(cx, cz, name)) return;
     // 매직아일랜드: 지도에는 외곽선만 있어 놀이공원 건물풍의 낮은 파스텔 건물로 (모양은 추정)
     const stage = name.includes('놀이마당'), isle = stage; if (isle) { st = 8; h = stage ? 11 : 5.5 + hash(i * 3.7) * 5; }
     const svv = isle ? 8 : sv;
     const key = Math.floor(cx / TILE) + ',' + Math.floor(cz / TILE); let t = tiles.get(key); if (!t) tiles.set(key, t = { w: new Geo({ aB: 4 }), r: new Geo({ color: 3 }), q: new Geo({ color: 3 }), n: new Geo(), d: new Geo({ color: 3 }), s: new Geo() });
     const base = y0 + mh - (mh ? 0 : 1.2), top = y0 + h, par = st > 6 ? 0 : st === 0 ? 1.2 : .9;
+    if (hand) { const rec = { R, y0: base, y1: top, name: name.slice(1), cx, cz, h, st: 3 }; all.push(rec); reg(rec); return; }
     let maxL = 0; R.forEach(r => r.forEach((p, k) => { const q = r[(k + 1) % r.length]; maxL = Math.max(maxL, Math.hypot(q[0] - p[0], q[1] - p[1])); }));
     R.forEach((r, ri) => {
       let ar = 0; r.forEach((p, k) => { const q = r[(k + 1) % r.length]; ar += p[0] * q[1] - q[0] * p[1]; }); const cw = (ar > 0) === (ri === 0);
@@ -164,9 +165,10 @@ export function buildBuildings(scene, rows, skip, roofs = {}) {
       for (let k = 0; k < (h > 30 ? 5 : 3); k++) { const d = (rr() - .5) * bl * .7, e = (rr() - .5) * 4, x = cx + Math.cos(ry) * d + Math.sin(ry) * e, z = cz - Math.sin(ry) * d + Math.cos(ry) * e; if (inside(x, z)) { if (k === 0 && st === 1) t.q.add(CYL, new THREE.Matrix4().compose(new THREE.Vector3(x, top + 1, z), new THREE.Quaternion(), new THREE.Vector3(.8, 1.6, .8)), { color: [.16, .34, .62] }); else t.q.box(x, top + .5, z, 1 + rr(), 1, .8, ry, { color: [.78, .78, .76] }, .12); } }
       if (h > 28 && bl > 25) for (const q of [-.32, .32]) { const x = cx + Math.cos(ry) * bl * q, z = cz - Math.sin(ry) * bl * q; if (inside(x, z)) t.q.box(x, top + 1.8, z, 6, 3.6, 5, ry, wh, .12); }
     }
-    const rec = { R, y0: base, y1: top + par, name, cx, cz, h, st }; all.push(rec);
-    const C = 52, xs = R[0].map(p => p[0]), zs = R[0].map(p => p[1]); for (let a = Math.floor(Math.min(...xs) / C); a <= Math.floor(Math.max(...xs) / C); a++) for (let b2 = Math.floor(Math.min(...zs) / C); b2 <= Math.floor(Math.max(...zs) / C); b2++) { const k = a + ',' + b2; (chunks.get(k) || chunks.set(k, []).get(k)).push(rec); }
+    const rec = { R, y0: base, y1: top + par, name, cx, cz, h, st }; all.push(rec); reg(rec);
   });
+  function reg(rec) { const R = rec.R; const C = 52, xs = R[0].map(p => p[0]), zs = R[0].map(p => p[1]); for (let a = Math.floor(Math.min(...xs) / C); a <= Math.floor(Math.max(...xs) / C); a++) for (let b2 = Math.floor(Math.min(...zs) / C); b2 <= Math.floor(Math.max(...zs) / C); b2++) { const k = a + ',' + b2; (chunks.get(k) || chunks.set(k, []).get(k)).push(rec); }
+  }
   const dm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), sm = new THREE.MeshStandardMaterial({ map: signAtlas(), emissiveMap: signAtlas(), emissive: 0xffffff, emissiveIntensity: 0, side: 2, roughness: .5 });
   for (const t of tiles.values()) { if (t.d.count) { const o = mesh(t.d, dm); o.userData.lod = 190; scene.add(o); } if (t.s.count) { const o = mesh(t.s, sm, false); o.userData.lod = 260; scene.add(o); } scene.add(mesh(t.w, fm)); scene.add(mesh(t.r, rm, false)); const q = mesh(t.q, rm); q.userData.lod = 650; scene.add(q); if (t.n.count) { const o = mesh(t.n, nm, false); o.userData.lod = 700; scene.add(o); } }
   return { chunks, all, fm, sm };

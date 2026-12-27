@@ -10,6 +10,7 @@ import { setMap, buildGround, buildWater, hgt, M } from './ground.js';
 import { buildBuildings } from './facade.js';
 import { buildShops } from './shops.js';
 import { buildPlaza } from './plaza.js';
+import { buildCorner } from './corner.js';
 import { Forest } from './trees.js';
 import { Tower, TC, floorY, zoneOf, ZONES, radius } from './tower.js';
 import { buildLandmarks } from './landmarks.js';
@@ -44,7 +45,7 @@ async function boot() {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, .25, Q.far); atm = new Atmosphere(scene, r); atm.shadow(Q.sh); atm.setHour(S.hour, S.day); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
   await step('도로와 지형을 까는 중', .64, () => { buildGround(scene, d); buildWater(scene, d); });
   await step('롯데월드타워 123층을 올리는 중', .70, () => { tower = new Tower(scene); land = buildLandmarks(scene); retail = new Retail(scene, d.retail); adv = new Adventure(scene); });
-  await step('건물 7,300여 동을 세우는 중', .76, () => { bld = buildBuildings(scene, d.buildings, (x, z, n) => n === '롯데월드' && x > -420, d.roofs); buildShops(scene, d.shops); land.col.push(...buildPlaza(scene, d.plaza)); });
+  await step('건물 7,300여 동을 세우는 중', .76, () => { bld = buildBuildings(scene, d.buildings, (x, z, n) => n === '롯데월드' && x > -420, d.roofs); buildShops(scene, d.shops); land.col.push(...buildPlaza(scene, d.plaza), ...buildCorner(scene, d.buildings)); });
   await step('다리, 신호등, 가로등을 설치하는 중', .84, () => { street = buildStreet(scene, d); makePetals(); alley = buildAlley(scene, d.roads, bld, inBld); });
   await step('지하철역을 짓는 중', .88, () => { station = new Station(scene); stF = station.enter(0); station.leave(); });
   await step('나무 2만 3천 그루를 심는 중', .88, async () => { forest = new Forest(scene, r, d.trees); await Promise.all(texJobs); forest.setSeason(S.season = seasonOf(S.day)); forest.init(Q.trees); forest.setSeason(S.season); });

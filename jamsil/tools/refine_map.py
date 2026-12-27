@@ -22,11 +22,12 @@ def scale(r, f):
     return [round((cx if k % 2 == 0 else cz) + (v - (cx if k % 2 == 0 else cz)) * f) for k, v in enumerate(r)]
 for b in B:
     k = (tuple(b[5][0]), b[2])
+    if b[0] == 10 and b[2] > 0 and not b[4]: continue            # 앞선 실행에서 붙인 단
     if k in seen: continue                                      # 똑같이 겹친 건물
     seen.add(k); x, z = cen(b)
     if island.buffer(3).contains(Point(x, z)): continue          # 매직아일랜드는 js/magic.js 가 짓는다
     if b[4] == '롯데호텔월드': b[0] = 11
-    if near(b, -129, -40) or near(b, -132, -15): b[0], b[1] = 3, 4.2     # 사거리 유리 건물
+    if near(b, -129, -40) or near(b, -132, -15): continue           # 거리뷰에는 없는 자리 (열린 광장)
     if near(b, -149, 93): b[0], b[1] = 2, 4.5
     if near(b, -92, -212): continue                             # 캐슬골드 상가에 포함
     if near(b, 158, 73): b[0], b[1] = 3, 8                      # 호숫가 2층 식당
@@ -38,15 +39,23 @@ for b in B:
         continue
     out.append(b)
 B = out
+def curve(P, step=4.6):                                          # 캣멀롬 곡선을 일정한 간격으로
+    pts = []; Q = [P[0]] + P + [P[-1]]
+    for a, b, c, d in zip(Q, Q[1:], Q[2:], Q[3:]):
+        for k in range(12):
+            t = k / 12; pts.append(tuple(.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t ** 3) for i in (0, 1)))
+    l = LineString(pts + [P[-1]]); n = max(2, round(l.length / step)); return [tuple(l.interpolate(k / n, normalized=True).coords[0]) for k in range(n + 1)]
+CASTLE = curve([(-232, -201), (-234, -190), (-227, -178), (-213, -171.5), (-198, -171), (-184, -168), (-170, -160.5), (-156, -156.5), (-142, -158), (-128, -160.5), (-111, -162.5), (-98, -171), (-93, -186)]) + [(-90, -206), (-106, -224), (-150, -214), (-182, -212)]
+HOTEL = curve([(-214, 79), (-203, 80.5), (-192, 88), (-184, 101), (-178, 118), (-172, 135), (-171, 150), (-177, 163)]) + [(-207, 167), (-218, 140)]
 # 지도에 빠져 있고 위성사진(10m)에서 자리를 확인한 건물. 높이는 거리뷰와 그림자에서 어림한 값
 EXTRA = [
-    [12, 21, '+캐슬플라자', [(-243, -206), (-236, -183), (-205, -169), (-160, -157), (-118, -157), (-97, -167), (-90, -206), (-106, -224), (-150, -214), (-182, -212)]],
-    [13, 24, '+롯데호텔월드 연회동', [(-214, 79), (-197, 84), (-184, 104), (-179, 118), (-171, 148), (-176, 163), (-207, 167), (-218, 140)]],
+    [14, 27, '+캐슬플라자', CASTLE],
+    [14, 18, '+롯데호텔월드 연회동', HOTEL],
     [13, 22, '+샤롯데씨어터', [(-258, 197), (-214, 194), (-212, 226), (-234, 239), (-257, 228)]],
 ]
 for st, h, n, p in EXTRA: B.append([st, h, 0, 0, n, [[round(v * 100) for q in p for v in q]]])
 WING = [(-336.4, 13.2), (-493, 60.3), (-487, 118.5), (-319.3, 66)]            # 롯데월드 앞 쇼핑동 (js/adventure.js 의 외곽선과 같은 자리)
-newp = [Polygon(p).buffer(3) for *_, p in EXTRA] + [Polygon(WING).buffer(6.5)]
+newp = [Polygon([(-251, -236), (-251, -200), (-236, -200), (-236, -236)])] + [Polygon(p).buffer(3) for *_, p in EXTRA] + [Polygon(WING).buffer(6.5)]
 hit = lambda x, z: any(p.contains(Point(x, z)) for p in newp)
 T = [t for t in T if not hit(t[1], t[3]) and not island.contains(Point(t[1], t[3]))]
 LP = [l for l in LP if not hit(l[0], l[2])]; PR = [p for p in PR if p[0].startswith('subway') or not hit(p[1], p[3])]
@@ -73,8 +82,8 @@ K = math.cos(math.radians(37.5126)) * 111320
 UP = ('clinic', 'doctor', 'dentist', 'hospital', 'medic', 'school', 'academy', 'tutor', 'education', 'gym', 'fitness', 'yoga', 'pilates', 'lawyer', 'office', 'real_estate', 'church', 'spa', 'massage', 'karaoke', 'golf', 'studio', 'account', 'service')
 NO = ('apartment', 'lake', 'station', 'bus_', 'park', 'atm', 'landmark', 'neighborhood', 'road', 'bridge', 'river', 'parking', 'housing', 'condomin')
 shut = [Polygon(list(zip(r[2][::2], r[2][1::2]))).buffer(2) for r in RT]
-targets = [(p, b[0], b[1], b[3], i) for i, (p, b) in enumerate(zip(polyb, B)) if b[2] == 0 and b[0] in (1, 2, 3, 4, 6, 12) and b[1] > 5]
-wing = Polygon([(-337.6, 9.4), (-494, 56.4), (-487, 118.5), (-319.3, 66)]); targets.append((wing, 14, 20, .1, -1))
+targets = [(p, b[0], b[1], b[3], i) for i, (p, b) in enumerate(zip(polyb, B)) if b[2] == 0 and b[0] in (1, 2, 3, 4, 6, 14) and b[4] != '+롯데호텔월드 연회동' and b[1] > 5]
+wing = Polygon([(-337.6, 9.4), (-494, 56.4), (-487, 118.5), (-319.3, 66)]); targets.append((wing, 15, 20, .1, -1))
 tt = STRtree([t[0] for t in targets]); bag = defaultdict(list)
 for f in json.load(open(PLACE))['features']:
     p = f['properties']; n = ((p.get('names') or {}).get('primary') or '').strip(); c = p.get('basic_category') or ''
@@ -82,7 +91,7 @@ for f in json.load(open(PLACE))['features']:
     x, y = f['geometry']['coordinates']; q = Point((x - 127.1025) * K, -(y - 37.5126) * 110950)
     if any(s.contains(q) for s in shut): continue
     j = tt.nearest(q)
-    if targets[j][0].distance(q) > (30 if targets[j][1] in (12, 14) else 14): continue
+    if targets[j][0].distance(q) > (30 if targets[j][1] in (14, 15) else 14): continue
     n = n.split('(')[0].strip()
     if 1 < len(n) <= 26: bag[j].append((n, c, p.get('confidence') or 0))
 shops, real = [], set()
@@ -92,28 +101,29 @@ for j, lst in bag.items():
         l = math.dist(a, b)
         if l < 3.2: continue
         d = ((b[0] - a[0]) / l, (b[1] - a[1]) / l); n = (d[1], -d[0]) if ccw else (-d[1], d[0]); m = Point((a[0] + b[0]) / 2 + n[0] * 3, (a[1] + b[1]) / 2 + n[1] * 3)
-        if any(polyb[k].contains(m) for k in tree.query(m)) and st != 14: continue
+        if any(polyb[k].contains(m) for k in tree.query(m)) and st != 15: continue
         k = rtree.nearest(m); r = rl[k].distance(m) - RD[k][4] / 2
-        if st == 14 and n[1] > -.9: continue
-        if r < 24: sides.append((r + RD[k][5] * 1.5 - min(l, 30) * .1, a, d, n, l))
+        if st == 15 and n[1] > -.9: continue
+        if r < (45 if st == 14 else 24): sides.append((r + RD[k][5] * 1.5 - min(l, 30) * .1, a, d, n, l))
     if not sides: continue
     sides.sort(key=lambda s: s[0]); uniq = {}
     for n, cat, cf in sorted(lst, key=lambda q: -q[2]): uniq.setdefault(n.replace(' ', '').lower(), (n, cat, cf))
     lst = sorted(uniq.values(), key=lambda q: (any(k in q[1] for k in UP), -q[2]))
-    if st == 12: sides = [x for x in sides if x[0] < 40][:8]
-    fh = {1: 3, 2: 3.6, 3: 4, 4: 3.4, 6: 3.6, 12: 5, 14: 5}[st]; nf = max(1, math.floor((h - 1.1) / fh + .5)); fv = (h - 1.1) / nf; it = iter(lst); done = False
+    if st == 14: sides = [x for x in sides if x[0] < 45][:24]
+    fh = {1: 3, 2: 3.6, 3: 4, 4: 3.4, 6: 3.6, 14: 5, 15: 5}[st]; nf = max(1, math.floor((h - 1.1) / fh + .5)); fv = (h - 1.1) / nf; it = iter(lst); done = False
     for fl in range(0, min(nf, 5 if st in (2, 3, 4) else 2)):
-        for sc, a, d, n, l in sides[:8 if st == 12 else 3]:
+        for sc, a, d, n, l in sides[:24 if st == 14 else 3]:
             if fl and (sc > sides[0][0] + 14): continue
-            m = max(1, int(l / (9.5 if st == 12 else 4.4 if fl == 0 else 5.4))); w = l / m
+            m = max(1, int(l / (4.4 if fl == 0 else 5.4))); w = l / m
             if w > 6.4: w = 6.4
             for s in range(m):
-                if fl and random.random() < .35: continue
+                if fl and (st == 14 or random.random() < .35): continue
                 u = (s + .5) * l / m
-                if st == 14 and 60 < u < 118: continue             # 롯데월드 정문 자리
+                if st == 15 and (u < 41 or 60 < u < 118): continue
+                if st == 14 and (-206 < a[0] < -178 or -147 < a[0] < -137): continue   # 상가 입구와 흰 벽             # 롯데월드 정문 자리
                 q = next(it, None)
                 if q is None: done = True; break
-                y = y0 + (fv * .76 + .43 if fl == 0 and st in (1, 2) else (4.1 if st == 14 else fv - .55) if fl == 0 else fl * fv + .38)
+                y = y0 + (fv * .76 + .43 if fl == 0 and st in (1, 2) else (4.1 if st == 15 else 4.35 if st == 14 else fv - .55) if fl == 0 else fl * fv + .38)
                 shops.append([round(a[0] + d[0] * u + n[0] * .16, 2), round(y, 2), round(a[1] + d[1] * u + n[1] * .16, 2), round(math.atan2(n[0], n[1]), 3), round(min(w * .9, 5.2), 2), q[0], q[1], fl])
             if done: break
         if done: break
@@ -149,6 +159,19 @@ for i, l in enumerate(rl):
             while t < o.length:
                 q = o.interpolate(t); q2 = o.interpolate(min(o.length, t + .5)); t += step
                 if q.distance(st0) < 420 and free(q, 1.7, 1.5) and used(q, 3): plaza.append([kind, round(q.x, 1), round(q.y, 1), round(-math.atan2(q2.y - q.y, q2.x - q.x), 2)])
+import os
+CR = [Point((f['geometry']['coordinates'][0] - 127.1025) * K, -(f['geometry']['coordinates'][1] - 37.5126) * 110950) for f in json.load(open(os.path.join(os.path.dirname(PLACE), 'infrastructure.geojson')))['features'] if f['properties'].get('class') == 'crossing' and f['geometry']['type'] == 'Point']
+ct = STRtree(CR)
+for i, l in enumerate(rl):                                        # 차도 가장자리 스테인리스 난간
+    if RD[i][4] < 9 or l.distance(st0) > 300: continue
+    for side in ('left', 'right'):
+        o = l.parallel_offset(RD[i][4] / 2 + .75, side)
+        if o.is_empty or o.geom_type != 'LineString': continue
+        for k in range(int(o.length / 2.2)):
+            a, b = o.interpolate(k * 2.2), o.interpolate(k * 2.2 + 2.2); q = o.interpolate(k * 2.2 + 1.1)
+            if q.distance(st0) > 260 or len(ct.query(q.buffer(11), 'intersects')) or any(j != i and rl[j].distance(q) < RD[j][4] / 2 + .5 for j in rtree.query(q.buffer(20))): continue
+            if any(p.distance(q) < 1 for p in solid) or len(things.query(q.buffer(3.2), 'intersects')) or math.dist((a.x, a.y), (b.x, b.y)) < 1.8 or q.distance(l) > RD[i][4] / 2 + 1: continue
+            plaza.append(['rail', round(q.x, 2), round(q.y, 2), round(-math.atan2(b.y - a.y, b.x - a.x), 3)])
 S('plaza', plaza); print('plaza', len(plaza), [p for p in plaza if p[0] == 'pop'])
 S('buildings', B); S('trees', T); S('lamps', LP); S('props', PR); S('shops', shops)
 print('buildings', len(B), 'trees', len(T), 'shops', len(shops), 'signed', len(real), [s[5] for s in shops if '맥도' in s[5]])
