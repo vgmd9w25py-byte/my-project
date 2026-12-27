@@ -17,5 +17,8 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 열면 현재가와 옵션 미결제 약정을 자동으로 불러오고, 가격대별로 매물과 매수 수요를 합산합니다.
 
 ## 숫자게이트 돌격대
-`game/index.html` — 광고형 숫자 게이트 게임. 브라우저로 열면 바로 실행됩니다. 스테이지, 보스, 영구 강화, 공습, 무한 모드가 있습니다.
-조작은 화면을 좌우로 끌거나 방향키, 공습은 버튼이나 스페이스. 기록은 그 브라우저에만 저장됩니다. 3D는 `game/three.min.js`(three.js r128, MIT)를 씁니다.
+`game/index.html` — 광고형 숫자 게이트 게임. 게이트 모드 360스테이지(12챕터 x 3난이도), 좀비 로드 60스테이지, 무한 모드, 영웅 22명, 뽑기, 상점, 강화.
+- `game/heroes.js` 영웅 데이터, 캐릭터 모형, 공격 모션, 챕터. `game/heroes.html`은 영웅 디자인 시안 페이지.
+- `game/save.js` 세이브. 바뀔 때마다 기기에 이중 저장하고, 클로드에서 열면 계정 저장소에도 올립니다. 저장 형식을 바꿀 때는 `SAVE_V`를 올리고 `clean()`에서 옛 기록을 변환하세요.
+- `node tests/test_save.js` 세이브 유실 시나리오 검사
+- 3D는 `game/three.min.js`(three.js r128, MIT)
