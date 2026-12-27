@@ -158,7 +158,7 @@ button.poor{background:#c3cad6!important;color:#5a6474}
   <div id="tip" hidden>좌우로 끌어서 움직이세요</div>
   <div id="crew"></div><div id="cut" hidden></div><div id="tint" hidden></div>
   <div id="tg" hidden><button id="auto">자동</button><button id="x2">x2</button></div>
-  <button id="strike" aria-label="공습" hidden><span>공습</span></button>
+  <button id="strike" aria-label="화살비" hidden><span>화살비</span></button>
 </div>
 <div id="menu">
   <section id="p-play">
@@ -353,7 +353,7 @@ function start(stage,endless,z){
   clear();
   const lv=endless?1:lvOf(stage,z);
   G={stage,endless,z:!!z,lv,glv:lv,gst:stage,gn:0,part:0,P:0,s0:0,x:0,tx:0,men:startMen(),gun:0,coins:0,sumC:0,sumG:0,kills:0,q:[],safe:0,obj:[],en:[],bl:[],pt:[],bm:[],fire:0,charge:.35,t:0,
-     rage:0,rageV:0,slow:0,fall:[],hs:{},rays:[],est:est0(lv),estGun:0,hard:1,sec:z?((stage-1)%BLOCK)*PART:0,fresh:true,next:22,gap:44,boss:null,speed:z?0:8,wall:1,waveT:0,shake:0,wave:0,over:false,units:[]};
+     rage:0,rageV:0,slow:0,fall:[],rain:[],hs:{},rays:[],est:est0(lv),estGun:0,hard:1,sec:z?((stage-1)%BLOCK)*PART:0,fresh:true,next:22,gap:44,boss:null,speed:z?0:8,wall:1,waveT:0,shake:0,wave:0,over:false,units:[]};
   shotAt.fill(-9);setTheme(themeOf());setCrew();if(z)wave();else fill();
 }
 const themeOf=()=>G.z?CHAPTERS.length+zoneOf(G.stage):stageInfo(G.stage).ch;
@@ -468,12 +468,13 @@ function crateOpen(o){burst(o.x,1,o.d,0xd9964a,22);sfx.good();
   if(o.gift==='gun'){if(G.gun<GUNS.length-1){G.gun++;pop(GUNS[G.gun],o.x,2,o.d)}else G.men=fit(G.men+o.bonus)}
   else{G.men=fit(G.men+o.bonus);pop('+'+fmt(o.bonus),o.x,2,o.d)}
   o.top.kill();drop(o)}
+// 화살비: 궁수 전원이 하늘로 쏜 화살이 앞쪽과 부대 둘레에 다섯 번 쏟아진다
 function airstrike(){
-  if(mode!=='run'||paused||!G||G.over||G.charge<1)return;G.charge=0;G.shake=.6;sfx.boom();
-  const dm=G.men*myDps()*2.2;let pool=dm;
-  for(let i=0;i<9;i++)setTimeout(()=>G&&boom((R()-.5)*8,G.P+7+i*3,2+R()*1.4),i*45);
-  for(const e of [...G.en].sort((a,b)=>a.d-b.d)){if(e.d>G.P+range)continue;if(pool<=0)break;const u=Math.min(pool,e.hp);e.hp-=u;pool-=u;e.fl=1;if(e.hp<=1e-6)kill(e)}
-  if(G.boss){G.boss.hp-=Math.max(0,pool);G.boss.fl=1}
+  if(mode!=='run'||paused||!G||G.over||G.charge<1)return;G.charge=0;shotAt.fill(G.t);sound.play('rain');warn('화살비',1);if(!pref.rain){pref.rain=true;keepPref()}
+  for(let i=0;i<150;i++){const near=R()<.2;G.rain.push({x:(R()-.5)*HALF*1.9,o:near?(R()-.5)*5:3+R()*24,t:-.35-R()*1.2})}
+  for(let i=0;i<5;i++)later(.55+i*.25,()=>{let pool=G.men*myDps()*.5;G.shake=Math.max(G.shake,.16);
+    for(const e of G.en.filter(e=>!e.dead&&e.d<G.P+range).sort((a,b)=>a.d-b.d)){if(pool<=0)break;const u=Math.min(pool,e.hp);pool-=u;zap(e,u)}
+    if(G.boss){G.boss.hp-=Math.max(0,pool);G.boss.fl=1}})
 }
 // 영웅 스킬: 피해량은 부대 화력에 비례한다
 const ray=(x,d,x2,d2,w,col)=>G.rays.length<40&&G.rays.push({x,d,x2,d2,w,col,t:.22});
@@ -542,7 +543,7 @@ function ultimate(c){const f=c.f,e=f.evo,wide=e>2,D=G.men*myDps()*uPow(c.h,c.lv)
 let cutT;function cutin(c,big){if(mode!=='run'||!big&&G.t-(G.cutAt??-9)<5)return;G.cutAt=G.t;if(!big)sfx.ult();const e=$('cut'),u=UNIQ[c.h.id],w=$('tint');e.className=big?'ult':'';w.hidden=!big;if(big){w.style.setProperty('--c',c.f.fx);w.style.animation='none';w.offsetWidth;w.style.animation='';G.slow=.55}e.style.setProperty('--c',RAR[c.h.r].c);e.innerHTML=`<img src="${faceOf(c.h)}" alt=""><b>${big?`<small>${look3(c.h).n}</small>${u.ult}`:u.n}</b>`;e.hidden=false;e.style.animation='none';e.offsetWidth;e.style.animation='';clearTimeout(cutT);cutT=setTimeout(()=>e.hidden=w.hidden=true,big?1700:1050)}
 function wallHit(v){if(G.wall<=0)return gnaw(v*G.est);if(G.safe>0)v*=.2;G.wall=Math.max(0,G.wall-v);G.shake=Math.max(G.shake,.08);sfx.wall();if(G.wall<=0){G.shake=.6;sfx.boom();warn('방어선이 뚫렸습니다')}}
 const hits=[];
-// 자동 전투: 좋은 게이트를 고르고, 상자를 부수고, 보스의 붉은 칸을 피하고, 공습을 쓴다
+// 자동 전투: 좋은 게이트를 고르고, 상자를 부수고, 보스의 붉은 칸을 피하고, 화살비를 쓴다
 let handT=0,px=null;
 function autoPlay(dt){
   if(!pref.auto||!hasPass('auto')||mode!=='run'||px!==null||(handT-=dt)>0)return;
@@ -729,7 +730,8 @@ function draw(dt){
   tag.visible=G.men>0;tag.write(fmt(G.men),'','#0c3f86');tag.position.set(G.x,lobby?2.9:3,z0-(lobby?.3:.9));tag.quaternion.copy(cam.quaternion);
   fort.visible=G.z;fort.position.z=z0-LINE+.5;
   // 날아가는 화살: 살짝 포물선을 그린다. 활이 좋아지면 빛나는 꼬리가 길어진다
-  k=0;shots.material.color.set(SHOT[G.gun]);let aw=cnt.arrow;for(const b of G.bl){if(aw>=500)break;const q=Math.min(1,b.go/34),y=.82+.9*Math.sin(q*3.14)*(1-q*.2),rx=.9*.09*Math.cos(q*3.14);put(arrows,aw,b.x,y,-b.d,1.25+G.gun*.08,0,rx);arrows.setColorAt(aw++,C.set(SHOT[G.gun]));put(shots,k++,b.x,y,-b.d+1.1,1+G.gun*.35,0,rx,1+G.gun*.35,.7+G.gun*.2)}done(shots,k);done(arrows,aw);
+  k=0;shots.material.color.set(SHOT[G.gun]);let aw=cnt.arrow;for(const b of G.bl){if(aw>=500)break;const q=Math.min(1,b.go/34),y=.82+.9*Math.sin(q*3.14)*(1-q*.2),rx=.9*.09*Math.cos(q*3.14);put(arrows,aw,b.x,y,-b.d,1.25+G.gun*.08,0,rx);arrows.setColorAt(aw++,C.set(SHOT[G.gun]));put(shots,k++,b.x,y,-b.d+1.1,1+G.gun*.35,0,rx,1+G.gun*.35,.7+G.gun*.2)}done(shots,k);
+  for(const q of G.rain){q.t+=dt;if(q.t<0||aw>=500)continue;const h=Math.max(0,1-q.t/.34);if(!q.hit&&!h){q.hit=1;burst(q.x,.2,G.P+q.o,0xfff0b0,1)}put(arrows,aw,q.x,.45+h*13,-(G.P+q.o-h*3),1.5,0,-1.35);arrows.setColorAt(aw++,C.set(h?0xfff0a0:0xffffff))}G.rain=G.rain.filter(q=>q.t<.75);done(arrows,aw);
   for(const q of G.rays)q.t-=dt;G.rays=G.rays.filter(q=>q.t>0);k=0;for(const q of G.rays){const dx=q.x2-q.x,dd=q.d2-q.d,w=q.w*q.t*5;put(rays,k,q.x+dx/2,1,-(q.d+dd/2),w,Math.atan2(-dx,dd),0,w,Math.hypot(dx,dd));rays.setColorAt(k++,C.set(q.col))}done(rays,k);
   for(const p of G.pt){p.t-=dt;p.vy-=16*dt;p.x+=p.vx*dt;p.y=Math.max(.08,p.y+p.vy*dt);p.d+=p.vd*dt}
   G.pt=G.pt.filter(p=>p.t>0);k=0;for(const p of G.pt){put(bits,k,p.x,p.y,-p.d,Math.min(1,p.t*3),p.t*9);bits.setColorAt(k++,C.set(p.col))}done(bits,k);
@@ -766,7 +768,7 @@ function hud(){const p=$('prog'),B=G.boss,i=p.children[0],b=p.children[1],m=mode
   if(m){$('wall').hidden=true;$('gun').textContent='';return}
   const f=B?B.hp/B.max:G.endless?(G.P%352)/352:G.z?((G.sec-1)%PART+1-clamp(G.waveT/WAVE,0,1))/PART:(G.P-G.s0)/Math.max(1,(G.obj.find(o=>o.k==='mark'&&!o.used)?.d||G.P+1)-G.s0);i.style.width=`calc(${clamp(f,0,1)*100}% - 6px)`;
   b.textContent=B?`${B.f.n} ${fmt(Math.max(0,B.hp))}`:G.endless?`${Math.floor(G.P)}m`:`${sName(G.stage,G.z)} / ${DLEN}`;
-  {const n=G.en.reduce((a,e)=>a+(e.on?1:0),0);$('gun').textContent=`${GUNS[G.gun]}, 병력 한도 ${fmt(limit())}`+(n?`, ${G.z&&G.wall>0?'방어선 공격 중':'쫓아오는 적'} ${n}`:'')}$('wall').hidden=!G.z;if(G.z){$('wall').firstElementChild.style.width=G.wall*100+'%';$('wall').lastElementChild.textContent=`방어선 ${Math.ceil(G.wall*100)}%`}$('strike').style.setProperty('--p',G.charge*100+'%');$('strike').classList.toggle('ready',G.charge>=1);
+  {const n=G.en.reduce((a,e)=>a+(e.on?1:0),0);$('gun').textContent=`${GUNS[G.gun]}, 병력 한도 ${fmt(limit())}`+(n?`, ${G.z&&G.wall>0?'방어선 공격 중':'쫓아오는 적'} ${n}`:'')}$('wall').hidden=!G.z;if(G.z){$('wall').firstElementChild.style.width=G.wall*100+'%';$('wall').lastElementChild.textContent=`방어선 ${Math.ceil(G.wall*100)}%`}$('strike').style.setProperty('--p',G.charge*100+'%');$('strike').classList.toggle('ready',G.charge>=1);if(G.charge>=1&&!pref.rain&&!G.told&&mode==='run'){G.told=1;toast('화살비 준비 완료! 버튼을 누르면 쏟아집니다')}
   crew.forEach((c,k)=>{const e=$('crew').children[k];if(e)e.lastChild.style.height=(c.h.cd?clamp(c.t/c.h.cd,0,1)*100:0)+'%'})}
 let toastT;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,1500)}
 function lobby(){em?start(1,true):zm?start(zsel(),false,true):start(sel,false)}
