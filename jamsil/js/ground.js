@@ -27,7 +27,7 @@ export function groundMat(name, scale, o = {}) {
 export const mats = {};
 export function buildGround(scene, d) {
   Object.assign(mats, {
-    road: groundMat('asphalt', .22, { rough: .9, ns: .7, frag: 'diffuseColor.rgb*=vec3(2.25,2.15,2.0);', roughFrag: 'roughnessFactor*=.86+.14*gn(vW*.3);' }),
+    road: groundMat('asphalt', .22, { rough: .9, ns: .7, frag: 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33))),.6)*vec3(4.7,4.35,4.12);', roughFrag: 'roughnessFactor*=.86+.14*gn(vW*.3);' }),
     walk: groundMat('paver', .25, { ns: .9, frag: 'diffuseColor.rgb*=vec3(1.55,1.5,1.42);' }), pave: groundMat('concrete', .12, { color: 0xffffff, ns: .6, key: 'v', frag: 'vec2 tq=vW/vec2(.9,.45);tq.x+=.5*mod(floor(tq.y),2.);vec2 ti=floor(tq),jf=abs(fract(tq)-.5)*vec2(.9,.45);float jw=fwidth(vW.x)+fwidth(vW.y),jv=1.-smoothstep(.05,.35,jw);float jn=max(smoothstep(.4465-jw,.449,jf.x),smoothstep(.2215-jw,.224,jf.y))*jv;float tn=fract(sin(dot(ti,vec2(12.9898,78.233)))*43758.5);diffuseColor.rgb*=vec3(1.08,1.04,.98)*mix(1.,.86+.24*tn,1.-smoothstep(.3,1.2,jw))*mix(1.,.93,step(.86,tn))*(1.-.42*jn);' }), path: groundMat('asphalt', .3, { key: 'r', ns: .5, frag: 'diffuseColor.rgb*=vec3(4.4,1.75,1.25);' }),
     grass: groundMat('grass', .3, { ns: .8, color: 0xffffff, frag: 'diffuseColor.rgb*=mix(mix(vec3(1.45,1.75,.95),vec3(2.1,2.0,1.15),gn(vW*.05+7.)),mix(vec3(2.5,1.62,1.25),vec3(2.0,1.25,.95),gn(vW*.09+3.)),uWinter);' }),
     pitch: groundMat('concrete', .1, { key: 'p', color: 0xb8623e, ns: .8 }), curb: new THREE.MeshStandardMaterial({ color: 0x9c9a94, roughness: .85 })

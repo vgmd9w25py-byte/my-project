@@ -8,14 +8,14 @@ const CLOUD = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
-uniform float uNight,uTime,uCloud;uniform vec3 uSunCol;
+uniform float uNight,uTime,uCloud,uEnv;uniform vec3 uSunCol;
 `;
 export class Atmosphere {
   constructor(scene, renderer) {
     this.scene = scene; this.r = renderer;
     const sky = this.sky = new Sky(); sky.scale.setScalar(9000);
     const m = sky.material, u = m.uniforms; u.turbidity.value = 3.2; u.rayleigh.value = 1.25; u.mieCoefficient.value = .004; u.mieDirectionalG.value = .82;
-    Object.assign(u, U, { uCloud: { value: .5 }, uSunCol: { value: new THREE.Color() } });
+    Object.assign(u, U, { uCloud: { value: .5 }, uSunCol: { value: new THREE.Color() }, uEnv: { value: 0 } });
     // 구름, 별, 밤하늘을 대기 산란 위에 얹는다
     m.fragmentShader = m.fragmentShader.replace('void main() {', CLOUD + 'void main() {')
       .replace(/gl_FragColor = vec4\( retColor, 1.0 \);/, `
@@ -31,6 +31,7 @@ export class Atmosphere {
           vec3 cc=mix(mix(vec3(.38,.43,.52),vec3(1.),lit)*uSunCol,vec3(.022,.024,.032),uNight);
           retColor=mix(retColor,cc,cov*.9*smoothstep(.012,.16,dd.y));
         }
+        retColor=mix(retColor,vec3(dot(retColor,vec3(.3,.5,.2)))*vec3(1.,1.,1.02),max(uEnv,.16*(1.-uNight)));
         gl_FragColor=vec4(retColor,1.0);`);
     scene.add(sky);
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; scene.add(this.sun, this.sun.target);
@@ -51,7 +52,7 @@ export class Atmosphere {
     this.hemi.color.setRGB(lerp(.35, .95, day), lerp(.42, .90, day), lerp(.62, .84, day)); this.hemi.groundColor.setRGB(lerp(.5, .42, day), lerp(.36, .4, day), lerp(.22, .36, day));
     this.scene.fog.color.setRGB(lerp(.030, lerp(.58, .80, low), day), lerp(.034, lerp(.69, .62, low), day), lerp(.052, lerp(.82, .50, low), day));
     if (Math.abs(h - this.last) > .12) {
-      this.last = h; const p = this.sky.parent; if (!this.gd) { const g = new THREE.CircleGeometry(9000, 48); g.rotateX(-Math.PI / 2); this.gd = new THREE.Mesh(g, new THREE.MeshBasicMaterial()); this.gd.position.y = -40; this.es.add(this.gd); this.ct = new THREE.Group(); for (let k = 0; k < 150; k++) { const f = n => { const v = Math.sin(k * 91.7 + n * 47.3) * 9871.3; return v - Math.floor(v); }, a = k / 150 * 6.2832, R = 420 + f(1) * 500, h = 30 + f(2) ** 2 * 170, b = new THREE.Mesh(new THREE.BoxGeometry(26 + f(3) * 50, h, 30), new THREE.MeshBasicMaterial()); b.position.set(Math.cos(a) * R, h / 2 - 40, Math.sin(a) * R); b.rotation.y = -a + 1.57; b.userData.g = .20 + f(4) * .28; this.ct.add(b); } this.es.add(this.ct); } this.gd.material.color.setRGB(.34, .32, .29).multiplyScalar(lerp(.05, 1, day) * lerp(1, .6, low)); for (const b of this.ct.children) { const g = b.userData.g * lerp(.05, 1, day), k = 1 + .6 * Math.max(0, -(b.position.x * this.dir.x + b.position.z * this.dir.z) / 700); b.material.color.setRGB(g * k, g * k * .97, g * k * .93); } this.es.add(this.sky); this.rt?.dispose(); this.rt = this.pm.fromScene(this.es, .01, 1, 20000); p.add(this.sky);
+      this.last = h; const p = this.sky.parent; if (!this.gd) { const g = new THREE.CircleGeometry(9000, 48); g.rotateX(-Math.PI / 2); this.gd = new THREE.Mesh(g, new THREE.MeshBasicMaterial()); this.gd.position.y = -40; this.es.add(this.gd); this.ct = new THREE.Group(); for (let k = 0; k < 150; k++) { const f = n => { const v = Math.sin(k * 91.7 + n * 47.3) * 9871.3; return v - Math.floor(v); }, a = k / 150 * 6.2832, R = 420 + f(1) * 500, h = 30 + f(2) ** 2 * 170, b = new THREE.Mesh(new THREE.BoxGeometry(26 + f(3) * 50, h, 30), new THREE.MeshBasicMaterial()); b.position.set(Math.cos(a) * R, h / 2 - 40, Math.sin(a) * R); b.rotation.y = -a + 1.57; b.userData.g = .20 + f(4) * .28; this.ct.add(b); } this.es.add(this.ct); } this.gd.material.color.setRGB(.34, .32, .29).multiplyScalar(lerp(.05, 1, day) * lerp(1, .6, low)); for (const b of this.ct.children) { const g = b.userData.g * lerp(.05, 1, day), k = 1 + .6 * Math.max(0, -(b.position.x * this.dir.x + b.position.z * this.dir.z) / 700); b.material.color.setRGB(g * k, g * k * .97, g * k * .93); } this.es.add(this.sky); this.rt?.dispose(); this.sky.material.uniforms.uEnv.value = .62; this.rt = this.pm.fromScene(this.es, .01, 1, 20000); this.sky.material.uniforms.uEnv.value = 0; p.add(this.sky);
       this.envI = lerp(1.3, 1.0, day); this.inside(this.ind);
     }
   }

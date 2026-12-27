@@ -62,3 +62,12 @@ export function bar(geo, a, b, r, ex, seg = 6) {
   geo.add(g, new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5), q, new THREE.Vector3(r, l, r)), ex);
 }
 export const mesh = (geo, mat, sh = true) => { const m = new THREE.Mesh(geo.build ? geo.build() : geo, mat); m.castShadow = sh; m.receiveShadow = true; return m; };
+// 판재 외벽 무늬: 줄눈과 판마다 조금씩 다른 톤 (n×n 장)
+export function panelTex(n, base, joint, v = 5, jw = 3, sub = 0) {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), s = 512 / n, R = rng(n * 31 + base[0]);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const d = (R() - .5) * 2 * v; g.fillStyle = `rgb(${base.map(q => Math.round(q + d)).join()})`; g.fillRect(i * s, j * s, s + 1, s + 1); }
+  for (let k = 0; k < 5000; k++) { g.fillStyle = R() < .5 ? 'rgba(0,0,0,.035)' : 'rgba(255,255,255,.045)'; const q = 1 + R() * 3; g.fillRect(R() * 512, R() * 512, q, q); } for (let k = 0; k < 60; k++) { g.fillStyle = 'rgba(70,60,50,.028)'; const q = 4 + R() * 16; g.fillRect(R() * 512, R() * 512, q, 60 + R() * 200); }
+  if (sub) { g.strokeStyle = 'rgba(60,64,66,.22)'; g.lineWidth = 1.5; for (let k = 0; k <= n * sub; k++) { g.beginPath(); g.moveTo(k * s / sub, 0); g.lineTo(k * s / sub, 512); g.moveTo(0, k * s / sub); g.lineTo(512, k * s / sub); g.stroke(); } }
+  g.strokeStyle = joint; g.lineWidth = jw; for (let k = 0; k <= n; k++) { g.beginPath(); g.moveTo(k * s, 0); g.lineTo(k * s, 512); g.moveTo(0, k * s); g.lineTo(512, k * s); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}

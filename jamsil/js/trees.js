@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { tex, Geo, rng, U, clamp } from './util.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // 0 느티/플라타너스 1 은행 2 벚나무(만개) 3 소나무
-const SP = [{ leaf: 'plane', h: 11, tr: .20, start: .30, w: 3.9, n: 190, s: 2.0, tint: 0xd4dcb8 }, { leaf: 'ginkgo', h: 11.5, tr: .17, start: .24, w: 2.7, n: 170, s: 1.7, tint: 0xe4e8c0 }, { leaf: 'cherry', h: 7.2, tr: .20, start: .30, w: 4.2, n: 200, s: 1.75, tint: 0xffffff }, { leaf: 'pine', h: 10.5, tr: .20, start: .48, w: 2.9, n: 150, s: 1.7, tint: 0xc8d4b8 }];
+const SP = [{ leaf: 'plane', h: 11, tr: .20, start: .30, w: 3.9, n: 190, s: 2.0, tint: 0xd4dcb8 }, { leaf: 'ginkgo', h: 11.5, tr: .17, start: .24, w: 2.7, n: 170, s: 1.7, tint: 0xe4e8c0 }, { leaf: 'cherry', h: 7.2, tr: .20, start: .30, w: 4.2, n: 200, s: 1.75, tint: 0xffffff }, { leaf: 'pine', h: 11.5, tr: .19, start: .62, w: 3.1, n: 170, s: 1.35, tint: 0xc8d4b8 }];
 function species(o, seed) {
   const R = rng(seed), wood = new Geo(), twig = new Geo(), leaf = new Geo(), tips = [], up = new THREE.Vector3(0, 1, 0);
   const limb = (a, d, len, r0, r1, depth) => {
@@ -41,7 +41,7 @@ export class Forest {
   }
   // 계절: 종마다 [잎 텍스처, 색] 또는 null(앙상한 가지)
   setSeason(k) {
-    const T = { winter: [null, null, null, ['pine', [.72, .74, .62]]], blossom: [['plane', [1.0, 1.15, .62]], ['ginkgo', [1.0, 1.15, .6]], ['cherry', [1, 1, 1]], ['pine', [.78, .83, .72]]], summer: [['plane', [.72, .80, .58]], ['ginkgo', [.78, .84, .6]], ['zelkova', [.72, .80, .56]], ['pine', [.78, .83, .72]]], autumn: [['plane', [1.7, .92, .42]], ['ginkgo', [2.0, 1.35, .28]], ['zelkova', [1.9, .72, .36]], ['pine', [.78, .83, .72]]] }[k];
+    const T = { winter: [null, null, null, ['pine', [.36, .35, .33]]], blossom: [['plane', [1.0, 1.15, .62]], ['ginkgo', [1.0, 1.15, .6]], ['cherry', [1, 1, 1]], ['pine', [.78, .83, .72]]], summer: [['plane', [.72, .80, .58]], ['ginkgo', [.78, .84, .6]], ['zelkova', [.72, .80, .56]], ['pine', [.78, .83, .72]]], autumn: [['plane', [1.7, .92, .42]], ['ginkgo', [2.0, 1.35, .28]], ['zelkova', [1.9, .72, .36]], ['pine', [.78, .83, .72]]] }[k];
     this.bare = T.map(t => !t); this.sp.forEach((s, i) => { const t = T[i]; if (t) { s.lm.map = this.maps[t[0]]; s.lm.color.setRGB(...t[1]); const D = this.near[i]?.[1].customDepthMaterial; if (D) D.map = s.lm.map; } if (this.near[i]) { this.near[i][1].visible = !!t; this.near[i][2].visible = !t; } if (s.im) { s.im.alphaTest = t ? .38 : .16; s.im.needsUpdate = true; } });
     if (this.sp[0].rt) this.bake(); U.uWinter.value = k === 'winter' ? 1 : k === 'autumn' ? .35 : 0;
   }
