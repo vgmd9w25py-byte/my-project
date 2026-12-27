@@ -12,9 +12,19 @@ import {
 } from '../desk';
 import { date, t, tr } from '../i18n';
 import type { Outcome, Question } from '../questions';
+import { Needs } from './Help';
+import type { Need } from './Ticket';
 
 /** 이벤트 담당의 의견. 우세한 쪽 근거와 반대 근거를 같은 크기로 보여 줍니다. */
-export function Desk({ question, outcome }: { question: Question; outcome: Outcome }) {
+export function Desk({
+  question,
+  outcome,
+  onNeed,
+}: {
+  question: Question;
+  outcome: Outcome;
+  onNeed: (need: Need) => void;
+}) {
   const view = opinion(question);
   const yes = deskRange(question, outcome);
   if (!yes) return null;
@@ -42,6 +52,10 @@ export function Desk({ question, outcome }: { question: Question; outcome: Outco
           title={t('Why that could be wrong', '틀릴 수 있는 이유')}
           fact={strongest(side === 'yes' ? 'no' : 'yes')}
         />
+      </div>
+      <div className="start">
+        <h3>{t('How can I help?', '무엇을 도와드릴까요?')}</h3>
+        <Needs onPick={onNeed} />
       </div>
       <small>{changeText(question.series, question.month)}</small>
       <details className="record">
@@ -137,7 +151,8 @@ export function Asks({
               aria-expanded={open === ask.id}
               onClick={() => setOpen(open === ask.id ? null : ask.id)}
             >
-              {ask.text}
+              <span>{ask.text}</span>
+              {ask.tier === 'premium' && <em>{t('Premium', '프리미엄')}</em>}
             </button>
             {reply && (
               <div className="answer">

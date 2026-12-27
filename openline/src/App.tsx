@@ -4,7 +4,7 @@ import { Positions } from './components/Positions';
 import { QuestionPage } from './components/QuestionPage';
 import { emptyDraft, priceOf, type Draft } from './components/Ticket';
 import { saveLang, savedLang, setLang, t, type Lang } from './i18n';
-import { usePositions } from './positions';
+import { usePositions, type Position } from './positions';
 import { questions } from './questions';
 import { nowcast } from './stats';
 import { useWatched } from './watched';
@@ -39,13 +39,25 @@ export function App({ saved }: { saved: Saved }) {
   }, [drafts, sheet]);
 
   const question = questions.find((q) => q.id === page);
-  const draftOf = (id: string) =>
-    drafts[id] ?? emptyDraft(questions.find((q) => q.id === id)!.start);
+  const start = (id: string) => emptyDraft(questions.find((q) => q.id === id)!.start);
+  const draftOf = (id: string): Draft => ({ ...start(id), ...drafts[id] });
   const change = (id: string, part: Partial<Draft>) =>
-    setDrafts((all) => ({
-      ...all,
-      [id]: { ...(all[id] ?? emptyDraft(questions.find((q) => q.id === id)!.start)), ...part },
-    }));
+    setDrafts((all) => ({ ...all, [id]: { ...start(id), ...all[id], ...part } }));
+  /** 저장한 포지션을 오늘 자료로 다시 점검합니다. */
+  const recheck = (position: Position) => {
+    change(position.question, {
+      ...start(position.question),
+      need: 'hold',
+      outcome: position.outcome,
+      side: position.side,
+      price: String(position.price),
+      reason: position.reason,
+      position: position.id,
+      checked: true,
+    });
+    setSheet(true);
+    open(position.question);
+  };
   const open = (id: string) => {
     location.hash = id;
   };
@@ -92,6 +104,10 @@ export function App({ saved }: { saved: Saved }) {
           draft={draftOf(question.id)}
           sheet={sheet}
           watched={watched.includes(question.id)}
+          positions={positions.filter(
+            (p) => p.question === question.id && question.outcomes.some((o) => o.id === p.outcome),
+          )}
+          onRecheck={recheck}
           onSheet={setSheet}
           onDraft={(part) => change(question.id, part)}
           onWatch={(on) => watch(question.id, on)}
@@ -121,6 +137,7 @@ export function App({ saved }: { saved: Saved }) {
       ) : page === 'positions' ? (
         <Positions
           positions={positions}
+          onRecheck={recheck}
           onRemove={(id) => setPositions(positions.filter((p) => p.id !== id))}
         />
       ) : (
@@ -133,6 +150,8 @@ export function App({ saved }: { saved: Saved }) {
               outcome,
               side,
               decision: null,
+              need: 'price',
+              position: null,
               ...(!same && { price: '', checked: false }),
             });
             setSheet(true);

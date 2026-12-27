@@ -1,19 +1,23 @@
 import { useRef } from 'react';
 import { facts, pct, releaseText, SOURCE_URL, type Side } from '../check';
 import { date, t, tr } from '../i18n';
+import type { Position } from '../positions';
 import type { Question } from '../questions';
 import { actuals, asOf } from '../stats';
 import { Chart } from './Chart';
 import { Desk } from './Desk';
+import { Help } from './Help';
 import { Star, Stats } from './Home';
 import { Outcomes } from './Outcomes';
-import { Facts, Ticket, type Draft } from './Ticket';
+import { emptyDraft, Facts, Ticket, type Draft, type Need } from './Ticket';
 
 export function QuestionPage({
   question,
   draft,
   sheet,
   watched,
+  positions,
+  onRecheck,
   onSheet,
   onDraft,
   onSave,
@@ -24,6 +28,9 @@ export function QuestionPage({
   /** 좁은 화면에서 점검창이 열려 있는지 */
   sheet: boolean;
   watched: boolean;
+  /** 이 질문에 저장해 둔 포지션 */
+  positions: Position[];
+  onRecheck: (position: Position) => void;
   onSheet: (open: boolean) => void;
   onDraft: (change: Partial<Draft>) => void;
   onSave: () => void;
@@ -37,10 +44,13 @@ export function QuestionPage({
       outcome: id,
       side,
       decision: null,
+      ...(question.desk && !draft.checked && { need: 'price' as const }),
       ...(id !== draft.outcome && { price: '', checked: false }),
     });
     onSheet(true);
   };
+  const start = (need: Need | null) =>
+    onDraft({ ...emptyDraft(draft.outcome), need, rulesRead: draft.rulesRead });
   const close = () => {
     onSheet(false);
     openButton.current?.focus();
@@ -67,7 +77,14 @@ export function QuestionPage({
           line={'above' in outcome ? outcome.above : null}
           band={question.desk}
         />
-        <Desk question={question} outcome={outcome} />
+        <Desk
+          question={question}
+          outcome={outcome}
+          onNeed={(need) => {
+            start(need);
+            onSheet(true);
+          }}
+        />
 
         <section>
           <h2>{t('Outcomes', '결과')}</h2>
@@ -150,22 +167,44 @@ export function QuestionPage({
 
       <div className={`slot${sheet ? ' open' : ''}`}>
         <button className="scrim" tabIndex={-1} aria-hidden="true" onClick={close} />
-        <aside aria-label={t('Check', '점검')} onKeyDown={(e) => e.key === 'Escape' && close()}>
+        <aside
+          aria-label={question.desk ? t('Inflation desk', '물가 담당') : t('Check', '점검')}
+          onKeyDown={(e) => e.key === 'Escape' && close()}
+        >
           <button className="close" onClick={close}>
             {t('Close', '닫기')}
           </button>
-          <Ticket
-            question={question}
-            draft={draft}
-            onChange={onDraft}
-            onSave={onSave}
-            onWatch={() => onWatch(true)}
-          />
+          {question.desk ? (
+            <Help
+              question={question}
+              draft={draft}
+              positions={positions}
+              onChange={onDraft}
+              onNeed={start}
+              onOpenPosition={onRecheck}
+              onSave={onSave}
+              onWatch={() => onWatch(true)}
+            />
+          ) : (
+            <Ticket
+              question={question}
+              draft={draft}
+              onChange={onDraft}
+              onSave={onSave}
+              onWatch={() => onWatch(true)}
+            />
+          )}
         </aside>
       </div>
       <div className="bar">
         <button ref={openButton} className="primary" onClick={() => onSheet(true)}>
-          {t('Check', '점검하기')}: {tr(outcome.label)}
+          {question.desk ? (
+            t('Get help from the inflation desk', '물가 담당에게 도움받기')
+          ) : (
+            <>
+              {t('Check', '점검하기')}: {tr(outcome.label)}
+            </>
+          )}
         </button>
       </div>
     </main>

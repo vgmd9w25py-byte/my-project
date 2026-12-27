@@ -1,4 +1,4 @@
-import type { Side } from './check';
+import type { Line, Side } from './check';
 import { date, t, tr } from './i18n';
 import type { Outcome, Question } from './questions';
 import {
@@ -327,3 +327,33 @@ export const changeText = (series: Series, month: string) => {
       )
     : t('The estimate hasn’t moved yet', '추정치가 아직 바뀌지 않았어요');
 };
+
+/** 점검 결과를 담당의 두 문장으로: 지금 판단과 먼저 볼 것. 사고팔라고 하지 않습니다. */
+export function advice(
+  question: Question,
+  outcome: Outcome,
+  side: Side,
+  lines: Line[],
+  holding: boolean,
+) {
+  const mine = forSide(deskRange(question, outcome)!, side);
+  const pick = side === 'yes' ? t('Yes', '예') : t('No', '아니오');
+  const at = rangeText(mine);
+  const first = lines.filter((line) => line.status === 'caution').map((line) => line.label);
+  return {
+    headline:
+      mine.low > 50
+        ? holding
+          ? t(`The data still favours ${pick}, at ${at}.`, `지금도 ‘${pick}’가 ${at}로 우세해요.`)
+          : t(`The data favours ${pick}, at ${at}.`, `‘${pick}’가 ${at}로 우세해요.`)
+        : mine.high < 50
+          ? t(
+              `The data leans against ${pick}, at ${at}.`,
+              `자료는 ‘${pick}’의 반대쪽이에요. 가능성은 ${at}예요.`,
+            )
+          : t(`It’s close: ${pick} is at ${at}.`, `팽팽해요. ‘${pick}’는 ${at}예요.`),
+    next: first.length
+      ? t(`Look at these first: ${first.join(', ')}.`, `먼저 볼 것: ${first.join(', ')}`)
+      : t('Nothing else stands out.', '그 밖에 걸리는 점은 없어요.'),
+  };
+}

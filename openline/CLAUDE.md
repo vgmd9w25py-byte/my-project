@@ -15,6 +15,7 @@ npm run build    # 타입 검사 후 dist/index.html 한 파일로 빌드
 - `src/stats.ts` — 공식 발표치와 추정치, 과거 기록 계산
 - `src/check.ts` — 근거와 다섯 줄 점검의 확인됨/주의/모름 판정. AI 대화를 연결할 때 바꿀 곳
 - `src/desk.ts` — `desk: true`인 질문의 확률 범위, 과거 성적, 이어지는 질문과 답. AI가 아니라 계산
+- `src/components/Help.tsx` — 담당이 상황(고민 중/가격 있음/들고 있음)을 묻고 이끄는 창. `desk: true`인 질문에서 `Ticket` 대신 쓰임
 - `src/components/Ticket.tsx` — 쪽·가격 입력 → 다섯 줄 → 결정 → 포지션 저장. 화면의 나머지와 `Draft`로만 이어짐
 - `src/i18n.ts` — `t(영어, 한국어)`로 두 언어를 함께 적음. 한국어는 검토용
 

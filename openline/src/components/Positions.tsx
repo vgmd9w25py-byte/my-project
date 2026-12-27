@@ -7,9 +7,11 @@ import { nowcast } from '../stats';
 
 export function Positions({
   positions,
+  onRecheck,
   onRemove,
 }: {
   positions: Position[];
+  onRecheck: (position: Position) => void;
   onRemove: (id: string) => void;
 }) {
   const [copied, setCopied] = useState('');
@@ -67,7 +69,12 @@ export function Positions({
                       {releaseText(question)}
                     </small>
                   </div>
-                  <button onClick={() => onRemove(position.id)}>{t('Delete', '삭제')}</button>
+                  <div className="actions">
+                    <button onClick={() => onRecheck(position)}>
+                      {t('Check again', '다시 점검')}
+                    </button>
+                    <button onClick={() => onRemove(position.id)}>{t('Delete', '삭제')}</button>
+                  </div>
                 </li>
               );
             })}

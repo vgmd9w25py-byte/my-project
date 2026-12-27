@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { check, facts, type Side } from './check';
-import { answer, asks, deskRange, forSide, range, trackRecord } from './desk';
+import { advice, answer, asks, deskRange, forSide, range, trackRecord } from './desk';
 import { questions } from './questions';
 import { actuals, misses, moves, nowcast, nowcastMonth, record, rounded } from './stats';
 
@@ -128,5 +128,15 @@ describe('물가 담당', () => {
   it('시험하지 않은 질문에는 확률을 붙이지 않는다', () => {
     for (const q of questions.filter((q) => !q.desk))
       for (const o of q.outcomes) expect(deskRange(q, o)).toBeNull();
+  });
+
+  it('도움말은 어느 결과와 쪽에서도 판단과 먼저 볼 것을 말한다', () => {
+    for (const o of cpi.outcomes)
+      for (const side of ['yes', 'no'] as const) {
+        const lines = check(cpi, o, side, 62, false, before);
+        const view = advice(cpi, o, side, lines, false);
+        expect(view.headline).toContain('%');
+        expect(view.next).toContain('Rules');
+      }
   });
 });
