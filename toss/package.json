@@ -1,0 +1,19 @@
+{
+  "name": "gate-squad-toss",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs && ait build",
+    "test": "node build.mjs --test && node test.mjs",
+    "deploy": "ait deploy"
+  },
+  "dependencies": {
+    "@apps-in-toss/web-framework": "3.13.0"
+  },
+  "devDependencies": {
+    "@fontsource/jua": "^5.0.0",
+    "@fontsource/noto-sans-kr": "^5.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

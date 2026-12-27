@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap">
 <style>
-:root{color-scheme:light;--ink:#10243f;--blue:#1677f2;--red:#e5303c;--gold:#ffc928;--big:Jua,"Noto Sans KR",sans-serif}
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);color-scheme:light;--ink:#10243f;--blue:#1677f2;--red:#e5303c;--gold:#ffc928;--big:Jua,"Noto Sans KR",sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#58bdf0;color:var(--ink);font:700 16px/1.4 "Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .round.warn{background:#ffd23c}
 #menu{--line:#1b1730}
 #menu button,.pullbg button{border:3px solid #1b1730}
-.sheet{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));padding:0 12px 10px}
+.sheet{position:fixed;left:0;right:0;bottom:calc(68px + var(--sb));padding:0 12px 10px}
 .sheet>div{max-width:560px;margin:auto;background:#fff;border:3px solid #1b1730;border-radius:22px;padding:10px 12px 14px}
 .diff{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .diff button{background:#e8eef6;border-radius:12px;font:400 17px var(--big)}
@@ -49,12 +49,12 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .road small{display:block;font-size:14px;color:#5a6780}
 .bar{position:relative;height:20px;border:3px solid #1b1730;border-radius:12px;background:#dfe5ee;margin:6px 0 24px}.bar i{display:block;height:100%;border-radius:8px;background:var(--c)}
 .bar u{position:absolute;top:-3px;height:20px;border-left:3px solid #1b1730;text-decoration:none;white-space:nowrap}.bar u{padding:0;font:700 12px/1 "Noto Sans KR",sans-serif;text-indent:-28px;padding-top:23px;width:0}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#2b2459;border-top:3px solid #1b1730;padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#2b2459;border-top:3px solid #1b1730;padding-bottom:var(--sb);display:flex;justify-content:center}
 .tabs button{flex:1;max-width:130px;height:65px;border:0!important;border-radius:0;background:none;color:#cfc6ff;font:400 17px var(--big);padding:0;display:grid;place-items:center;align-content:center;gap:2px;position:relative}
 .tabs svg{width:26px;height:26px;fill:currentColor}
 .tabs .on{background:#ff5b7f;color:#fff}
 .tabs .dot::after{content:"";position:absolute;top:8px;right:calc(50% - 22px);width:12px;height:12px;border-radius:50%;background:#ffd23c;border:2px solid #1b1730}
-.page{position:fixed;inset:0 0 calc(68px + env(safe-area-inset-bottom));overflow-y:auto;padding:72px 14px 24px;background:#7fd0f7;overscroll-behavior:contain;touch-action:pan-y}
+.page{position:fixed;inset:0 0 calc(68px + var(--sb));overflow-y:auto;padding:72px 14px 24px;background:#7fd0f7;overscroll-behavior:contain;touch-action:pan-y}
 .page>*{max-width:720px;margin-left:auto;margin-right:auto}
 .page h2{font:400 34px/1.05 var(--big);margin-top:0;margin-bottom:12px}
 .page h3{font:400 21px var(--big);margin-top:20px;margin-bottom:8px}
@@ -107,7 +107,7 @@ button.poor{background:#c3cad6!important;color:#5a6474}
 @keyframes flip{from{transform:scale(0) rotate(-20deg);opacity:0}}
 .pullbg .two{width:min(100%,420px);margin:0}
 @media(max-width:480px){.pullbg .res.ten{grid-template-columns:repeat(3,minmax(0,1fr))}.pullbg .res.ten .hc:last-child{grid-column:2}.pullbg .res.ten .hc{font-size:14px}.pullbg .res.ten img{width:78%;margin:auto}}
-#squad{position:absolute;left:12px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 66px);display:flex;flex-wrap:wrap-reverse;gap:4px;width:196px}
+#squad{position:absolute;left:12px;bottom:calc(max(24px,var(--sb)) + 66px);display:flex;flex-wrap:wrap-reverse;gap:4px;width:196px}
 #squad div{width:36px;height:36px;border-radius:10px;border:2px solid #1b1730;background:var(--c);overflow:hidden}#squad .in{box-shadow:0 0 0 2px #fff}#squad .new{animation:flip .4s cubic-bezier(.2,1.6,.5,1)}#squad img{width:100%;height:100%;object-fit:contain;display:block}
 @keyframes puls{to{transform:scale(1.07)}}
 #got{position:absolute;left:0;right:0;top:19%;display:grid;justify-items:center;pointer-events:none;text-align:center;font:400 22px/1.15 var(--big);color:#fff;-webkit-text-stroke:6px #1b1730;paint-order:stroke fill;animation:got 1s both}#got img{width:92px;height:92px;object-fit:contain;border:4px solid #1b1730;border-radius:22px;background:radial-gradient(#fff,var(--c) 75%);-webkit-text-stroke:0}#got b{font-weight:400;font-size:19px;color:#ffe66a}
@@ -151,7 +151,7 @@ button.poor{background:#c3cad6!important;color:#5a6474}
 .sub{background:linear-gradient(#f4f9ff,#c9dcfa);box-shadow:inset 0 3px 0 #fff,inset 0 -6px 0 #8fabd8,0 4px 0 #0005;padding-bottom:6px}
 .main:active,.sub:active{box-shadow:inset 0 3px 0 #fff6,inset 0 -2px 0 #0003}
 .round{width:42px;height:42px;min-height:42px;background:linear-gradient(#53479f,#2d2462);border:2px solid var(--key);box-shadow:inset 0 2px 0 #ffffff38,0 3px 0 #0005;border-radius:13px}.round svg{fill:#fff}
-.hud{padding:max(10px,env(safe-area-inset-top)) 12px 0}.top{gap:7px}
+.hud{padding:max(10px,var(--st)) 12px 0}.top{gap:7px}
 .coin,.gem{background:#1a1440d9;border:2px solid var(--key);box-shadow:inset 0 0 0 1px #6d5fc0;border-radius:99px;height:34px;padding:0 12px 0 6px;font:400 17px var(--big)}
 .coin::before{width:21px;height:21px;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc928 45%,#e39300);box-shadow:inset 0 0 0 2px #b86d00}
 .gem::before{width:16px;height:16px;margin:0 3px}
@@ -166,7 +166,7 @@ button.poor{background:#c3cad6!important;color:#5a6474}
 #wall{height:22px;border:2px solid var(--key);background:#0f0a30b3;border-radius:11px;overflow:hidden}#wall i{background:linear-gradient(#8df07a,#2fae4e)}#wall b{line-height:18px;font:400 14px/18px var(--big)}
 .gun{display:flex;gap:6px;margin-top:9px;justify-content:center;flex-wrap:wrap}.gun span{font:400 14px/24px var(--big);background:#1a1440c9;border:2px solid var(--key);border-radius:99px;padding:0 11px;color:#e9e4ff;text-shadow:none}.gun .full{background:#c26a00}.gun .chase{background:#b3203c;color:#fff}
 /* 전투 하단 판 */
-#dock{position:absolute;left:0;right:0;bottom:0;padding:9px 10px calc(10px + env(safe-area-inset-bottom));background:var(--pan);border-top:3px solid var(--key);box-shadow:inset 0 3px 0 var(--rim),0 -6px 18px #0004;border-radius:22px 22px 0 0;pointer-events:auto;touch-action:manipulation}
+#dock{position:absolute;left:0;right:0;bottom:0;padding:9px 10px calc(10px + var(--sb));background:var(--pan);border-top:3px solid var(--key);box-shadow:inset 0 3px 0 var(--rim),0 -6px 18px #0004;border-radius:22px 22px 0 0;pointer-events:auto;touch-action:manipulation}
 #dock>div{max-width:520px;margin:auto}
 .dk1{display:flex;align-items:center;gap:8px;height:58px}.dk2{display:grid;grid-template-columns:76px 1fr 76px;gap:8px;margin-top:9px!important}
 #crew,#squad,#sum,#mrg,#strike{position:static}
@@ -184,17 +184,17 @@ button.poor{background:#c3cad6!important;color:#5a6474}
 #sum b{display:flex;align-items:center;gap:4px;font-size:18px;background:#120c2ecc;border-radius:99px;padding:4px 11px 4px 7px;-webkit-text-stroke:0;color:#fff}#sum b::before{content:"";width:13px;height:16px;background:linear-gradient(120deg,#d9b3ff 45%,#9a4dff 46%);clip-path:polygon(50% 0,100% 35%,80% 100%,20% 100%,0 35%)}
 #strike{--q:#4a3f8f;background:linear-gradient(#8fdcff,#2f8ff0 55%,#1f6fd8);box-shadow:inset 0 3px 0 #fff7,inset 0 -6px 0 #134a9c,0 3px 0 #0005;position:relative;overflow:hidden}
 #strike::before{content:"";position:absolute;inset:0 0 var(--p,0%) 0;background:#1a1440cc}#strike span{position:relative;display:grid;justify-items:center;gap:2px}#strike.ready{animation:puls .6s ease-in-out infinite alternate;box-shadow:inset 0 3px 0 #fff7,inset 0 -6px 0 #134a9c,0 0 16px 3px #7fd0ff}
-#tg{position:absolute;display:grid;pointer-events:auto;touch-action:manipulation;right:10px;bottom:calc(168px + env(safe-area-inset-bottom));width:52px;gap:7px}#tg button{color:#fff;width:52px;height:50px;min-height:50px;border:2px solid var(--key);border-radius:15px;background:linear-gradient(#53479fe6,#2d2462e6);box-shadow:inset 0 2px 0 #ffffff38,0 3px 0 #0005;font:400 13px/1 var(--big);display:grid;place-items:center;align-content:center;gap:3px;padding:0}#tg svg{width:19px;height:19px;fill:currentColor}#tg b{font:400 21px/1 var(--big)}
+#tg{position:absolute;display:grid;pointer-events:auto;touch-action:manipulation;right:10px;bottom:calc(168px + var(--sb));width:52px;gap:7px}#tg button{color:#fff;width:52px;height:50px;min-height:50px;border:2px solid var(--key);border-radius:15px;background:linear-gradient(#53479fe6,#2d2462e6);box-shadow:inset 0 2px 0 #ffffff38,0 3px 0 #0005;font:400 13px/1 var(--big);display:grid;place-items:center;align-content:center;gap:3px;padding:0}#tg svg{width:19px;height:19px;fill:currentColor}#tg b{font:400 21px/1 var(--big)}
 #tg .on{background:linear-gradient(#ffe978,#ffb50f);color:#3a1d00}#tg .on.x5{background:linear-gradient(#ff9a9a,#e5203f);color:#fff}
 #tip{bottom:auto!important;top:17%;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:92vw;background:#1a1440d9;border:2px solid var(--key);box-shadow:inset 0 0 0 1px #6d5fc0;border-radius:99px;padding:7px 18px;font-size:18px;text-shadow:none}
 #toast{top:21%;background:var(--pan);border:2px solid var(--key);box-shadow:inset 0 2px 0 var(--rim),0 5px 14px #0006;border-radius:16px;max-width:94vw;font-size:17px}
 #combo{position:absolute;right:10px;top:21%;text-align:right;pointer-events:none;animation:hit .2s cubic-bezier(.2,1.8,.4,1);transform-origin:100% 50%}#combo b{display:block;font:400 34px/1 var(--big);color:#fff;-webkit-text-stroke:7px var(--key);paint-order:stroke fill}#combo small{font-size:16px;margin-left:3px;color:var(--c)}#combo span{font:400 14px/1.2 var(--big);color:#ffe66a;-webkit-text-stroke:5px var(--key);paint-order:stroke fill}#combo.hot b{font-size:40px;color:#ffe04a}@keyframes hit{0%{transform:scale(1.45)}100%{transform:none}}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;animation:flash .28s ease-out both}@keyframes flash{0%{opacity:var(--o,0)}100%{opacity:0}}
 .pop.dmg{font-size:25px;color:var(--c)}
-#wal{position:fixed;inset:0 0 auto;z-index:6;display:flex;justify-content:flex-end;gap:7px;padding:max(8px,env(safe-area-inset-top)) 12px 8px;background:#231b57;border-bottom:3px solid var(--key);pointer-events:none}#wal[hidden]{display:none}
-.over,.pullbg{padding-top:calc(64px + env(safe-area-inset-top))!important}
+#wal{position:fixed;inset:0 0 auto;z-index:6;display:flex;justify-content:flex-end;gap:7px;padding:max(8px,var(--st)) 12px 8px;background:#231b57;border-bottom:3px solid var(--key);pointer-events:none}#wal[hidden]{display:none}
+.over,.pullbg{padding-top:calc(64px + var(--st))!important}
 /* 로비 */
-.name{top:62px;line-height:.98;transform:rotate(-2.5deg);-webkit-text-stroke:11px var(--key);filter:drop-shadow(0 5px 0 #0006)}.name span{display:block;font-size:.62em;color:#ffe04a}
+.name{top:calc(62px + var(--st));line-height:.98;transform:rotate(-2.5deg);-webkit-text-stroke:11px var(--key);filter:drop-shadow(0 5px 0 #0006)}.name span{display:block;font-size:.62em;color:#ffe04a}
 .sheet{padding:0 10px 14px}.sheet>div{background:var(--pan);border-color:var(--key);box-shadow:inset 0 3px 0 var(--rim),0 8px 22px #0005;border-radius:26px;padding:12px;color:#fff}
 .modes{background:#120c2e99;border-radius:16px;padding:4px;gap:4px}.modes button,.diff button{border-color:transparent!important;background:none;color:#b9b0ec}.modes button{font-size:17px}
 .modes .on{background:linear-gradient(#ffe978,#ffb50f);color:#3a1d00;border-color:var(--key)!important;box-shadow:inset 0 2px 0 #fff8}.modes .on.z{background:linear-gradient(#b6f07a,#4fa52e);color:#0f2a06}.modes .on.e{background:linear-gradient(#e0b0ff,#9a4dff);color:#fff}
@@ -203,19 +203,19 @@ button.poor{background:#c3cad6!important;color:#5a6474}
 .road .rw{display:flex;gap:6px;margin-top:2px}.road .rw span{font:400 14px/24px var(--big);background:#120c2e99;border-radius:99px;padding:0 11px}
 .bar{width:100%;border-color:var(--key);background:#120c2e;margin:4px 0 22px}.bar i{box-shadow:inset 0 3px 0 #fff6}.bar u{border-color:#ffe04a;color:#ffe04a}
 .play .main{min-height:64px;font-size:26px;-webkit-text-stroke:0}.play .main::after,.banner+.two .main::after{content:"";position:absolute;top:0;bottom:0;width:34px;left:-60px;background:#fff8;transform:skewX(-20deg);animation:shine 3.2s infinite}@keyframes shine{0%,60%{left:-60px}85%,100%{left:110%}}
-.tabs{background:var(--pan);border-top-color:var(--key);box-shadow:inset 0 3px 0 var(--rim);padding:0 6px env(safe-area-inset-bottom);overflow:visible;gap:2px}
+.tabs{background:var(--pan);border-top-color:var(--key);box-shadow:inset 0 3px 0 var(--rim);padding:0 6px var(--sb);overflow:visible;gap:2px}
 .tabs button{color:#b9b0ec;font-size:15px;overflow:visible;align-content:end;padding-bottom:7px;height:66px}.tabs svg{width:31px;height:31px;overflow:visible;fill:var(--t);stroke:var(--key);stroke-width:1.7;stroke-linejoin:round;filter:drop-shadow(0 2px 0 #0005);transition:transform .16s}
 .tabs .on{background:none;color:#fff;font-size:17px}.tabs .on::before{content:"";position:absolute;z-index:-1;left:1px;right:1px;top:-15px;bottom:0;border:3px solid var(--key);border-bottom:0;border-radius:20px 20px 0 0;background:linear-gradient(#ff9fc0,#ff4f86 60%,#d93470);box-shadow:inset 0 3px 0 #fff7}.tabs .on{z-index:1}.tabs .on svg{transform:translateY(-7px) scale(1.42)}
 .tabs .dot::after{top:4px;right:calc(50% - 25px);width:14px;height:14px;background:#ff3b55;border-color:#fff;box-shadow:0 0 0 2px var(--key)}
 /* 나머지 탭 */
 #p-hero{background:radial-gradient(120% 60% at 50% 0,#ffe9a0,#ffc34a)}#p-pull{background:radial-gradient(120% 60% at 50% 0,#c9b2ff,#7b56e8)}#p-shop{background:radial-gradient(120% 60% at 50% 0,#ffc6d3,#ff7f9c)}#p-up{background:radial-gradient(120% 60% at 50% 0,#b9f5de,#5fcaa4)}
-.page{padding-top:70px;padding-bottom:40px}.page h2{color:#fff;-webkit-text-stroke:8px var(--key);paint-order:stroke fill;padding-left:4px}
+.page{padding-top:calc(70px + var(--st));padding-bottom:40px}.page h2{color:#fff;-webkit-text-stroke:8px var(--key);paint-order:stroke fill;padding-left:4px}
 .hc{box-shadow:inset 0 0 0 2px #fff8,0 4px 0 #0005}.box,.goods>div,.up button{box-shadow:inset 0 -5px 0 #dfe3f2,0 4px 0 #0004}
 .goods button,.up em{background:linear-gradient(#ffe978,#ffb50f);box-shadow:inset 0 2px 0 #fff8,inset 0 -4px 0 #d47a00;padding-bottom:10px}
 .card{box-shadow:inset 0 4px 0 #fff,inset 0 -6px 0 #d5daf0,0 10px 30px #0007}
 .pop{-webkit-text-stroke-width:7px;filter:drop-shadow(0 3px 0 #0004)}
 .card .sx{margin:5px 0 0}.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:7px}.flow span{background:#1a1440;color:#ffe04a;border-radius:9px;text-align:center;font:400 14px/1.2 var(--big);padding:6px 2px}.flow b{display:block;color:#fff;font-weight:400;font-size:14px}.flow .no{opacity:.45}.path{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}.path span{font:400 12px/1.15 var(--big);background:#e4e8f6;color:#6a7294;border-radius:9px;padding:6px 3px;text-align:center;word-break:keep-all}.path .on{background:linear-gradient(#ffe978,#ffb50f);color:#3a1d00}
-@media(max-height:700px){.dk1{height:46px}#crew div{width:44px;height:46px}#squad{height:46px}#squad div{width:20px;height:20px}.dk2 button{height:54px}#tg{bottom:calc(144px + env(safe-area-inset-bottom))}.road b{font-size:32px}.play .main{min-height:54px}}
+@media(max-height:700px){.dk1{height:46px}#crew div{width:44px;height:46px}#squad{height:46px}#squad div{width:20px;height:20px}.dk2 button{height:54px}#tg{bottom:calc(144px + var(--sb))}.road b{font-size:32px}.play .main{min-height:54px}}
 @media(prefers-reduced-motion:reduce){.play .main::after{display:none}.pop{animation-timing-function:steps(1,jump-end)}}
 </style>
 </head>
@@ -257,6 +257,7 @@ button.poor{background:#c3cad6!important;color:#5a6474}
     <div class="odds" id="odds"></div>
     <div class="box" id="pity"></div>
     <div class="box" id="wish"></div>
+    <div class="box" id="rates"></div>
   </section>
   <section class="page" id="p-shop" hidden><h2>영웅 상점</h2><div class="goods" id="goods"></div><div class="two" style="grid-template-columns:1fr"><button class="sub" id="reroll">상품 새로고침<span class="cost"><span class="gem">20</span></span></button></div><div class="box">상품은 매일 자정에 바뀝니다. 다이아와 코인은 게임 안에서만 얻고, 실제 결제는 없습니다.</div></section>
   <section class="page" id="p-up" hidden><h2>부대 강화</h2><div class="up" id="ups"></div></section>
@@ -320,7 +321,7 @@ const DPS=2.1; // 강화하지 않은 병사 한 명의 초당 피해량
 /* ---------- 소리 ---------- */
 const wake=()=>sound.unlock();// 이 기기에만 남는 설정. 소리를 계정 기록에 두면 다른 기록이 덮어써서 꺼질 수 있다
 const pref={mute:false,alt:false,auto:false,x2:false};try{Object.assign(pref,JSON.parse(localStorage.getItem('gate-pref')||'{}'))}catch{}
-const keepPref=()=>{try{localStorage.setItem('gate-pref',JSON.stringify(pref))}catch{}};
+const keepPref=()=>{try{localStorage.setItem('gate-pref',JSON.stringify(pref));window.host?.saved()}catch{}};
 sound.muteIf(()=>pref.mute);if(pref.alt)sound.alt(true);
 // 패스권: 나중에 팔 기능. 지금은 FREE가 true라 모두 쓸 수 있고, false로 바꾸면 save.pass에 있는 것만 열린다
 const PASS={FREE:true,auto:'자동 전투',x2:'2배속'},hasPass=k=>PASS.FREE||!!save.pass?.[k];
@@ -938,7 +939,7 @@ function hud(){if(TEST&&(save.coins<RICH||save.gems<RICH))rich();const p=$('prog
   sumView();crew.forEach((c,k)=>{const e=$('crew').children[k];if(e){const q=c.h.cd?clamp(c.t/c.h.cd,0,1):0;e.lastChild.style.height=q*100+'%';e.classList.toggle('rdy',q<.04)}})}
 let toastT;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,1500)}
 function lobby(){em?start(1,true):zm?start(zsel(),false,true):start(sel,false)}
-function menu(){mode='menu';paused=false;sel=front(stageInfo(sel).diff);lobby();$('menu').hidden=false;closeCard();for(const i of['pause','dock','tg','tip','warn','got'])$(i).hidden=true;$('crew').innerHTML=$('squad').innerHTML='';tab(page)}
+function menu(){window.host?.awake(false);mode='menu';paused=false;sel=front(stageInfo(sel).diff);lobby();$('menu').hidden=false;closeCard();for(const i of['pause','dock','tg','tip','warn','got'])$(i).hidden=true;$('crew').innerHTML=$('squad').innerHTML='';tab(page)}
 
 /* 탭 */
 const TABS=[['shop','상점','M3 4h18l-1 6a3 3 0 0 1-2 2v8H6v-8a3 3 0 0 1-2-2zM9 13v5h6v-5z'],['hero','영웅','M12 2a5 5 0 0 1 5 5 5 5 0 0 1-10 0 5 5 0 0 1 5-5zM3 21a9 8 0 0 1 18 0z'],['play','전투','M4 3l9 9-2 2-8-8zM20 3l1 3-11 11 2 2-2 2-3-3-3 3-2-2 3-3-2-2 2-2 2 2z'],['pull','뽑기','M12 2a8 8 0 0 1 8 8H4a8 8 0 0 1 8-8zM4 12h5a3 3 0 0 0 6 0h5a8 8 0 0 1-16 0z'],['up','강화','M12 2l8 9h-5v4H9v-4H4zM9 17h6v4H9z']];
@@ -962,7 +963,7 @@ $('diff').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b
 
 /* 저장 관리 */
 const saveText=()=>{const s=saveBox.status,t=s.lastAt?new Date(s.lastAt).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
-  return ({ok:`계정에 저장되었습니다 (${t}). 다른 기기에서도 이어집니다.`,saving:'계정에 저장하는 중입니다.',link:'계정 저장소에 연결하는 중입니다.',retry:'연결이 불안정해 이 기기에 먼저 저장했습니다. 자동으로 다시 올립니다.',old:'새 버전에서 저장한 기록이 있습니다. 새로고침해 주세요.'}[s.state]||(s.localOK?'이 기기에만 저장되고 있습니다. 백업 코드를 보관해 두세요.':'이 브라우저가 저장을 막고 있습니다. 백업 코드를 꼭 복사해 두세요.'))};
+  return ({ok:`계정에 저장되었습니다 (${t}). 다른 기기에서도 이어집니다.`,saving:'계정에 저장하는 중입니다.',link:'계정 저장소에 연결하는 중입니다.',retry:'연결이 불안정해 이 기기에 먼저 저장했습니다. 자동으로 다시 올립니다.',old:'새 버전에서 저장한 기록이 있습니다. 새로고침해 주세요.'}[s.state]||(s.localOK?window.host?'이 기기에 저장되고 있습니다. 기기를 바꿀 때는 백업 코드를 옮겨 주세요.':'이 기기에만 저장되고 있습니다. 백업 코드를 보관해 두세요.':'이 브라우저가 저장을 막고 있습니다. 백업 코드를 꼭 복사해 두세요.'))};
 function diskCard(){if(mode!=='menu')return;closeCard();$('over').hidden=false;$('oT').textContent='저장';$('oP').textContent=saveText();$('oC').textContent='';const c=$('code');c.hidden=false;c.value='';c.placeholder='백업 코드를 붙여 넣으면 불러옵니다';
   $('o1').textContent='백업 코드 복사';$('o1').onclick=async()=>{const t=saveBox.code();try{await navigator.clipboard.writeText(t);toast('백업 코드를 복사했습니다')}catch{c.value=t;c.select();toast('코드를 길게 눌러 복사하세요')}};
   let sure=false;$('o2').textContent='코드로 불러오기';$('o2').onclick=()=>{if(!c.value.trim())return toast('코드를 먼저 붙여 넣으세요');if(!sure){sure=true;$('o2').textContent='지금 기록을 덮어씁니다. 한 번 더 누르세요';return}
@@ -1013,6 +1014,12 @@ function heroCard(id,clip='idle',pv){const h=HERO[id],e0=hEvo(id),f=form(h,pv??e
   $('o2').textContent=!o?'닫기':inT?'출전 해제':'출전';
   $('o2').onclick=()=>{if(o){if(inT)save.team=save.team.filter(x=>x!==id);else{if(save.team.length>2){const weak=[...save.team].sort((a,b)=>hAtk(HERO[a],hLv(a))-hAtk(HERO[b],hLv(b)))[0];save.team[save.team.indexOf(weak)]=id;toast(`${HERO[weak].n} 대신 출전합니다`)}else save.team.push(id)}store();setCrew()}closeCard();tab('hero')}}
 {let x=null;const v=$('hv');v.onpointerdown=e=>{x=e.clientX;v.setPointerCapture(e.pointerId)};v.onpointermove=e=>{if(x!==null){hvTurn+=(e.clientX-x)*.012;x=e.clientX}};v.onpointerup=v.onpointercancel=()=>x=null}
+// 뒤로가기: 열린 것부터 닫고, 전투는 멈추고, 로비에서는 나갈지 묻는다
+function goBack(){
+  if(evoBusy)return;if(!$('res').hidden)return $('resX').click();
+  if(mode==='run')return paused?$('o1').click():pause();
+  if(mode==='over')return menu();if(!$('over').hidden)return closeCard();if(page!=='play')return tab('play');
+  $('over').hidden=false;$('oT').textContent='게임을 끝낼까요?';$('oP').textContent='기록은 저장되어 있습니다.';$('oC').textContent='';$('o1').textContent='계속하기';$('o1').onclick=closeCard;$('o2').textContent='나가기';$('o2').onclick=()=>window.host?.close()}
 function closeCard(){$('over').hidden=$('code').hidden=$('o3').hidden=true;$('oX').innerHTML='';$('over').querySelector('.card').classList.remove('hero');$('o1').classList.remove('poor');if(!$('hv').hidden){$('hv').hidden=true;fx.clear();size()}}
 $('over').onclick=e=>{if(e.target===$('over')&&mode==='menu')closeCard()};
 $('p-hero').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.h)heroCard(b.dataset.h);else toast('아래에서 영웅을 고르세요')};
@@ -1021,7 +1028,9 @@ $('p-hero').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dat
 $('banner').insertAdjacentHTML('beforeend',['orc','dking','hero'].map(i=>`<img src="${face[i]}" alt="${HERO[i].n}">`).join(''));
 $('odds').innerHTML=RAR.map(x=>`<span style="--c:${x.c}">${x.n}<br>${x.w}%</span>`).join('');
 function pullView(){$('pity').innerHTML=`전설 이상 확정까지 ${PITY-save.pity}회<div class="lack" style="--v:${save.pity/PITY*100}%"></div>10회 뽑기는 영웅 등급 이상 1명을 보장합니다.`;
-  const w=HERO[save.want],q=w?save.frag[w.id]||0:0;$('wish').innerHTML=`<b>목표 영웅</b>${w?`: ${w.n}`:'을 골라 주세요'}<div class="want">${HEROES.filter(h=>h.r>=3).map(h=>`<button data-w="${h.id}" class="${h===w?'on':''}" style="--c:${RAR[h.r].c}" aria-label="${h.n}" aria-pressed="${h===w}"><img src="${face[h.id]}" alt=""></button>`).join('')}</div>${w?`영웅 조각 ${q} / ${FRAG}<div class="lack" style="--c:${RAR[w.r].c};--v:${q/FRAG*100}%"></div>`:''}<small>${w?`${w.r>3?'신화가':'전설이'} 나오면 절반은 목표 영웅입니다. `:''}전투 중 소환이나 합성으로 전설 이상을 만들면 그 영웅의 조각을 얻고, ${FRAG}개를 모으면 영입합니다.</small>`;$('pull1').classList.toggle('poor',save.gems<50);$('pull10').classList.toggle('poor',save.gems<450)}
+  const w=HERO[save.want],q=w?save.frag[w.id]||0:0;
+  $('rates').innerHTML=`<b>확률 안내</b><br>전투 중 소환 (소환 운 Lv.${save.lv.luck}): ${sumOdds().map((x,i)=>`${RAR[i].n} ${x.toFixed(2)}%`).join(', ')}<br>영웅 뽑기는 위 표의 확률을 따르고, 같은 등급 안에서는 영웅마다 확률이 같습니다. 목표 영웅을 고르면 그 등급이 나왔을 때 40%는 목표 영웅으로 정해지고, 나머지 60%는 목표 영웅까지 넣어 똑같이 나눕니다.`;
+  $('wish').innerHTML=`<b>목표 영웅</b>${w?`: ${w.n}`:'을 골라 주세요'}<div class="want">${HEROES.filter(h=>h.r>=3).map(h=>`<button data-w="${h.id}" class="${h===w?'on':''}" style="--c:${RAR[h.r].c}" aria-label="${h.n}" aria-pressed="${h===w}"><img src="${face[h.id]}" alt=""></button>`).join('')}</div>${w?`영웅 조각 ${q} / ${FRAG}<div class="lack" style="--c:${RAR[w.r].c};--v:${q/FRAG*100}%"></div>`:''}<small>${w?`${w.r>3?'신화가':'전설이'} 나오면 절반은 목표 영웅입니다. `:''}전투 중 소환이나 합성으로 전설 이상을 만들면 그 영웅의 조각을 얻고, ${FRAG}개를 모으면 영입합니다.</small>`;$('pull1').classList.toggle('poor',save.gems<50);$('pull10').classList.toggle('poor',save.gems<450)}
 function pull(n){const c=n===1?50:450;if(save.gems<c)return toast('다이아가 부족합니다');wake();save.gems-=c;const l=draw10(n);
   $('resL').className='res'+(n===10?' ten':'');$('resL').style.setProperty('--n',n===10?5:1);$('resL').style.maxWidth=n===1?'200px':'';
   $('resL').innerHTML=l.map((x,i)=>hc(x.h,{tag:'div',cls:x.h.r>=3?'hot':'',st:`--i:${i}`,tr:x.fresh?'<u>신규</u>':'',foot:''})).join('');
@@ -1049,7 +1058,7 @@ $('reroll').onclick=()=>{if(save.gems<20)return toast('다이아가 부족합니
 function upView(){$('ups').innerHTML=UPS.map(([k,n,f])=>{const l=save.lv[k],c=cost(l,k),w=purseOf(k);return `<button data-k="${k}" class="${save[w]<c?'poor':''}"><b>${n} Lv.${l}</b><small>${f(l)} → ${f(l+1)}</small><em><span class="cost"><span class="${w.slice(0,-1)}">${fmt(c)}</span></span></em></button>`}).join('')}
 $('ups').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const k=b.dataset.k,w=purseOf(k),c=cost(save.lv[k],k);if(save[w]<c)return toast(w==='gems'?'다이아가 부족합니다':'코인이 부족합니다');save[w]-=c;save.lv[k]++;store();sfx.good();G.men=startMen();tab('up');$('ups').querySelector(`[data-k=${k}]`).focus({preventScroll:true})};
 
-function run(stage,endless,z){wake();closeCard();start(stage,endless,z);mode='run';paused=false;$('menu').hidden=true;$('pause').hidden=$('dock').hidden=$('tg').hidden=false;squadView();if(!pref.sum){pref.sum=true;keepPref();setTimeout(()=>toast('소환석이 모이면 소환을 눌러 보세요'),2800)}
+function run(stage,endless,z){window.host?.awake(true);wake();closeCard();start(stage,endless,z);mode='run';paused=false;$('menu').hidden=true;$('pause').hidden=$('dock').hidden=$('tg').hidden=false;squadView();if(!pref.sum){pref.sum=true;keepPref();setTimeout(()=>toast('소환석이 모이면 소환을 눌러 보세요'),2800)}
   $('crew').innerHTML=crew.map(c=>`<div style="--c:${RAR[c.h.r].c}"><img src="${faceOf(c.h)}" alt="${c.h.n}"><i></i></div>`).join('');
   $('tip').textContent=z?'가운데 좀비를 막으며 양옆 옵션을 노리세요':'좌우로 끌어서 움직이세요';$('tip').hidden=(z?save.z:save.stage)>3;setTimeout(()=>$('tip').hidden=true,2600)}
 function pause(){if(mode!=='run'||G.over||paused)return;paused=true;redraw=true;$('over').hidden=false;$('oT').textContent='일시정지';$('oP').textContent=`병력 ${fmt(G.men)}명`;$('oC').textContent='';$('o1').textContent='계속하기';$('o2').textContent='그만두기';$('o1').onclick=()=>{paused=false;$('over').hidden=true;wake()};$('o2').onclick=()=>{bank();store();menu()}}
@@ -1062,12 +1071,12 @@ function soundCard(msg='아래 버튼을 누르면 시험음이 납니다.'){clo
   $('oX').innerHTML=`<div class="clip" style="grid-template-columns:1fr 1fr"><button data-a="0" class="${pref.alt?'':'on'}">기본 방식</button><button data-a="1" class="${pref.alt?'on':''}">다른 방식</button></div>`;
   $('oX').onclick=e=>{const b=e.target.closest('button');if(!b)return;pref.alt=b.dataset.a==='1';keepPref();sound.unlock();sound.alt(pref.alt);soundCard(pref.alt?'다른 방식으로 바꿨습니다. 시험음을 눌러 보세요.':'기본 방식으로 바꿨습니다. 시험음을 눌러 보세요.')};
   $('o1').textContent='시험음 듣기';$('o1').onclick=async()=>{if(pref.mute){pref.mute=false;keepPref();muted();$('o2').textContent='소리 끄기'}sound.unlock();await new Promise(r=>setTimeout(r,250));sound.play('test');const v=await sound.probe();if($('oT').textContent!=='소리')return;
-    $('oP').textContent=v>.02?`게임은 소리를 내보내고 있습니다 (세기 ${v.toFixed(2)}). 안 들리면 무음 스위치를 풀고 미디어 음량을 올리거나 '다른 방식'을 눌러 보세요.`:`이 화면이 소리를 막고 있습니다 (상태 ${sound.state}). '다른 방식'을 누르거나 크롬, 사파리에서 열어 보세요.`};
+    $('oP').textContent=v>.02?`게임은 소리를 내보내고 있습니다 (세기 ${v.toFixed(2)}). 안 들리면 무음 스위치를 풀고 미디어 음량을 올리거나 '다른 방식'을 눌러 보세요.`:`이 화면이 소리를 막고 있습니다 (상태 ${sound.state}). '다른 방식'을 눌러 보세요.`};
   $('o2').textContent=pref.mute?'소리 켜기':'소리 끄기';$('o2').onclick=()=>{pref.mute=!pref.mute;keepPref();muted();soundCard(pref.mute?'소리를 껐습니다.':'소리를 켰습니다.')}}
 muted();
 // 자동 전투와 2배속
 // 배속: 1배, 2배(패스권), 5배. 5배는 이 페이지의 주인에게만 보인다
-let admin=location.protocol==='file:';(async()=>{try{const u=await window.claude?.use?.('user');admin=admin||((await u?.isOwner())??false);passView()}catch{}})();
+let admin=!window.host&&location.protocol==='file:';(async()=>{try{const u=await window.claude?.use?.('user');admin=admin||((await u?.isOwner())??false);passView()}catch{}})();
 const speed=()=>pref.x10&&admin?10:pref.x5&&admin?5:pref.x2&&hasPass('x2')?2:1;
 function passView(){const on=pref.auto&&hasPass('auto'),v=speed(),b=$('x2');$('auto').classList.toggle('on',on);$('auto').setAttribute('aria-pressed',on);b.className=v>1?'on'+(v>2?' x5':''):'';b.firstChild.textContent='x'+v;b.setAttribute('aria-label',v+'배속')}
 $('auto').onclick=()=>{if(!hasPass('auto'))return toast(`${PASS.auto} 패스권이 필요합니다`);pref.auto=!pref.auto;keepPref();passView();toast(`${PASS.auto} ${pref.auto?'켜짐':'꺼짐'}`)};
@@ -1103,7 +1112,7 @@ function frame(now){
   draw(paused?0:mode==='run'?dt*speed()*pace:dt);if((hudT-=dt)<=0){hudT=.08;hud()}
   ren.render(scene,cam);
 }
-size();menu();requestAnimationFrame(frame);saveBox.connect();setTimeout(()=>warmRigs(HEROES.map(look3)),400);
+size();menu();requestAnimationFrame(frame);saveBox.connect();setTimeout(()=>warmRigs(HEROES.map(look3)),400);window.host?.ready({back:goBack});
 window.gateGame={summon,fuse,sumCost,dex,setMode:m=>mode=m,HERO,form,ren,pref,PASS,BAL,canEvo,setTheme,kinds,evoBusy:()=>evoBusy,clearStage,sound,heroCard,hitObj,aim,get crew(){return crew},THEME,get dpr(){return dpr},get G(){return G},store,myDps:()=>myDps(),give,draw10,needN,needC,tab,setCrew,save,run,step,airstrike,menu,cost,HALF};
 }
 </script>

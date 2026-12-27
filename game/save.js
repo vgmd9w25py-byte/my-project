@@ -37,7 +37,7 @@ const saveBox=(()=>{
   const set=s=>{state=s;cb('state')};
   function writeLocal(){
     try{const cur=localStorage.getItem(MAIN);if(read(MAIN))localStorage.setItem(BAK,cur);
-      localStorage.setItem(MAIN,JSON.stringify({v:SAVE_V,base,dirty,d:save}));localOK=true}catch{localOK=false}
+      localStorage.setItem(MAIN,JSON.stringify({v:SAVE_V,base,dirty,d:save}));localOK=true;window.host?.saved()}catch{localOK=false}
   }
   function adopt(d){const c=clean(d);for(const k in save)delete save[k];Object.assign(save,c);cb('data')}
   function store(){edits++;dirty=true;writeLocal();plan(1200)}

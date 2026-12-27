@@ -37,3 +37,6 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 - 자동 전투와 2배속은 `index.html`의 `PASS`로 잠글 수 있음 (`FREE:false`면 `save.pass`에 있는 것만 열림). 실제로 팔 때는 서버에서 구매를 확인해야 함
 - `game/foes.js`: 몬스터 모형과 종류 `TYPE`(체력, 속도, 공격, 나오기 시작하는 스테이지)
 - `game/fx.js`: 공격과 스킬 효과, `game/sound.js`: 효과음과 배경음, `game/stand.js`: 영웅 카드의 3D 전시대
+
+### 앱인토스 버전
+`toss/`: 토스 앱에 올리는 묶음(`npm run build`), 검사(`npm test`), 콘솔용 그림(`toss/store`). 등록 순서는 `toss/README.md`. 게임은 `window.host`로만 토스와 이야기하고, 웹에서는 `host`가 없어 그대로 동작합니다.
