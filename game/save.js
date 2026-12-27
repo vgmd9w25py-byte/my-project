@@ -8,13 +8,14 @@ const saveBox=(()=>{
   function clean(o){
     o=o&&typeof o==='object'?JSON.parse(JSON.stringify(o)):{};
     const lv={},heroes={},src=o.heroes&&typeof o.heroes==='object'?o.heroes:{};
-    for(const k of['men','dmg','rate','gold'])lv[k]=num(o.lv?.[k]);
+    for(const k of['men','dmg','rate','gold','luck'])lv[k]=num(o.lv?.[k]);
     for(const id in src)if(/^[a-z0-9]{1,20}$/.test(id)){heroes[id]={lv:num(src[id]?.lv,1,1),n:num(src[id]?.n)};const e=Math.min(3,num(src[id]?.evo)),f=num(src[id]?.ef);if(e)heroes[id].evo=e;if(f)heroes[id].ef=f}
     if(!heroes.rookie)heroes.rookie={lv:1,n:0};
     const team=(Array.isArray(o.team)?o.team:['rookie']).filter((id,i,a)=>HERO[id]&&heroes[id]&&a.indexOf(id)===i).slice(0,3),s=o.shop||{};
     // 난이도별로 다음에 깰 스테이지(1~101). 예전 기록은 이어진 번호 하나라서 나눠 담는다
     const st=num(o.stage,1,1),prog=[0,1,2].map(d=>Math.min(101,num(Array.isArray(o.prog)?o.prog[d]:st-d*120,1,1)));
-    return {...o,prog,coins:num(o.coins),gems:num(o.gems,500),stage:num(o.stage,1,1),z:num(o.z,1,1),best:num(o.best),pity:num(o.pity),pulls:num(o.pulls),mute:!!o.mute,lv,heroes,team,
+    const frag={};for(const k in o.frag||{})if(HERO[k])frag[k]=num(o.frag[k]);
+    return {...o,frag,want:HERO[o.want]?o.want:'',prog,coins:num(o.coins),gems:num(o.gems,500),stage:num(o.stage,1,1),z:num(o.z,1,1),best:num(o.best),pity:num(o.pity),pulls:num(o.pulls),mute:!!o.mute,lv,heroes,team,
       shop:{day:typeof s.day==='string'?s.day.slice(0,12):'',roll:num(s.roll),got:Array.isArray(s.got)?s.got.map(String).slice(0,200):[]}};
   }
   function mergeSave(a,b){
@@ -23,6 +24,7 @@ const saveBox=(()=>{
     m.prog=a.prog.map((x,i)=>Math.max(x,b.prog[i]));
     for(const k in m.lv)m.lv[k]=Math.max(a.lv[k],b.lv[k]);
     for(const id of new Set([...Object.keys(a.heroes),...Object.keys(b.heroes)])){const x=a.heroes[id]||{lv:0,n:0},y=b.heroes[id]||{lv:0,n:0};m.heroes[id]=x.lv!==y.lv?{...(x.lv>y.lv?x:y)}:{lv:x.lv,n:Math.max(x.n,y.n)};const e=Math.max(x.evo||0,y.evo||0);if(e)m.heroes[id].evo=e;const f=(x.evo||0)===e?x.ef:y.ef;if(f)m.heroes[id].ef=f;else delete m.heroes[id].ef}
+    for(const k in{...a.frag,...b.frag})m.frag[k]=Math.max(a.frag[k]||0,b.frag[k]||0);
     if(a.shop.day===b.shop.day)m.shop={day:a.shop.day,roll:Math.max(a.shop.roll,b.shop.roll),got:[...new Set([...a.shop.got,...b.shop.got])]};
     return m;
   }
