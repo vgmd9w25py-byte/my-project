@@ -6,23 +6,24 @@ const sound=(()=>{
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
     try{
       if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
-        const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.9;out.connect(c).connect(ac.destination);mus=ac.createGain();mus.gain.value=.5;mus.connect(out);
+        const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=2.6;c.threshold.value=-16;c.ratio.value=9;c.attack.value=.002;c.release.value=.12;const o2=ac.createGain();o2.gain.value=1.25;out.connect(c).connect(o2).connect(ac.destination);mus=ac.createGain();mus.gain.value=.42;mus.connect(out);
         noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
         timer=setInterval(music,60)}
       if(ac.state!=='running')ac.resume().catch(()=>{});
-      if(!navigator.audioSession&&!tagEl&&/iP(hone|ad|od)/.test(navigator.userAgent)){tagEl=new Audio(silence());tagEl.loop=true;tagEl.setAttribute('playsinline','');tagEl.play().catch(()=>{tagEl=null})}
+      if(!tagEl&&/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document){tagEl=new Audio(silence());tagEl.loop=true;tagEl.setAttribute('playsinline','');tagEl.play().catch(()=>{try{const d=ac.createMediaStreamDestination();tagEl.srcObject=d.stream;tagEl.play().catch(()=>{tagEl=null})}catch{tagEl=null}})}
     }catch{}
   }
-  function silence(){const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+  function silence(){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return 'data:audio/wav;base64,'+btoa(String.fromCharCode(...b))}
   for(const e of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(e,()=>{if(!ac||ac.state!=='running')unlock()},{capture:true,passive:true});
   document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend().catch(()=>{}):ac.resume().catch(()=>{})});
   const on=()=>ac&&ac.state==='running'&&!off();
   const gate=(id,gap)=>{if(!on()||ac.currentTime-(last[id]||-9)<gap)return false;last[id]=ac.currentTime;return true};
+  let P=1; // 음 높이 배율: 같은 소리도 영웅마다 다르게 들린다
   function env(g,t,len,vol){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+len)}
-  function tone(f,f2,len,vol,type='square',at=0,dst=out){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+len);env(g,t,len,vol);o.connect(g).connect(dst);o.start(t);o.stop(t+len+.02)}
-  function hiss(f,f2,q,len,vol,type='bandpass',at=0,dst=out){const t=ac.currentTime+at,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,len,vol);s.connect(b).connect(g).connect(dst);s.start(t,Math.random()*.8);s.stop(t+len+.02)}
+  function tone(f,f2,len,vol,type='square',at=0,dst=out){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;f*=P;f2*=P;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+len);env(g,t,len,vol);o.connect(g).connect(dst);o.start(t);o.stop(t+len+.02)}
+  function hiss(f,f2,q,len,vol,type='bandpass',at=0,dst=out){const t=ac.currentTime+at,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;b.type=type;b.Q.value=q;f=Math.min(16000,f*P);f2=Math.min(16000,f2*P);b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,len,vol);s.connect(b).connect(g).connect(dst);s.start(t,Math.random()*.8);s.stop(t+len+.02)}
   const S={
-    shot:[.075,()=>{hiss(2600,700,.8,.06,.12);tone(420,130,.05,.05)}],
+    shot:[.07,()=>{const k=.9+Math.random()*.25;hiss(3400*k,1500,2.5,.07,.09);tone(420*k,250,.06,.07,'triangle')}],
     kill:[.05,()=>{tone(300,80,.09,.11,'triangle');hiss(900,300,1,.05,.07)}],
     grow:[.07,()=>tone(900+Math.random()*300,1500,.05,.045,'sine')],
     good:[.05,()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.16,.13,'triangle',i*.055))],
@@ -31,13 +32,36 @@ const sound=(()=>{
     wall:[.09,()=>{hiss(700,150,.8,.12,.25);tone(150,60,.12,.18)}],
     slash:[.05,()=>{hiss(1200,5200,1.6,.13,.24);tone(1900,900,.05,.03,'triangle')}],
     heavy:[.06,()=>{hiss(500,2600,1.1,.2,.34);tone(170,60,.18,.16,'sine',.05)}],
-    arrow:[.05,()=>{hiss(3800,1500,3,.12,.18);tone(700,260,.07,.06,'triangle')}],
-    magic:[.05,()=>{tone(620,1250,.16,.09,'sine');tone(930,1900,.16,.05,'triangle',.03)}],
-    bolt:[.06,()=>{hiss(5200,900,.7,.2,.28);tone(1500,120,.16,.1,'sawtooth')}],
-    fire:[.08,()=>{hiss(400,1700,.5,.5,.32);tone(95,48,.4,.16,'sine')}],
-    rock:[.08,()=>{hiss(420,90,.6,.35,.42,'lowpass');tone(90,34,.3,.32,'sine')}],
-    punch:[.05,()=>{hiss(1500,240,.8,.08,.26);tone(200,60,.1,.24,'sine')}],
-    holy:[.1,()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,f*1.003,.45,.07,'sine',i*.05));hiss(6000,3000,2,.3,.06)}],
+    arrow:[.05,()=>{hiss(3800,1500,3,.12,.2);tone(760,240,.08,.12,'triangle')}],
+    bow:[.05,()=>{tone(330,190,.12,.2,'triangle');hiss(2600,6500,2,.16,.2,'bandpass',.03)}],
+    knife:[.05,()=>{for(let i=0;i<3;i++){hiss(5200,2600,4,.06,.2,'bandpass',i*.045);tone(2300,1500,.05,.05,'triangle',i*.045)}}],
+    thrust:[.05,()=>{hiss(900,5200,2,.13,.3);tone(380,1500,.12,.12,'sawtooth');tone(2100,1700,.18,.06,'triangle',.08)}],
+    clang:[.06,()=>{[620,930,1490,2210].forEach((f,i)=>tone(f,f*.985,.3-.04*i,.11,'triangle'));hiss(3000,900,1,.07,.3);tone(240,90,.12,.2,'square')}],
+    axe:[.06,()=>{hiss(700,3200,1.2,.17,.36);tone(260,85,.2,.26,'sawtooth',.04)}],
+    scythe:[.05,()=>{hiss(2400,7200,3,.22,.26);tone(1250,420,.24,.1,'sawtooth');tone(1880,630,.24,.05,'triangle')}],
+    magic:[.05,()=>{tone(620,1250,.16,.15,'sine');tone(930,1900,.18,.1,'triangle',.03);tone(1860,2500,.12,.05,'sine',.08)}],
+    zap:[.05,()=>{for(let i=0;i<4;i++)tone(900+Math.random()*1800,300,.05,.13,'sawtooth',i*.035);hiss(6500,2500,.8,.16,.24)}],
+    bolt:[.06,()=>{hiss(5200,700,.7,.26,.42);tone(1500,120,.18,.18,'sawtooth');tone(210,60,.35,.26,'square',.03)}],
+    fire:[.08,()=>{hiss(420,2100,.5,.5,.42);tone(230,90,.4,.24,'sawtooth');hiss(1200,300,.6,.35,.3,'lowpass',.18)}],
+    flame:[.08,()=>{hiss(600,2600,.4,.75,.4);tone(180,320,.6,.16,'sawtooth');for(let i=0;i<5;i++)hiss(3000,1500,5,.05,.18,'bandpass',i*.1)}],
+    dark:[.08,()=>{tone(420,105,.55,.24,'sawtooth');tone(444,111,.55,.16,'square');hiss(3000,300,.7,.5,.34)}],
+    wind:[.08,()=>{hiss(500,2400,2.5,.4,.34);hiss(1800,500,2.5,.4,.26,'bandpass',.2)}],
+    rock:[.08,()=>{hiss(900,160,.6,.35,.5,'lowpass');tone(260,60,.28,.36,'triangle');for(let i=0;i<4;i++)hiss(1300,500,2,.06,.2,'bandpass',.06+i*.06)}],
+    punch:[.05,()=>{hiss(1800,300,.8,.08,.34);tone(330,85,.11,.34,'triangle')}],
+    holy:[.1,()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,f*1.003,.45,.13,'sine',i*.05));hiss(6000,3000,2,.3,.1)}],
+    bite:[.13,()=>{hiss(1500,500,2,.08,.26);tone(300,140,.1,.16,'square')}],
+    heal:[.1,()=>[523,784,1047].forEach((f,i)=>tone(f,f*1.01,.35,.13,'sine',i*.09))],
+    charge:[.2,()=>{tone(160,900,1.05,.16,'sawtooth');hiss(400,6000,2,1.05,.2);for(let i=0;i<9;i++)tone(500+i*70,560+i*70,.07,.11,'square',i*.11)}],
+    fail:[.2,()=>{[440,392,330,220].forEach((f,i)=>tone(f,f*.94,.3,.17,'triangle',i*.15));hiss(2600,300,.8,.5,.34)}],
+    test:[.2,()=>[659,880,1319].forEach((f,i)=>tone(f,f,.22,.24,'triangle',i*.1))],
+    // 궁극기: 영웅마다 시작, 폭발, 여운이 다르다
+    u_dragon:[.3,()=>{tone(140,60,.6,.3,'sawtooth');hiss(300,2600,.5,.9,.45);for(let i=0;i<7;i++)hiss(1600,200,.6,.25,.4,'lowpass',.2+i*.09);tone(330,50,1,.45,'sawtooth',.85);hiss(2400,120,.4,1.2,.7,'lowpass',.85)}],
+    u_golem:[.3,()=>{for(let i=0;i<6;i++){hiss(1100,150,.6,.28,.55,'lowpass',i*.12);tone(240-i*18,50,.26,.38,'triangle',i*.12)}hiss(1800,90,.4,1,.6,'lowpass',.75)}],
+    u_shadow:[.3,()=>{for(let i=0;i<12;i++){hiss(2600,7600,3,.12,.3,'bandpass',i*.06);tone(1500-i*40,500,.1,.08,'sawtooth',i*.06)}tone(880,110,.9,.26,'sawtooth',.82);hiss(6000,500,1,.8,.5,'bandpass',.82)}],
+    u_thunder:[.3,()=>{tone(200,1600,.3,.22,'sawtooth');for(let i=0;i<8;i++){hiss(6000,600,.7,.18,.42,'bandpass',.15+i*.1);tone(1700,150,.14,.16,'square',.15+i*.1)}tone(250,55,.9,.36,'square',.95)}],
+    u_dking:[.3,()=>{tone(90,360,.45,.3,'sawtooth');tone(95,380,.45,.3,'square');for(let i=0;i<3;i++){hiss(700,5000,.6,.35,.5,'bandpass',.2+i*.23);tone(520,70,.45,.34,'sawtooth',.25+i*.23)}hiss(2600,100,.4,1.2,.7,'lowpass',.95)}],
+    u_storm:[.3,()=>{for(let i=0;i<14;i++)hiss(7000-Math.random()*3000,500,.7,.2,.4,'bandpass',i*.07+Math.random()*.04);for(let i=0;i<7;i++)tone(1400+Math.random()*900,160,.14,.17,'sawtooth',i*.13);tone(270,55,1.2,.38,'sawtooth',.6)}],
+    u_hero:[.3,()=>{[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,f,1.3-.1*i,.15,'triangle',i*.07));hiss(900,8000,1,.65,.3);tone(300,50,.9,.42,'square',.68);hiss(3000,150,.4,1.1,.65,'lowpass',.68)}],
     ult:[.2,()=>{tone(110,440,.45,.2,'sawtooth');hiss(300,6000,.8,.5,.24);[392,523,784].forEach((f,i)=>tone(f,f,.3,.1,'square',.4+i*.04))}],
     evo:[.2,()=>{tone(130,1040,.9,.2,'sawtooth');[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,f,.5,.12,'triangle',.8+i*.08));hiss(400,8000,.6,1.1,.2)}],
     tap:[.03,()=>tone(700,980,.05,.07,'triangle')],
@@ -54,7 +78,9 @@ const sound=(()=>{
       if(fight){if(i%4===0)tone(140,42,.13,.32,'sine',at,mus);if(i%8===4)hiss(1900,1200,.7,.11,.16,'bandpass',at,mus);if(i%2===1)hiss(8000,7000,1,.03,.07,'highpass',at,mus);if(mood==='boss'&&i%4===2)tone(hz(c[0]-12),hz(c[0]-13),sp*1.4,.07,'sawtooth',at,mus)}
       next+=sp;beat++}
   }
-  return {unlock,play:k=>{const s=S[k];if(s&&gate(k,s[0]))s[1]()},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
+  return {unlock,play:(k,p=1)=>{const s=S[k];if(s&&gate(k,s[0])){P=p;try{s[1]()}finally{P=1}}},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
 })();
 // 효과 종류마다 나는 소리
-const FXSND={wave:'slash',hwave:'slash',cross:'heavy',arrow:'arrow',quarrel:'arrow',lance:'heavy',spear:'bolt',orb:'magic',shield:'heavy',axe:'heavy',scythe:'slash',fist:'punch',knives:'arrow',spikes:'rock',quake:'rock',meteor:'fire',chain:'bolt',sky:'bolt',skies:'bolt',tornado:'slash',hammer:'holy',swords:'holy',breath:'fire',doom:'fire'};
+const FXSND={wave:'slash',hwave:'wind',cross:'heavy',arrow:'bow',quarrel:'arrow',lance:'thrust',spear:'thrust',orb:'magic',shield:'clang',axe:'axe',scythe:'scythe',fist:'punch',knives:'knife',spikes:'rock',quake:'rock',meteor:'fire',chain:'zap',sky:'bolt',skies:'bolt',tornado:'wind',hammer:'clang',swords:'holy',breath:'flame',doom:'dark',swing:'slash'};
+// 영웅마다 다른 음 높이
+const voice=h=>{let n=0;for(const c of h.base||h.id)n=(n*31+c.charCodeAt(0))%97;return (.82+n/97*.4)/(1+.05*(h.evo||0))};

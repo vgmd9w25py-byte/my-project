@@ -17,7 +17,7 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 열면 현재가와 옵션 미결제 약정을 자동으로 불러오고, 가격대별로 매물과 매수 수요를 합산합니다.
 
 ## 숫자게이트 돌격대
-`game/index.html` — 광고형 숫자 게이트 게임. 게이트 모드 360스테이지(12챕터 x 3난이도, 해금 조건과 보상은 heroes.js의 LEVELS), 제자리에서 방어선을 지키는 좀비 로드 60스테이지, 무한 모드, 영웅 22명, 뽑기, 상점, 강화.
+`game/index.html` — 광고형 숫자 게이트 게임. 게이트 모드는 끊기지 않고 이어지는 100스테이지(난이도 3개, 5스테이지마다 보스, 해금 조건과 보상은 heroes.js의 LEVELS), 제자리에서 방어선을 지키는 좀비 로드 100스테이지, 무한 모드, 영웅 22명, 뽑기, 상점, 강화.
 - `game/heroes.js` 영웅 데이터, 캐릭터 모형, 공격 모션, 챕터. `game/heroes.html`은 영웅 디자인 시안 페이지.
 - `game/save.js` 세이브. 바뀔 때마다 기기에 이중 저장하고, 클로드에서 열면 계정 저장소에도 올립니다. 저장 형식을 바꿀 때는 `SAVE_V`를 올리고 `clean()`에서 옛 기록을 변환하세요.
 - `node tests/test_save.js` 세이브 유실 시나리오 검사
@@ -26,4 +26,6 @@ python3 -m tests.test_ledger && python3 -m tests.test_revenue
 ### 게임 파일 구성
 - `game/rig.js`: 캐릭터 모형, 관절, 영웅별 스킬 모션(`CLIPS`)과 무기별 기본 공격(`BASIC`)
 - `game/heroes.js`: 영웅 능력치(사거리 `rg`, 초당 공격 `as`, 동시 타격 `hit`), 고유 스킬 `UNIQ`, 진화 `EVO`, 스테이지
+- 진화는 3단계 확률제(`EVO_P`, 실패할 때마다 확률 상승), 2차부터 궁극기. 난이도 조절 값은 `index.html`의 `BAL`
+- `game/foes.js`: 몬스터 모형과 종류 `TYPE`(체력, 속도, 공격, 나오기 시작하는 스테이지)
 - `game/fx.js`: 공격과 스킬 효과, `game/sound.js`: 효과음과 배경음, `game/stand.js`: 영웅 카드의 3D 전시대

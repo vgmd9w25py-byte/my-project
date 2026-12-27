@@ -27,14 +27,14 @@ const HEROES=[
  {id:'pyro',far:1,rg:20,as:0.8,hit:5,r:2,n:'화염술사',job:'마법사',k:'bomb',f:.95,cd:5,a:['orb','meteor'],skin:'#c98658',cloth:'#6b1b22',metal:'#c9812e',trim:'#e09a3a',head:'flame',hairC:'#ff6a1a',robe:1,pad:.14,wp:'staff',gem:'#ff7a1f',left:'orb',eye:'#ffcf3a',fx:'#ff7a1f'},
  {id:'priest',far:0,rg:8,as:0.7,hit:7,r:2,n:'전쟁 사제',job:'사제',k:'heal',f:.07,cd:8,a:['hammer','hammer'],skin:'#a86b45',cloth:'#e6ddc8',metal:'#d0a040',trim:'#3a5fa8',head:'halo',hairC:'#f2ead8',robe:1,pad:.18,wp:'hammer',cape:'#3a62b5',fx:'#fff0a0'},
  // 전설
- {id:'dragon',far:0,rg:9,as:0.9,hit:10,r:3,n:'용족 전사',job:'용족',k:'bomb',f:1.6,cd:5,a:['breath','breath'],skin:'#b83226',cloth:'#4a1818',metal:'#c08a30',trim:'#e8b050',head:'dragon',pad:.19,spike:1,bare:1,wp:'axe',wpC:'#ffb648',tail:1,wings:'#8c1f1f',eye:'#ffe04a',fx:'#ff8a2a',size:1.1},
+ {id:'dragon',far:0,rg:9,as:0.9,hit:10,r:3,n:'용족 전사',job:'용족',k:'bomb',f:1.6,cd:5,a:['breath','breath'],skin:'#b83226',cloth:'#4a1818',metal:'#8a2f22',trim:'#ffcf6a',head:'dragon',pad:.19,spike:1,wp:'axe',wpC:'#ffb648',tail:1,wings:'#8c1f1f',eye:'#ffe04a',fx:'#ff8a2a',size:1.1},
  {id:'golem',far:0,rg:8,as:0.6,hit:12,r:3,n:'대지의 거신',job:'정령',k:'heal',f:.11,cd:7,a:['spikes','quake'],skin:'#7d7568',cloth:'#6b6357',metal:'#8f8777',trim:'#78e04a',head:'golem',pad:.24,rock:1,wp:'fist',left:'fist',eye:'#9dff5a',fx:'#9df05a',size:1.18},
  {id:'shadow',far:0,rg:10,as:1.5,hit:7,r:3,n:'그림자 암살자',job:'암살자',k:'rage',f:.8,cd:7,a:['scythe','scythe'],skin:'#2a2438',cloth:'#221b36',metal:'#51457a',trim:'#9a4dff',head:'hood',hairC:'#2d2348',pad:.12,spike:1,wp:'scythe',wpC:'#b57bff',cape:'#3a2a66',eye:'#c77dff',fx:'#b06aff'},
  {id:'thunder',far:1,rg:30,as:1,hit:4,r:3,n:'번개 창기사',job:'창병',k:'bolt',f:1.6,cd:4.5,a:['spear','spear'],skin:'#e9b98d',cloth:'#1f3f8f',metal:'#d3deec',trim:'#e6b83a',head:'wing',hairC:'#e8c45a',pad:.19,wp:'boltspear',gem:'#fff06a',cape:'#ffd23c',fx:'#fff06a'},
  // 신화
- {id:'dking',far:0,rg:11,as:0.8,hit:14,r:4,n:'흑룡왕',job:'용족',k:'bomb',f:2.7,cd:5,a:['wave','doom'],skin:'#2b2540',cloth:'#1c172c',metal:'#c0922a',trim:'#d93a5c',head:'dragon',crown:1,pad:.23,spike:1,wp:'great',wpC:'#ff4f7b',tail:1,wings:'#5b1f6e',cape:'#7a1440',eye:'#ff4f7b',fx:'#ff3f8a',size:1.2},
+ {id:'dking',far:0,rg:11,as:0.8,hit:14,r:4,n:'흑룡왕',job:'용족',k:'bomb',f:2.7,cd:5,a:['wave','doom'],skin:'#2b2540',cloth:'#1c172c',metal:'#c0922a',trim:'#d93a5c',head:'dragon',crown:1,pad:.23,spike:1,wp:'great',wpS:'demon',wpC:'#ff4f7b',tail:1,wings:'#5b1f6e',cape:'#7a1440',eye:'#ff4f7b',fx:'#ff3f8a',size:1.2},
  {id:'storm',far:1,rg:28,as:1.3,hit:6,r:4,n:'뇌신 대마도사',job:'마법사',k:'bolt',f:2.6,cd:4.5,a:['chain','skies'],skin:'#8fa8e0',cloth:'#17204d',metal:'#d9bc4a',trim:'#6ff0ff',head:'storm',hairC:'#e8f6ff',robe:1,pad:.2,spike:1,wp:'staff',gem:'#6ff0ff',left:'orb',cape:'#2f56d6',eye:'#ffffff',fx:'#7df3ff',ring:1,bolt:1,size:1.15},
- {id:'hero',far:0,rg:11,as:1.1,hit:10,r:4,n:'태초의 성기사',job:'전사',k:'rage',f:1.2,cd:8,a:['hwave','swords'],skin:'#e6b083',cloth:'#efe8d6',metal:'#e3c065',trim:'#c93a2e',head:'wing',hairC:'#ffd257',pad:.22,wp:'great',wpC:'#fff3b0',left:'shield',cape:'#e0402f',wings:'#fff6d8',ring:1,fx:'#fff0a0',size:1.15,feather:1,gem:'#7de8ff'}];
+ {id:'hero',far:0,rg:11,as:1.1,hit:10,r:4,n:'태초의 성기사',job:'전사',k:'rage',f:1.2,cd:8,a:['hwave','swords'],skin:'#e6b083',cloth:'#efe8d6',metal:'#e3c065',trim:'#c93a2e',head:'wing',hairC:'#ffd257',pad:.22,wp:'great',wpS:'holy',wpC:'#fff3b0',left:'shield',cape:'#e0402f',wings:'#fff6d8',ring:1,fx:'#fff0a0',size:1.15,feather:1,gem:'#7de8ff'}];
 const HERO=Object.fromEntries(HEROES.map(h=>[h.id,h]));
 // 한 번 때릴 때 한 마리가 받는 피해 배율. 근접은 세고 여럿을 베고, 원거리는 멀리서 자주 쏜다
 const hitMul=h=>(h.far?1.5:2.5)/Math.sqrt(h.hit)/h.as;
@@ -42,42 +42,27 @@ const hitMul=h=>(h.far?1.5:2.5)/Math.sqrt(h.hit)/h.as;
 /* ---------- 전설과 신화: 고유 스킬과 진화 ---------- */
 // uf: 고유 스킬 피해(부대 화력의 몇 초치)
 const UNIQ={
- dragon:{n:'용의 숨결',uf:1.7,t:'앞을 불바다로 만들고 3초 동안 태웁니다',e:['화상 피해 2배','숨결을 두 번 뿜음']},
- golem:{n:'대지 격변',uf:1.3,t:'땅을 뒤집어 모든 적을 묶고 병력을 늘립니다',e:['묶는 시간 +1.5초','병력 증원 2배']},
- shadow:{n:'월식 처형',uf:1.6,t:'낫을 휘몰아 베고 체력이 적은 적을 즉시 처형합니다',e:['처형 기준 체력 50%로 상승','처형할 때마다 재사용 시간 감소']},
- thunder:{n:'천벌의 창',uf:1.8,t:'한 줄을 끝까지 꿰뚫고 꽂힌 자리에 벼락을 내립니다',e:['벼락 3번','양옆 줄까지 꿰뚫음']},
- dking:{n:'흑염 강림',uf:2.9,t:'거대한 흑염 검기로 화면 끝까지 베고 바닥을 태웁니다',e:['불타는 시간 +2초','검기를 두 번 날림']},
- storm:{n:'천뢰진',uf:2.8,t:'하늘에서 벼락 8번이 연달아 떨어집니다',e:['벼락 12번','벼락을 맞은 적이 멈춤']},
- hero:{n:'천상의 심판',uf:2.5,t:'빛의 검을 쏟아붓고 3초 동안 부대를 지킵니다',e:['보호 시간 +2초','검이 두 번 쏟아짐']}};
-const EVO_LV=[3,6],EVO_COIN=[6000,30000],EVO_GEM=[300,900];
+ dragon:{b:'화염구',bf:'meteor',ult:'태양 낙하',n:'용의 숨결',uf:1.7,t:'앞을 불바다로 만들고 3초 동안 태웁니다',e:['화상 피해 2배','숨결을 두 번 뿜음']},
+ golem:{b:'바위 파도',bf:'quake',ult:'세계 붕괴',n:'대지 격변',uf:1.3,t:'땅을 뒤집어 모든 적을 묶고 병력을 늘립니다',e:['묶는 시간 +1.5초','병력 증원 2배']},
+ shadow:{b:'쌍월참',bf:'cross',ult:'만월참',n:'월식 처형',uf:1.6,t:'낫을 휘몰아 베고 체력이 적은 적을 즉시 처형합니다',e:['처형 기준 체력 50%로 상승','처형할 때마다 재사용 시간 감소']},
+ thunder:{b:'번개창 투척',bf:'spear',ult:'천둥 심판',n:'천벌의 창',uf:1.8,t:'한 줄을 끝까지 꿰뚫고 꽂힌 자리에 벼락을 내립니다',e:['벼락 3번','양옆 줄까지 꿰뚫음']},
+ dking:{b:'흑염참',bf:'cross',ult:'종말의 불길',n:'흑염 강림',uf:2.9,t:'거대한 흑염 검기로 화면 끝까지 베고 바닥을 태웁니다',e:['불타는 시간 +2초','검기를 두 번 날림']},
+ storm:{b:'낙뢰',bf:'sky',ult:'하늘 붕괴',n:'천뢰진',uf:2.8,t:'하늘에서 벼락 8번이 연달아 떨어집니다',e:['벼락 12번','벼락을 맞은 적이 멈춤']},
+ hero:{b:'빛의 검',bf:'swords',ult:'창세의 검',n:'천상의 심판',uf:2.5,t:'빛의 검을 쏟아붓고 3초 동안 부대를 지킵니다',e:['보호 시간 +2초','검이 두 번 쏟아짐']}};
+// 진화: 단계마다 필요한 레벨, 비용, 성공 확률(%), 능력 배율. 실패하면 비용은 사라지고 다음 확률이 조금 오른다
+const EVO_LV=[2,4,6],EVO_COIN=[3000,9000,25000],EVO_GEM=[80,160,300],EVO_P=[50,20,7],EVO_MUL=[1,1.7,3,5.5],EVO_MAX=3;
+const evoChance=(e,fail)=>Math.min(100,Math.round(EVO_P[e]*(1+.2*(fail||0))*10)/10);
 const EVO={
- dragon:[{n:'폭염룡 장군',metal:'#d8a03a',cloth:'#3a0f12',skin:'#a81f1a',wings:'#d9480f',wk:1.15,fx:'#ffb02a'},{n:'태양룡 군주',metal:'#f0c860',skin:'#e0561a',cloth:'#6b1410',trim:'#fff0b0',wings:'#ffb020',wk:1.3,crown:1,fx:'#ffe04a',cape:'#a81818'}],
- golem:[{n:'수정 거신',metal:'#5a8f9e',skin:'#5d6b78',trim:'#4fe0d0',fx:'#6ffff0',eye:'#8ffff2'},{n:'세계수 거신',metal:'#7a5a34',skin:'#5b4630',trim:'#62c93a',fx:'#ffe36a',eye:'#ffe36a'}],
- shadow:[{n:'심연의 암살자',metal:'#3d3a6e',trim:'#4fd8ff',fx:'#5fe0ff',eye:'#7fe8ff',wpC:'#7fe8ff',cape:'#1d2a5c',hairC:'#1e2246'},{n:'월식의 사신',metal:'#2a2233',cloth:'#15101f',trim:'#ff3f6a',fx:'#ff4f7a',eye:'#ff4f6a',wpC:'#ff5f86',cape:'#5a1030',hairC:'#1a1422',wings:'#3a1430',feather:1}],
- thunder:[{n:'폭풍 창기사',metal:'#8fb8e8',cloth:'#142a6b',trim:'#ffe15a',cape:'#2f6fe0',fx:'#7de8ff',gem:'#7de8ff'},{n:'천둥의 군주',metal:'#f0cf6a',cloth:'#2a1a6b',trim:'#8fe8ff',cape:'#5a35d6',fx:'#fff08a',gem:'#ffffff',wings:'#9fe4ff',feather:1}],
- dking:[{n:'흑염룡왕',metal:'#3a3248',trim:'#ff4a8a',cloth:'#120c1c',wings:'#8a1f6e',wk:1.15,cape:'#a01450'},{n:'종말의 용제',metal:'#e8d08a',skin:'#1a1428',trim:'#b04aff',fx:'#c45aff',wpC:'#c45aff',wings:'#6a25d6',wk:1.32,cape:'#4a1a9a',eye:'#e08aff'}],
- storm:[{n:'천뢰의 현자',metal:'#e8d070',cloth:'#2a1f7a',trim:'#a08aff',fx:'#b89aff',gem:'#c8b0ff',cape:'#6a3fe0'},{n:'천공의 지배자',metal:'#fff0b8',cloth:'#e8eefc',skin:'#a8c4f0',trim:'#3fc8ff',fx:'#6fe8ff',cape:'#2f8fff',wings:'#bfeaff',feather:1}],
- hero:[{n:'빛의 성기사',metal:'#f4d98a',cloth:'#ffffff',trim:'#2f7fe0',cape:'#2f6fe0',fx:'#a8e8ff',wk:1.15},{n:'창세의 수호신',metal:'#fff4d0',cloth:'#f4e8ff',trim:'#ffb020',cape:'#ffcf4a',fx:'#fff3a0',wings:'#ffe9a0',wk:1.32,gem:'#ff6a9a'}]};
+ dragon:[{n:'폭염룡 장군',metal:'#d8a03a',cloth:'#3a0f12',skin:'#a81f1a',wings:'#d9480f',wk:1.15,fx:'#ffb02a'},{n:'태양룡 군주',metal:'#f0c860',skin:'#e0561a',cloth:'#6b1410',trim:'#fff0b0',wings:'#ffb020',wk:1.3,crown:1,fx:'#ffe04a',cape:'#a81818'},{n:'태초의 용신',metal:'#ffe9a0',skin:'#7a0f1a',cloth:'#2a0508',trim:'#ff5a2a',wings:'#ff3a1a',wk:1.5,crown:1,fx:'#ff6a2a',eye:'#fff27a',cape:'#ff8a1a',wpC:'#fff0a0'}],
+ golem:[{n:'수정 거신',metal:'#5a8f9e',skin:'#5d6b78',trim:'#4fe0d0',fx:'#6ffff0',eye:'#8ffff2'},{n:'세계수 거신',metal:'#7a5a34',skin:'#5b4630',trim:'#62c93a',fx:'#ffe36a',eye:'#ffe36a'},{n:'창조의 거신',metal:'#e8d9a0',skin:'#8a7ad0',trim:'#ffd84a',fx:'#ff9af0',eye:'#ffffff',wings:'#ffd0fa',feather:1,wk:1.3}],
+ shadow:[{n:'심연의 암살자',metal:'#3d3a6e',trim:'#4fd8ff',fx:'#5fe0ff',eye:'#7fe8ff',wpC:'#7fe8ff',cape:'#1d2a5c',hairC:'#1e2246'},{n:'월식의 사신',metal:'#2a2233',cloth:'#15101f',trim:'#ff3f6a',fx:'#ff4f7a',eye:'#ff4f6a',wpC:'#ff5f86',cape:'#5a1030',hairC:'#1a1422',wings:'#3a1430',feather:1},{n:'만월의 사신왕',metal:'#d8dcf0',cloth:'#0d0a18',trim:'#8a5aff',fx:'#c8b0ff',eye:'#ffffff',wpC:'#f0eaff',cape:'#2a1a7a',hairC:'#0f0b1e',wings:'#5a3ad6',feather:1,wk:1.3}],
+ thunder:[{n:'폭풍 창기사',metal:'#8fb8e8',cloth:'#142a6b',trim:'#ffe15a',cape:'#2f6fe0',fx:'#7de8ff',gem:'#7de8ff'},{n:'천둥의 군주',metal:'#f0cf6a',cloth:'#2a1a6b',trim:'#8fe8ff',cape:'#5a35d6',fx:'#fff08a',gem:'#ffffff',wings:'#9fe4ff',feather:1},{n:'뇌제',metal:'#2a2f4a',cloth:'#0f1020',trim:'#ffe04a',cape:'#ffd21a',fx:'#ffe84a',gem:'#ffffff',wings:'#ffd83a',feather:1,wk:1.35,spike:1}],
+ dking:[{n:'흑염룡왕',metal:'#3a3248',trim:'#ff4a8a',cloth:'#120c1c',wings:'#8a1f6e',wk:1.15,cape:'#a01450'},{n:'종말의 용제',metal:'#e8d08a',skin:'#1a1428',trim:'#b04aff',fx:'#c45aff',wpC:'#c45aff',wings:'#6a25d6',wk:1.32,cape:'#4a1a9a',eye:'#e08aff'},{n:'멸세의 용황',metal:'#1c1626',skin:'#0f0b16',cloth:'#0a0710',trim:'#ff2a4a',fx:'#ff2f3f',wpC:'#ff5a4a',wings:'#c0102a',wk:1.55,cape:'#8a0418',eye:'#ffe04a'}],
+ storm:[{n:'천뢰의 현자',metal:'#e8d070',cloth:'#2a1f7a',trim:'#a08aff',fx:'#b89aff',gem:'#c8b0ff',cape:'#6a3fe0'},{n:'천공의 지배자',metal:'#fff0b8',cloth:'#e8eefc',skin:'#a8c4f0',trim:'#3fc8ff',fx:'#6fe8ff',cape:'#2f8fff',wings:'#bfeaff',feather:1},{n:'천공신',metal:'#ffffff',cloth:'#101a5a',skin:'#dfeaff',trim:'#ffd84a',fx:'#fff08a',gem:'#ffffff',cape:'#ffcf3a',wings:'#fff0b0',feather:1,wk:1.35,hairC:'#fff6d0'}],
+ hero:[{n:'빛의 성기사',metal:'#f4d98a',cloth:'#ffffff',trim:'#2f7fe0',cape:'#2f6fe0',fx:'#a8e8ff',wk:1.15},{n:'창세의 수호신',metal:'#fff4d0',cloth:'#f4e8ff',trim:'#ffb020',cape:'#ffcf4a',fx:'#fff3a0',wings:'#ffe9a0',wk:1.32,gem:'#ff6a9a'},{n:'창세신',metal:'#ffffff',cloth:'#2a1a6a',trim:'#ffcf3a',cape:'#ff5fa8',fx:'#ffc8f0',wings:'#ffffff',wk:1.55,gem:'#6affff',wpC:'#ffffff'}]};
 const formCache={};
 // 진화 단계에 맞는 모습. 0이면 원래 모습
-function form(h,e){if(!e||!EVO[h.id])return h;const id=h.id+'_'+e;return formCache[id]=formCache[id]||{...h,...EVO[h.id][e-1],id,base:h.id,evo:e,size:(h.size||1)*(1+.05*e)}}
-
-// 챕터마다 다른 적
-function foe(kind,col,dark){
-  DET=.75;const o=[],a=(...x)=>o.push(x),brow=[-1,1].map(q=>[bx(.17,.045,.03),INK,q*.15,.85,-.34,0,q*.45,1]);
-  if(kind==='slime'){a(eg(.42,.4,.38,13),col,0,.42,0);a(eg(.46,.13,.42,12),col,0,.13,0);a(eg(.09,.06,.05,6),'#ffffff',-.2,.7,-.2,0,0,1);
-    for(const q of[-1,1]){a(eg(.08,.1,.03,7),'#ffffff',q*.15,.48,-.36,0,0,1);a(eg(.045,.06,.03,6),INK,q*.14,.47,-.39,0,0,1)}a(eg(.11,.05,.03,7),INK,0,.3,-.38,0,0,1);DET=1;return o}
-  if(kind==='shroom'){a(eg(.25,.32,.23,10),'#fff0d8',0,.36,0);a(dome(.52,1.6,13),col,0,.62,0);a(eg(.5,.07,.5,12),dark,0,.62,0);
-    for(const [x,y,z] of[[-.25,.98,-.28],[.27,.95,-.27],[0,1.12,.05],[.3,.95,.25],[-.3,.95,.22]])a(eg(.09,.06,.09,6),'#ffffff',x,y,z,0,0,1);
-    for(const q of[-1,1])a(eg(.05,.075,.03,6),INK,q*.1,.44,-.23,0,0,1);a(eg(.05,.03,.02,6),'#a83a3a',0,.31,-.225,0,0,1);DET=1;return o}
-  if(kind==='ghost'){a(eg(.36,.42,.33,12),col,0,.68,0);for(let i=0;i<5;i++)a(eg(.13,.18,.13,7),col,Math.cos(i*1.256)*.22,.32,Math.sin(i*1.256)*.2);
-    for(const q of[-1,1]){a(eg(.075,.12,.03,7),INK,q*.14,.74,-.32,0,0,1);a(eg(.09,.09,.09,7),col,q*.38,.6,-.12)}a(eg(.07,.09,.03,7),INK,0,.52,-.32,0,0,1);DET=1;return o}
-  if(kind==='skull'){a(eg(.2,.2,.16),dark,0,.25,0);a(eg(.38,.35,.35,13),'#f6f1e2',0,.74,0);a(bx(.32,.16,.22),'#f6f1e2',0,.45,-.14);
-    for(const q of[-1,1]){a(eg(.1,.11,.04,8),INK,q*.15,.74,-.325,0,0,1);a(eg(.035,.035,.03,6),col,q*.15,.74,-.365,0,0,1)}for(let i=-1;i<2;i++)a(bx(.02,.12,.02),INK,i*.08,.45,-.26,0,0,1);a(dome(.4,1.1),col,0,.84,.03);DET=1;return o}
-  // 도깨비
-  a(eg(.23,.23,.2),dark,0,.27,0);a(eg(.39,.35,.35,13),col,0,.74,0);for(const q of[-1,1]){a(new THREE.ConeGeometry(.08,.28,6),'#ffe9b0',q*.2,1.12,0,0,-q*.3);a(new THREE.ConeGeometry(.1,.26,5),col,q*.44,.8,0,0,-q*1.4);a(eg(.085,.1,.03,7),'#ffffff',q*.15,.73,-.33,0,0,1);a(eg(.045,.06,.03,6),INK,q*.13,.72,-.36,0,0,1);a(eg(.085,.085,.085,7),col,q*.27,.3,-.12);a(new THREE.ConeGeometry(.03,.09,5),'#ffffff',q*.07,.57,-.34,0,0,1)}
-  a(bx(.24,.04,.03),INK,0,.535,-.335,0,0,1);o.push(...brow);DET=1;return o;
-}
+function form(h,e){if(!e||!EVO[h.id])return h;const id=h.id+'_'+e;return formCache[id]=formCache[id]||{...h,...EVO[h.id][e-1],id,base:h.id,evo:e,a:[UNIQ[h.id].bf,h.a[1]],hit:Math.ceil(h.hit*(1+.5*e)),rg:h.rg+(h.far?3:2)*e,size:(h.size||1)*(1+.06*e)}}
 
 /* ---------- 챕터 ---------- */
 const CHAPTERS=[
@@ -101,13 +86,14 @@ const ZONES=[
  {name:'눈 덮인 검문소',c:'#7a5a45',d:'#4c7fb0',sky:0xc4d8e8,fog:0xeaf2f8,sea:0xe3edf4,deck:0x7f8a96,line:0xffffff,rail:0x57687a,p:0x93a5b5,base:0xf4f8fb},
  {name:'심야 터미널',c:'#2b2440',d:'#c2543c',sky:0x1f2540,fog:0x3c4668,sea:0x262c44,deck:0x4d5265,line:0xffd84f,rail:0x30364d,p:0x39415c,base:0x2a3048},
  {name:'감염의 근원지',c:'#4a1020',d:'#3a2a3f',sky:0x5c1f2a,fog:0x8c3f3f,sea:0x6b2026,deck:0x554a52,line:0xff8a6a,rail:0x2c2029,p:0x45313a,base:0x532a30}].map(z=>({...z,foe:'zombie',prop:'box',z:1}));
-const THEME=CHAPTERS.concat(ZONES),ZLAST=ZONES.length*10;
-// 난이도: need는 앞 난이도에서 깨야 하는 스테이지 수, lv는 적 세기, coin은 코인 배율, gem은 다이아 [첫 돌파, 보스 첫 돌파, 반복]
+// 한 난이도는 100스테이지가 끊기지 않고 이어진다. BLOCK 스테이지마다 보스가 나온다
+const THEME=CHAPTERS.concat(ZONES),DLEN=100,BLOCK=5;
+// 난이도: need는 앞 난이도에서 깨야 하는 스테이지 수, lv는 적 세기, coin은 코인 배율, gem은 다이아 [첫 돌파, 보스 첫 돌파, 보스 반복]
 const LEVELS=[
- {need:0,lv:n=>n,coin:1,gem:[40,150,5]},
- {need:50,lv:n=>45+n*1.1,coin:1.6,gem:[60,250,8]},
- {need:50,lv:n=>100+n*1.6,coin:2.5,gem:[100,400,12]}];
-const DIFFS=['보통','어려움','지옥'],PER=10,LAST=CHAPTERS.length*PER*DIFFS.length;
-const stageInfo=s=>({diff:Math.floor((s-1)/(CHAPTERS.length*PER)),ch:Math.floor((s-1)/PER)%CHAPTERS.length,no:(s-1)%PER+1});
-const foeGeo=(t,hull)=>t.foe==='zombie'?zombieGeo(t,hull):merge(foe(t.foe,t.c,t.d),hull);
-const DLEN=CHAPTERS.length*PER;
+ {need:0,lv:n=>n,coin:1,gem:[35,150,5]},
+ {need:50,lv:n=>45+n*1.1,coin:1.6,gem:[50,220,8]},
+ {need:50,lv:n=>100+n*1.6,coin:2.5,gem:[70,350,12]}];
+const DIFFS=['보통','어려움','지옥'],LAST=DLEN*DIFFS.length;
+const stageInfo=s=>{const no=(s-1)%DLEN+1;return {diff:Math.floor((s-1)/DLEN),no,ch:Math.floor((no-1)*CHAPTERS.length/DLEN)}};
+const zoneOf=s=>Math.floor((Math.min(DLEN,s)-1)*ZONES.length/DLEN);
+
