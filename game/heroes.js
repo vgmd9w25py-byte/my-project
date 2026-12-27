@@ -42,13 +42,13 @@ const hitMul=h=>(h.far?1.5:2.5)/Math.sqrt(h.hit)/h.as;
 /* ---------- 전설과 신화: 고유 스킬과 진화 ---------- */
 // uf: 고유 스킬 피해(부대 화력의 몇 초치)
 const UNIQ={
- dragon:{b:'화염구',bf:'meteor',ult:'태양 낙하',n:'용의 숨결',uf:1.7,t:'앞을 불바다로 만들고 3초 동안 태웁니다',e:['화상 피해 2배','숨결을 두 번 뿜음']},
- golem:{b:'바위 파도',bf:'quake',ult:'세계 붕괴',n:'대지 격변',uf:1.3,t:'땅을 뒤집어 모든 적을 묶고 병력을 늘립니다',e:['묶는 시간 +1.5초','병력 증원 2배']},
- shadow:{b:'쌍월참',bf:'cross',ult:'만월참',n:'월식 처형',uf:1.6,t:'낫을 휘몰아 베고 체력이 적은 적을 즉시 처형합니다',e:['처형 기준 체력 50%로 상승','처형할 때마다 재사용 시간 감소']},
- thunder:{b:'번개창 투척',bf:'spear',ult:'천둥 심판',n:'천벌의 창',uf:1.8,t:'한 줄을 끝까지 꿰뚫고 꽂힌 자리에 벼락을 내립니다',e:['벼락 3번','양옆 줄까지 꿰뚫음']},
- dking:{b:'흑염참',bf:'cross',ult:'종말의 불길',n:'흑염 강림',uf:2.9,t:'거대한 흑염 검기로 화면 끝까지 베고 바닥을 태웁니다',e:['불타는 시간 +2초','검기를 두 번 날림']},
- storm:{b:'낙뢰',bf:'sky',ult:'하늘 붕괴',n:'천뢰진',uf:2.8,t:'하늘에서 벼락 8번이 연달아 떨어집니다',e:['벼락 12번','벼락을 맞은 적이 멈춤']},
- hero:{b:'빛의 검',bf:'swords',ult:'창세의 검',n:'천상의 심판',uf:2.5,t:'빛의 검을 쏟아붓고 3초 동안 부대를 지킵니다',e:['보호 시간 +2초','검이 두 번 쏟아짐']}};
+ dragon:{ult:'태양 낙하',uf:1.7},
+ golem:{ult:'세계 붕괴',uf:1.3},
+ shadow:{ult:'만월참',uf:1.6},
+ thunder:{ult:'천둥 심판',uf:1.8},
+ dking:{ult:'종말의 불길',uf:2.9},
+ storm:{ult:'하늘 붕괴',uf:2.8},
+ hero:{ult:'창세의 검',uf:2.5}};
 // 진화: 단계마다 필요한 레벨, 비용, 성공 확률(%), 능력 배율. 실패하면 비용은 사라지고 다음 확률이 조금 오른다
 const EVO_LV=[2,4,6],EVO_COIN=[3000,9000,25000],EVO_GEM=[80,160,300],EVO_P=[50,20,7],EVO_MUL=[1,1.7,3,5.5],EVO_MAX=3;
 const evoChance=(e,fail)=>Math.min(100,Math.round(EVO_P[e]*(1+.2*(fail||0))*10)/10);
@@ -62,7 +62,7 @@ const EVO={
  hero:[{n:'빛의 성기사',metal:'#f4d98a',cloth:'#ffffff',trim:'#2f7fe0',cape:'#2f6fe0',fx:'#a8e8ff',wk:1.15},{n:'창세의 수호신',metal:'#fff4d0',cloth:'#f4e8ff',trim:'#ffb020',cape:'#ffcf4a',fx:'#fff3a0',wings:'#ffe9a0',wk:1.32,gem:'#ff6a9a'},{n:'창세신',metal:'#ffffff',cloth:'#2a1a6a',trim:'#ffcf3a',cape:'#ff5fa8',fx:'#ffc8f0',wings:'#ffffff',wk:1.55,gem:'#6affff',wpC:'#ffffff'}]};
 const formCache={};
 // 진화 단계에 맞는 모습. 0이면 원래 모습
-function form(h,e){if(!e||!EVO[h.id])return h;const id=h.id+'_'+e;return formCache[id]=formCache[id]||{...h,...EVO[h.id][e-1],id,base:h.id,evo:e,a:[UNIQ[h.id].bf,h.a[1]],hit:Math.ceil(h.hit*(1+.5*e)),rg:h.rg+(h.far?3:2)*e,size:(h.size||1)*(1+.06*e)}}
+function form(h,e){if(!e||!EVO[h.id])return h;const id=h.id+'_'+e;return formCache[id]=formCache[id]||{...h,...EVO[h.id][e-1],id,base:h.id,evo:e,a:[STAGES[h.id][e].bf,h.a[1]],hit:Math.ceil(h.hit*(1+.5*e)),rg:h.rg+(h.far?3:2)*e,size:(h.size||1)*(1+.06*e)}}
 
 /* ---------- 챕터 ---------- */
 const CHAPTERS=[

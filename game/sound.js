@@ -1,6 +1,6 @@
 // 소리: 파일 없이 WebAudio로 바로 만든다. 첫 터치 뒤부터 난다
 const sound=(()=>{
-  let ac,out,bus,wet,strings={},mus,noise,off=()=>false,timer=0,beat=0,next=0,mood='menu',tagEl,tagOK=false,master,altEl,altOn=false,wantAlt=false,tries=0;const last={};
+  let ac,out,bus,wet,low,strings={},mus,noise,off=()=>false,timer=0,beat=0,next=0,mood='menu',tagEl,tagOK=false,master,altEl,altOn=false,wantAlt=false,tries=0;const last={};
   // 아이폰은 무음 스위치가 켜져 있으면 웹 소리를 끈다. 재생용 소리로 등록하면 난다
   function unlock(){
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
@@ -26,7 +26,7 @@ const sound=(()=>{
   function build(){const c=ac.createDynamicsCompressor(),end=ac.createGain(),sr=ac.sampleRate;out=bus=ac.createGain();out.gain.value=2.6;c.threshold.value=-16;c.ratio.value=9;c.attack.value=.002;c.release.value=.12;end.gain.value=1.25;out.connect(c).connect(end).connect(ac.destination);
     noise=ac.createBuffer(1,sr,sr);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const ir=ac.createBuffer(2,sr*1.1|0,sr);for(let k=0;k<2;k++){const q=ir.getChannelData(k);let l=0;for(let i=0;i<q.length;i++){const u=i/q.length;l+=(Math.random()*2-1-l)*(.75-.6*u);q[i]=l*(1-u)**3.2}}
-    wet=ac.createConvolver();wet.buffer=ir;const w=ac.createGain();w.gain.value=.55;wet.connect(w).connect(out);strings={};return end}
+    low=ac.createGain();low.gain.value=1;low.connect(out);wet=ac.createConvolver();wet.buffer=ir;const w=ac.createGain();w.gain.value=.55;wet.connect(w).connect(out);strings={};return end}
   function silence(){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return 'data:audio/wav;base64,'+btoa(String.fromCharCode(...b))}
   for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,()=>{if(!ac||ac.state!=='running'||!tagOK||wantAlt&&!altOn)unlock()},{capture:true,passive:true});
   document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend().catch(()=>{}):ac.resume().catch(()=>{})});
@@ -78,20 +78,23 @@ const sound=(()=>{
     hero:[()=>{air(620,4200,1500,1.4,.2,.46);ring(1047,.42,.08,'bell',.06)},()=>{chord([523,659,784,1047],1,.08,'triangle',0,.05);air(500,6200,900,1.2,.34,.52,.16);ring(1047,1,.12,'bell',.3);ring(1568,.9,.07,'bell',.36);thud(58,.5,.5,.34)}]
   };
   // 진화할수록 낮은 울림과 반짝임이 겹쳐 묵직해진다
-  function hero(f,big){const id=f.base||f.id,e=f.evo||0,q=HS[id];if(!q||!gate('h_'+id+(big?1:0),.05))return;blow(id,big,e)}
-  function blow(id,big,e){const g=ac.createGain(),lv=(LV[id]||[1,1])[big?1:0];g.gain.value=lv*(1+.08*e);g.connect(out);const w=ac.createGain();w.gain.value=(big?.5:.16)+.08*e;g.connect(w).connect(wet);bus=g;P=(big?1:.96+Math.random()*.08)*(1-.03*e);
+  function hero(f,big){const id=f.base||f.id,e=f.evo||0,q=HS[id];if(!q||!gate('h_'+id+(big?1:0),.05))return;blow(id,big,e,f.r>=3)}
+  // 병사 소리는 따로 묶어, 전설과 신화 영웅이 칠 때 잠깐 낮춘다
+  const TROOP=/^(bow\d|foot|kill|grow|wall|bite)$/;
+  function duck(v,len){const t=ac.currentTime,q=low.gain;q.cancelScheduledValues(t);q.setTargetAtTime(v,t,.015);q.setTargetAtTime(1,t+len,.18)}
+  function blow(id,big,e,star){if(star)duck(big?.18:.45,big?1:.28);const g=ac.createGain(),lv=(LV[id]||[1,1])[big?1:0];g.gain.value=lv*(1+.08*e)*(star?big?1.5:1.35:1);g.connect(out);const w=ac.createGain();w.gain.value=(big?.5:.16)+.08*e;g.connect(w).connect(wet);bus=g;P=(big?1:.96+Math.random()*.08)*(1-.03*e);
     try{HS[id][big?1:0]();if(e){tone(120-e*14,45,.2+.08*e,.1+.05*e,'sine',.05);if(e>1)ring(1800+e*250,.35,.02*e,'ice',.06)}}finally{bus=out;P=1}}
   // 확인용: 소리 하나를 파형으로 뽑는다
-  async function bake(id,big,e=0){const keep=[ac,out,bus,wet,noise,strings];ac=new OfflineAudioContext(1,48000*2.4,48000);build();try{HS[id]?blow(id,big,e):S[id][1]();const c=ac;return (await(([ac,out,bus,wet,noise,strings]=keep),c.startRendering())).getChannelData(0)}finally{[ac,out,bus,wet,noise,strings]=keep}}
-  const BOWS=[[165,.4],[196,.65],[98,.75],[156,.3],[220,.7],[262,.6]];
+  async function bake(id,big,e=0){const keep=[ac,out,bus,wet,noise,strings,low];ac=new OfflineAudioContext(1,48000*2.4,48000);build();try{HS[id]?blow(id,big,e):S[id][1]();const c=ac;return (await(([ac,out,bus,wet,noise,strings,low]=keep),c.startRendering())).getChannelData(0)}finally{[ac,out,bus,wet,noise,strings,low]=keep}}
+  const BOWS=[0,1,2,3,4,5];
   // 영웅끼리 크기를 맞추는 값 (재서 정함)
   const LV={rookie:[0.93,0.63], hunter:[0.41,0.51], novice:[1.43,1.09], guard:[0.83,0.79], thief:[1.41,1.23], earth:[0.8,0.48], gladi:[0.42,0.5], bolter:[0.31,0.35], fist:[0.52,0.39], lancer:[0.96,1.14], volt:[0.84,0.5], black:[0.35,0.36], wind:[1.01,1.65], pyro:[0.62,0.37], priest:[0.69,0.68], dragon:[0.53,0.51], golem:[0.24,0.37], shadow:[1.65,0.77], thunder:[0.86,0.4], dking:[0.52,0.32], storm:[0.63,0.47], hero:[0.61,0.36]};
   const S={
-// 궁수 부대: 활 종류마다 시위 음이 다르고, 여러 명이 조금씩 어긋나게 쏜다
-    ...Object.fromEntries(BOWS.map(([f,br],n)=>['bow'+n,[.11,()=>{for(let i=0;i<2;i++)pluck(f*(i?1.06:1),.2,.13,br,i*.022+Math.random()*.012);air(2400,4800,1900,2.5,.14,.07,.02);if(n===3)air(400,1600,500,.8,.2,.12,.03);if(n===4)arc(2,.05,.03);if(n===5)ring(1568,.18,.025,'bell',.03)}]])),
+    // 궁수 부대: 작게 휙휙. 활이 좋아지면 조금 높아진다
+    ...Object.fromEntries(BOWS.map((_,n)=>['bow'+n,[.17,()=>{const k=.85+Math.random()*.3+n*.05;air(1500*k,3600*k,1300*k,1.6,.13,.075)}]])),
     // 졸병: 짧은 칼이 부딪치는 소리
-    foot:[.13,()=>{const k=.85+Math.random()*.4;air(1400*k,4200*k,1800,1.8,.1,.16);ring(1700*k,.12,.045,'blade',.05)}],
-    kill:[.05,()=>{tone(300,80,.09,.11,'triangle');hiss(900,300,1,.05,.07)}],
+    foot:[.24,()=>{const k=.85+Math.random()*.4;air(1100*k,2900*k,1200,1.6,.1,.06)}],
+    kill:[.09,()=>{tone(300,80,.09,.11,'triangle');hiss(900,300,1,.05,.07)}],
     grow:[.07,()=>tone(900+Math.random()*300,1500,.05,.045,'sine')],
     good:[.05,()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.16,.13,'triangle',i*.055))],
     bad:[.1,()=>{tone(300,90,.32,.16,'sawtooth');tone(212,70,.32,.1,'square')}],
@@ -147,7 +150,7 @@ const sound=(()=>{
       if(fight){if(i%4===0)tone(140,42,.13,.32,'sine',at,mus);if(i%8===4)hiss(1900,1200,.7,.11,.16,'bandpass',at,mus);if(i%2===1)hiss(8000,7000,1,.03,.07,'highpass',at,mus);if(mood==='boss'&&i%4===2)tone(hz(c[0]-12),hz(c[0]-13),sp*1.4,.07,'sawtooth',at,mus)}
       next+=sp;beat++}
   }
-  return {unlock,hero,bake,ids:Object.keys(HS),alt,probe,get altOn(){return altOn},play:(k,p=1)=>{const s=S[k];if(s&&gate(k,s[0])){P=p;try{s[1]()}finally{P=1}}},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
+  return {unlock,hero,bake,ids:Object.keys(HS),alt,probe,get altOn(){return altOn},play:(k,p=1)=>{const s=S[k];if(s&&gate(k,s[0])){P=p;if(TROOP.test(k))bus=low;try{s[1]()}finally{P=1;bus=out}}},mood:m=>mood=m,muteIf:f=>off=f,get state(){return ac?ac.state:'none'},get ctx(){return ac},get out(){return out}};
 })();
 // 보스 공격 소리: 효과 종류에 따라 고른다
 const FXSND={wave:'slash',hwave:'wind',cross:'heavy',arrow:'bow',quarrel:'arrow',lance:'thrust',spear:'thrust',orb:'magic',shield:'clang',axe:'axe',scythe:'scythe',fist:'punch',knives:'knife',spikes:'rock',quake:'rock',meteor:'fire',chain:'zap',sky:'bolt',skies:'bolt',tornado:'wind',hammer:'clang',swords:'holy',breath:'flame',doom:'dark',swing:'slash'};

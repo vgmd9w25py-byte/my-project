@@ -7,7 +7,7 @@ function makeStand(ren,mat,ink){
   solid([[cy(.04,.05,.6,8),'#6b4526',0,.3,0],[rb(.42,.5,.26,.1),'#d9b36a',0,.72,0],[eg(.19,.2,.18),'#e6c47e',0,1.14,0],[cy(.035,.035,.9,8),'#6b4526',0,.82,0,0,1.571],[tor(.12,.02),'#c23a2e',0,.72,.14,0,0,1],[eg(.05,.05,.02,8),'#c23a2e',0,.72,.14,0,0,1],[cy(.24,.28,.06,12),'#5a3a24',0,.03,0]],dummy);dummy.position.z=-FAR;
   const ped=RAR.map(r=>{const g=new T.Group(),c=dark(r.c,.45);solid([[la([[0,-.16],[.72,-.16],[.76,-.12],[.7,-.08],[.64,-.03],[.62,0],[0,0]],1,1,28),'!'+c,0,0,0],[tor(.69,.022).rotateX(1.571),'!'+r.c,0,-.085,0,0,0,1],[tor(.5,.012).rotateX(1.571),r.c,0,.004,0,0,0,1]],g);g.visible=false;base.add(g);return g});
   let h=null,clip='idle',t0=0,fired=-1,shake=0,prev=0,plain=0;
-  const sound0=(k,u)=>{if(typeof sound!=='undefined')u?sound.play('u_'+k):sound.hero(h,clip==='skill')};
+  const sound0=(k,u)=>{u?sound.play('u_'+k):sound.hero(h,clip==='skill')};
   const S={fx,fighting:()=>clip!=='idle'&&clip!=='run',
     show(hero,c){h=hero;clip=c;t0=performance.now();fired=-1;shake=0;fx.clear()},
     snap(hero,cv,w,ry,t){plain=1;S.draw(hero,cv,w,w,ry,t,'idle',-1,'skill',false);plain=0},
@@ -26,7 +26,7 @@ function makeStand(ren,mat,ink){
       const dt=Math.min(.05,(now-prev)/1000||0),t=(now-t0)/1000;prev=now;let atk=-1,name='skill';
       if(S.fighting()){const big=clip!=='atk',gap=big?1:.25,cs=big?[clipOf(h,clip),clipOf(h,clip)]:[clipOf(h,'b0'),clipOf(h,'b1')],len=cs[0].dur+cs[1].dur+gap*2,n=Math.floor(t/len);let u=t-n*len,i=0;if(u>cs[0].dur+gap){u-=cs[0].dur+gap;i=1}
         name=big?clip:'b'+i;const c=cs[i],p=u/c.dur,id=n*2+i,z=h.size||1;
-        if(p>=c.hit&&fired!==id){fired=id;const a={x:.1,y:.8*z,z:-.55},b={x:0,y:.7,z:-FAR};if(clip==='ult'){shake=1.4;sound0(h.base||h.id,1);fx.ult(h.base||h.id,a,FAR*1.25,1.1,h.fx,.62)}else{sound0(h.a[big?1:0]);if(!h.far)fx.play('swing',{x:0,y:.8,z:-.1},b,h.fx,z);fx.play(h.a[big?1:0],a,b,h.fx,(big?1.15:.7)*z**.5,()=>shake=big?1:.5)}}
+        if(p>=c.hit&&fired!==id){fired=id;const a={x:.1,y:.8*z,z:-.55},b={x:0,y:.7,z:-FAR};if(clip==='ult'){shake=1.4;sound0(h.base||h.id,1);fx.ult(h.base||h.id,a,FAR*1.25,1.1,h.fx,.62,h.evo)}else if(big&&STAGES[h.base||h.id]){const k=h.base||h.id,e=h.evo||0;shake=1.2;sound0();sound.play(STAGES[k][e].snd,.9);fx.skill(k,e,a,FAR*1.25,1.1,h.fx,.62)}else{sound0(h.a[big?1:0]);if(!h.far)fx.play('swing',{x:0,y:.8,z:-.1},b,h.fx,z);fx.play(h.a[big?1:0],a,b,h.fx,(big?1.15:.7)*z**.5,()=>shake=big?1:.5)}}
         if(p<1)atk=p}
       fx.update(dt);shake=Math.max(0,shake-dt*3);dummy.rotation.x=-shake*.35;dummy.position.x=Math.sin(shake*40)*shake*.05;
       S.draw(h,cv,w,ht,ry,t,clip==='run'?'run':'idle',atk,name,true)}};
