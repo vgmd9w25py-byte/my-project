@@ -620,3 +620,90 @@ input[type='range'] {
     transition: none !important;
   }
 }
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.side {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  font-weight: 700;
+}
+.side:hover {
+  border-color: var(--ink);
+}
+.side b {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.side.unsure {
+  grid-column: 1 / -1;
+  justify-content: center;
+  min-height: 48px;
+}
+.sides small {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 13px;
+}
+.agent h3 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.verdict {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+}
+.mark {
+  flex: none;
+  padding: 2px 8px;
+  border: 1.5px solid;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.mark.checked {
+  color: var(--soft);
+}
+.mark.caution {
+  color: var(--hot);
+}
+.summary {
+  display: grid;
+  gap: 10px;
+}
+.summary li {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: start;
+  gap: 10px;
+}
+.summary .mark {
+  justify-self: start;
+}
+.summary strong {
+  display: block;
+}
+details.guess {
+  display: block;
+}
+details.guess summary {
+  min-height: 28px;
+  cursor: pointer;
+  font-weight: 600;
+}
+details.guess[open] summary {
+  margin-bottom: 12px;
+}
+details.guess .primary {
+  width: 100%;
+  margin-top: 8px;
+}

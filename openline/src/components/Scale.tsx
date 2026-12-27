@@ -4,7 +4,8 @@ import type { Market } from '../types';
 
 interface Props {
   market: Market;
-  view: number;
+  /** 내 예상(%). 적지 않았으면 표시하지 않습니다. */
+  view?: number;
   /** 시나리오를 골랐을 때 범위가 움직이는 폭(%p) */
   shift?: number;
 }
@@ -16,23 +17,23 @@ export function Scale({ market, view, shift = 0 }: Props) {
   const chance = marketChance(market);
   const marketLabel = t('Market {n}%', { n: chance });
   const rangeLabel = t('Our range {lo}–{hi}%', { lo: low, hi: high });
-  const viewLabel = t('You {n}%', { n: view });
+  const viewLabel = view === undefined ? null : t('You {n}%', { n: view });
 
   return (
     <div className="scale">
       <div
         className="track"
         role="img"
-        aria-label={[marketLabel, rangeLabel, viewLabel].join(', ')}
+        aria-label={[marketLabel, rangeLabel, viewLabel].filter(Boolean).join(', ')}
       >
         <i className="range" style={{ left: `${low}%`, width: `${high - low}%` }} />
         <i className="pin market" style={{ left: `${chance}%` }} />
-        <i className="pin you" style={{ left: `${view}%` }} />
+        {viewLabel && <i className="pin you" style={{ left: `${view}%` }} />}
       </div>
       <ul>
         <li className="k-market">{marketLabel}</li>
         <li className="k-range">{rangeLabel}</li>
-        <li className="k-you">{viewLabel}</li>
+        {viewLabel && <li className="k-you">{viewLabel}</li>}
       </ul>
     </div>
   );

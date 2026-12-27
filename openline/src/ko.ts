@@ -77,21 +77,13 @@ export const ko: Record<string, string> = {
   'Am I too late?': '이미 늦었나?',
   'What would change the odds?': '뭐가 확률을 바꿀까?',
   'Before I show you our estimate:': '저희 추정치를 보여드리기 전에,',
-  'how likely do you think this is?': '얼마나 가능성이 있다고 보세요?',
-  'Setting your own number first makes it easier to spot when a price is swaying you.':
-    '내 숫자를 먼저 정하면, 시장 가격에 휩쓸리는 순간을 알아채기 쉬워요.',
   'Your estimate': '내 예상',
-  'Set {n}% and continue': '{n}%로 정하고 계속',
-  'I’d say {n}%.': '나는 {n}%로 봐.',
   'Noted. The market is at {p}%. What would you like to check first?':
     '알겠어요. 시장은 {p}%예요. 뭐부터 확인할까요?',
   'This demo isn’t connected to a research agent yet, so I can’t answer typed questions. Only the suggested checks work for now.':
     '이 데모는 아직 AI에 연결되지 않아서 직접 입력한 질문에는 답할 수 없어요. 지금은 추천 질문만 작동해요.',
   'Your brief is ready': '점검이 끝났어요',
-  'You started at {v}%, the market is at {p}%, and our range is {lo}–{hi}%. Has anything here changed your mind?':
-    '처음 예상은 {v}%, 시장은 {p}%, 저희 범위는 {lo}~{hi}%예요. 생각이 바뀐 부분이 있나요?',
   'You’re tracking this question': '이 질문을 추적 중이에요',
-  'Tell me when this changes': '바뀌면 알려줘',
   'Ask about this question': '이 질문에 대해 물어보기',
   Ask: '질문',
   'Sample data. Research only, not financial advice.':
@@ -108,12 +100,6 @@ export const ko: Record<string, string> = {
     '시장은 {p}%로 봐요. 저희 범위 {lo}~{hi}% 안에 있어요.',
   ' The two venues are {g} points apart. Check that their rules match before comparing them.':
     ' 두 거래소의 차이는 {g}%p예요. 비교하기 전에 판정 규칙이 같은지 확인하세요.',
-  'You’re at {v}%, above the market. Here is the best evidence the other way.':
-    '내 예상은 {v}%로 시장보다 높아요. 반대쪽의 가장 강한 근거예요.',
-  'You’re at {v}%, below the market. Here is the best evidence the other way.':
-    '내 예상은 {v}%로 시장보다 낮아요. 반대쪽의 가장 강한 근거예요.',
-  'You’re at {v}%, level with the market. Here is the best evidence the other way.':
-    '내 예상은 {v}%로 시장과 같아요. 반대쪽의 가장 강한 근거예요.',
   'The price went from {a}% to {b}% over the period shown. Much of the news may already be in the price.':
     '표시된 기간에 가격이 {a}%에서 {b}%로 움직였어요. 소식이 이미 가격에 많이 반영됐을 수 있어요.',
   'The price went from {a}% to {b}% over the period shown. It has barely moved, so little new information has been priced in.':
@@ -214,4 +200,56 @@ export const ko: Record<string, string> = {
   'Trade balance series': '무역수지 자료',
   'Strong retail sales': '소매판매 호조',
   'Wide trade gap': '무역적자 확대',
+  Yes: '예',
+  No: '아니오',
+  'Not sure yet': '아직 모르겠어요',
+  'Average market price. This isn’t an order.': '시장 평균 가격이에요. 주문이 아니에요.',
+  'which way do you lean?': '어느 쪽이라고 생각하세요?',
+  'I lean Yes.': '‘예’ 쪽이라고 봐.',
+  'I lean No.': '‘아니오’ 쪽이라고 봐.',
+  'I’m not sure yet.': '아직 모르겠어.',
+  Checked: '확인됨',
+  Caution: '주의',
+  'For Yes': '‘예’ 근거',
+  'For No': '‘아니오’ 근거',
+  'Your side costs more than our range suggests': '고른 쪽 가격이 저희 범위보다 비싸요',
+  'Your side doesn’t cost more than our range suggests':
+    '고른 쪽 가격이 저희 범위보다 비싸지 않아요',
+  'The price is outside our range': '가격이 저희 범위를 벗어났어요',
+  'The price is inside our range': '가격이 저희 범위 안에 있어요',
+  'The venues disagree on price, so compare their wording':
+    '거래소 가격이 서로 달라요. 판정 문구를 비교하세요',
+  'No sign that the venues read the rules differently':
+    '거래소가 규칙을 다르게 본다는 신호는 없어요',
+  'You haven’t picked a side, so here is the best evidence for each.':
+    '아직 고르지 않으셨으니 양쪽의 가장 강한 근거를 보여드릴게요.',
+  'You’ve seen the case for both sides': '양쪽 근거를 모두 봤어요',
+  'You lean Yes. Here is the best evidence the other way.':
+    '‘예’ 쪽으로 보시는군요. 반대쪽의 가장 강한 근거예요.',
+  'You lean No. Here is the best evidence the other way.':
+    '‘아니오’ 쪽으로 보시는군요. 반대쪽의 가장 강한 근거예요.',
+  'More than one source points the other way': '반대쪽을 가리키는 자료가 둘 이상이에요',
+  'Only one source points the other way': '반대쪽을 가리키는 자료는 하나예요',
+  'The price already moved your way': '가격이 이미 고른 쪽으로 움직였어요',
+  'The price has already moved a lot': '가격이 이미 많이 움직였어요',
+  'The price has barely moved': '가격이 거의 움직이지 않았어요',
+  'The price hasn’t run ahead of you': '가격이 고른 쪽으로 앞서가지 않았어요',
+  'One event could flip how the price compares with our range':
+    '사건 하나로 가격과 저희 범위의 관계가 뒤집힐 수 있어요',
+  'No single event here flips how the price compares with our range':
+    '여기 있는 사건 하나로는 가격과 저희 범위의 관계가 뒤집히지 않아요',
+  '{a} checked, {b} to be careful about.': '확인됨 {a}개, 주의 {b}개예요.',
+  'Where does that leave you?': '이제 어떠세요?',
+  'I feel sure': '확신이 들어요',
+  'I want to look further': '더 알아볼래요',
+  'I’ll pass': '넘길래요',
+  'Good. You’ve now checked it from five angles. The decision stays yours.':
+    '좋아요. 다섯 가지를 모두 점검했어요. 결정은 직접 내리시면 돼요.',
+  'Start with anything marked Caution above. Tracking this question keeps it easy to find.':
+    '위에서 ‘주의’로 표시된 항목부터 살펴보세요. 추적해 두면 다시 찾기 쉬워요.',
+  'Passing is a good result too. You found out before deciding, not after.':
+    '넘기는 것도 좋은 결과예요. 결정하기 전에 알게 됐으니까요.',
+  'Track this question': '이 질문 추적하기',
+  'Add your own percentage (optional)': '내 예상 퍼센트 적기 (선택)',
+  'Compare {n}%': '{n}% 비교하기',
 };

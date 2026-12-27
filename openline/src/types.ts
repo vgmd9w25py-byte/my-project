@@ -1,6 +1,11 @@
 export type Venue = 'Polymarket' | 'Kalshi';
 export type StepId = 'price' | 'rules' | 'against' | 'late' | 'scenario';
 
+/** 이용자가 기우는 쪽 */
+export type Side = 'yes' | 'no' | 'unsure';
+export type Verdict = 'checked' | 'caution';
+export type Decision = 'confident' | 'explore' | 'pass';
+
 export interface Evidence {
   text: string;
   source: string;

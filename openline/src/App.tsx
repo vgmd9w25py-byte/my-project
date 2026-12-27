@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MarketCard } from './components/MarketCard';
 import { ResearchSheet } from './components/ResearchSheet';
 import { markets, venues } from './data/markets';
-import { setLang, t, type Lang } from './i18n';
+import { savedLang, saveLang, setLang, t } from './i18n';
 import { priceGap } from './pricing';
 import { useTracked } from './tracking';
 import type { Market, StepId } from './types';
@@ -21,7 +21,7 @@ const categories = [
 const venueFilters = ['Both venues', ...venues] as const;
 
 export function App() {
-  const [lang, changeLang] = useState<Lang>('ko');
+  const [lang, changeLang] = useState(savedLang);
   setLang(lang);
 
   const [category, setCategory] = useState('All');
@@ -60,7 +60,14 @@ export function App() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <button className="lang" lang={otherLang} onClick={() => changeLang(otherLang)}>
+          <button
+            className="lang"
+            lang={otherLang}
+            onClick={() => {
+              changeLang(otherLang);
+              saveLang(otherLang);
+            }}
+          >
             {otherLang === 'en' ? 'English' : '한국어'}
           </button>
         </div>

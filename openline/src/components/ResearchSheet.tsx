@@ -3,8 +3,16 @@ import { venues } from '../data/markets';
 import { t } from '../i18n';
 import { marketChance } from '../pricing';
 import { steps } from '../research';
-import type { Market, StepId } from '../types';
+import type { Market, Side, StepId } from '../types';
+import { Brief } from './Brief';
+import { SidePicker } from './SidePicker';
 import { StepAnswer } from './StepAnswer';
+
+const sideReplies: Record<Side, string> = {
+  yes: 'I lean Yes.',
+  no: 'I lean No.',
+  unsure: 'I’m not sure yet.',
+};
 
 type Turn = { kind: 'step'; id: StepId } | { kind: 'free'; text: string };
 
@@ -23,9 +31,8 @@ export function ResearchSheet(props: Props) {
   const { market, start, tracked, requested, onTrack, onRequest, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const [guess, setGuess] = useState(50);
-  /** 확정한 내 예상. 정하기 전에는 추정치를 보여주지 않습니다. */
-  const [view, setView] = useState<number | null>(null);
+  /** 고르기 전에는 추정치를 보여주지 않습니다. */
+  const [side, setSide] = useState<Side | null>(null);
   const [turns, setTurns] = useState<Turn[]>(start ? [{ kind: 'step', id: start }] : []);
   const [draft, setDraft] = useState('');
 
@@ -34,8 +41,8 @@ export function ResearchSheet(props: Props) {
   }, []);
 
   useEffect(() => {
-    if (view !== null) end.current?.scrollIntoView({ block: 'end' });
-  }, [turns, view]);
+    if (side !== null) end.current?.scrollIntoView({ block: 'end' });
+  }, [turns, side]);
 
   const done = new Set(turns.flatMap((turn) => (turn.kind === 'step' ? [turn.id] : [])));
   const remaining = steps.filter((step) => !done.has(step.id));
@@ -88,35 +95,14 @@ export function ResearchSheet(props: Props) {
           <div className="talk">
             <div className="agent">
               <p>
-                {t('Before I show you our estimate:')}{' '}
-                <b>{t('how likely do you think this is?')}</b>{' '}
-                {t(
-                  'Setting your own number first makes it easier to spot when a price is swaying you.',
-                )}
+                {t('Before I show you our estimate:')} <b>{t('which way do you lean?')}</b>
               </p>
-              {view === null && (
-                <div className="guess">
-                  <label htmlFor="guess">
-                    {t('Your estimate')} <output>{guess}%</output>
-                  </label>
-                  <input
-                    id="guess"
-                    type="range"
-                    min={1}
-                    max={99}
-                    value={guess}
-                    onChange={(e) => setGuess(+e.target.value)}
-                  />
-                  <button className="primary" onClick={() => setView(guess)}>
-                    {t('Set {n}% and continue', { n: guess })}
-                  </button>
-                </div>
-              )}
+              {side === null && <SidePicker market={market} onPick={setSide} />}
             </div>
 
-            {view !== null && (
+            {side !== null && (
               <>
-                <p className="me">{t('I’d say {n}%.', { n: view })}</p>
+                <p className="me">{t(sideReplies[side])}</p>
                 {!start && (
                   <div className="agent">
                     <p>
@@ -128,7 +114,7 @@ export function ResearchSheet(props: Props) {
                 )}
                 {turns.map((turn, i) =>
                   turn.kind === 'step' ? (
-                    <StepAnswer key={i} id={turn.id} market={market} view={view} />
+                    <StepAnswer key={i} id={turn.id} market={market} side={side} />
                   ) : (
                     <div key={i} className="pair">
                       <p className="me">{turn.text}</p>
@@ -158,23 +144,7 @@ export function ResearchSheet(props: Props) {
                     </div>
                   </div>
                 ) : (
-                  <div className="agent brief">
-                    <h3>{t('Your brief is ready')}</h3>
-                    <p>
-                      {t(
-                        'You started at {v}%, the market is at {p}%, and our range is {lo}–{hi}%. Has anything here changed your mind?',
-                        {
-                          v: view,
-                          p: marketChance(market),
-                          lo: market.estimate[0],
-                          hi: market.estimate[1],
-                        },
-                      )}
-                    </p>
-                    <button className="primary" disabled={tracked} onClick={onTrack}>
-                      {t(tracked ? 'You’re tracking this question' : 'Tell me when this changes')}
-                    </button>
-                  </div>
+                  <Brief market={market} side={side} tracked={tracked} onTrack={onTrack} />
                 )}
               </>
             )}
@@ -202,7 +172,7 @@ export function ResearchSheet(props: Props) {
           </div>
         )}
 
-        {view !== null && (
+        {side !== null && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
