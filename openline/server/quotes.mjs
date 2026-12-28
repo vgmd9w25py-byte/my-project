@@ -56,7 +56,10 @@ async function refresh(ids) {
     ...closed.body.map((m) => [m, closed.at]),
   ]) {
     const final = list(m.outcomePrices).map(Number);
-    const book = books?.get(tokenOf(m));
+    // 호가창이 없는 열린 시장은 살 수도 팔 수도 없는 것이라 빈 호가로 둡니다.
+    const book =
+      books?.get(tokenOf(m)) ??
+      (books && !m.closed ? { at: Date.now(), asks: [], bids: [] } : null);
     // '아니오'를 사는 것은 '예'를 사겠다는 사람과 만나는 것이라, 단가는 100에서 뺀 값입니다.
     const depth = book && {
       yes: ladder(book.asks, (p) => p, 1),
