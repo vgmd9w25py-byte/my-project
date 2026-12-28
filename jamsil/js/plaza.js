@@ -22,6 +22,6 @@ export function buildPlaza(scene, rows) {
       b(t.v, 4.4, .75, 2.4, .6, 1.3, .05, dk); b(t.d, 4.4, .06, 2.4, .7, .08, .5); col.push([...at(0, 1.5, -2.4), 3.5, 1.6, .15, ry]); for (const e of [-1, 1]) { col.push([...at(e * 3.45, 1.5, 0), .1, 1.6, 2.6, ry]); col.push([...at(e * 1.7, .5, .3), .9, .6, .45, ry]); } }
   });
   const T = new THREE.CanvasTexture(sg); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8; const lm = S({ color: 0xfff3dd, emissive: 0xffe8c4, emissiveIntensity: 1.1 }), M = { r: S({ color: 0xc3c7ca, roughness: .3, metalness: .8 }), s: S({ map: panelTex(3, [168, 164, 157], 'rgba(90,88,84,.5)', 6, 6), roughness: .85 }), h: S({ vertexColors: true, map: leafTex(), color: 0xffffff, roughness: .95 }), w: S({ map: tex('wood.jpg'), color: 0xb88a62, roughness: .7 }), d: S({ color: 0x25272a, roughness: .5, metalness: .5 }), v: S({ vertexColors: true, roughness: .6 }), g: S({ color: 0xcfe0e4, transparent: true, opacity: .2, roughness: .04, depthWrite: false }), n: S({ map: T, emissive: 0xffffff, emissiveMap: T, emissiveIntensity: .15, roughness: .5 }), l: lm };
-  for (const t of tiles.values()) for (const k in t) if (t[k].count) { const o = mesh(t[k], M[k], 'shwdvr'.includes(k)); o.userData.lod = k === 'h' || k === 's' ? 260 : k === 'w' || k === 'd' || k === 'r' ? 170 : 400; scene.add(o); }
+  for (const t of tiles.values()) for (const k in t) if (t[k].count) { const o = mesh(t[k], M[k], 'shwdvr'.includes(k)); o.userData.lod = k === 'h' || k === 's' ? 170 : k === 'w' || k === 'd' || k === 'r' ? 170 : 400; scene.add(o); }
   return col;
 }

@@ -88,13 +88,21 @@ shut = [Polygon(list(zip(r[2][::2], r[2][1::2]))).buffer(2) for r in RT]
 targets = [(p, b[0], b[1], b[3], i) for i, (p, b) in enumerate(zip(polyb, B)) if b[2] == 0 and b[0] in (1, 2, 3, 4, 6, 14) and b[4] != '+롯데호텔월드 연회동' and b[1] > 5]
 wing = Polygon([(-337.6, 9.4), (-494, 56.4), (-487, 118.5), (-319.3, 66)]); targets.append((wing, 15, 20, .1, -1))
 tt = STRtree([t[0] for t in targets]); bag = defaultdict(list)
+# 프랜차이즈: 이름을 통일하고, 자료 점이 건물에서 조금 떨어져 있어도 가장 가까운 상가 1층에 먼저 넣는다
+import re
+FR = [(r'맥도날드|mcdonald', '맥도날드'), (r'파스쿠[찌치]|pascucci', '파스쿠찌'), (r'스타벅스|starbucks', '스타벅스'), (r'투썸|twosome', '투썸플레이스'), (r'이디야|ediya', '이디야커피'), (r'메가.?커피|메가엠지씨|mega ?mgc', '메가MGC커피'), (r'컴포즈', '컴포즈커피'), (r'빽다방', '빽다방'), (r'할리스|hollys', '할리스'), (r'엔제리너스|angel-?in-?us', '엔제리너스'), (r'폴 ?바셋|paul bassett', '폴 바셋'), (r'커피빈|coffee bean', '커피빈'), (r'탐앤탐스|tom n toms', '탐앤탐스'), (r'공차|gong ?cha', '공차'), (r'파리바게|paris bag', '파리바게뜨'), (r'뚜레쥬르|tous les', '뚜레쥬르'), (r'던킨|dunkin', '던킨'), (r'[배베]스킨|baskin', '배스킨라빈스'), (r'버거킹|burger king', '버거킹'), (r'롯데리아|lotteria', '롯데리아'), (r'맘스터치', '맘스터치'), (r'\bkfc\b', 'KFC'), (r'노브랜드 ?버거', '노브랜드 버거'), (r'[서써]브웨이|\bsubway\b(?! station)', '써브웨이'), (r'이삭토스트|isaac toast', '이삭토스트'), (r'\bgs ?25|지에스25', 'GS25'), (r'^cu\b|^씨유', 'CU'), (r'세븐일레븐|7-eleven', '세븐일레븐'), (r'이마트 ?24', '이마트24'), (r'올리브영|olive young', '올리브영'), (r'다이소|daiso', '다이소'), (r'^bbq|비비큐|bbq ?치킨', 'BBQ 치킨'), (r'^bhc', 'bhc 치킨'), (r'교촌', '교촌치킨'), (r'굽네', '굽네치킨'), (r'본죽', '본죽'), (r'김밥천국', '김밥천국'), (r'한솥', '한솥도시락'), (r'신전떡볶이', '신전떡볶이'), (r'엽기떡볶이', '동대문엽기떡볶이'), (r'죠스떡볶이', '죠스떡볶이'), (r'도미노', '도미노피자'), (r'피자헛|pizza hut', '피자헛'), (r'파파존스', '파파존스'), (r'(kb)?국민은행', 'KB국민은행'), (r'신한은행|shinhan bank', '신한은행'), (r'우리은행|woori bank', '우리은행'), (r'하나은행', '하나은행'), (r'농협은행', 'NH농협은행'), (r'기업은행', 'IBK기업은행'), (r'설빙|sulbing', '설빙'), (r'크리스피', '크리스피크림'), (r'아티제', '아티제')]
+FR = [(re.compile(a, re.I), b) for a, b in FR]; franchise = lambda n: None if re.search(r'atm|대우|참숯|korean|캐시|주차', n, re.I) else next((b for a, b in FR if a.search(n)), None); FN = {b for _, b in FR}; seenF = defaultdict(list)
 for f in json.load(open(PLACE))['features']:
     p = f['properties']; n = ((p.get('names') or {}).get('primary') or '').strip(); c = p.get('basic_category') or ''
-    if not n or (p.get('confidence') or 0) < .55 or any(k in c for k in NO) or p.get('operating_status') not in (None, 'open'): continue
+    if not n or (p.get('confidence') or 0) < (.4 if franchise(n) else .55) or any(k in c for k in NO) and not franchise(n) or p.get('operating_status') not in (None, 'open'): continue
     x, y = f['geometry']['coordinates']; q = Point((x - 127.1025) * K, -(y - 37.5126) * 110950)
     if any(s.contains(q) for s in shut): continue
     j = tt.nearest(q)
-    if targets[j][0].distance(q) > (30 if targets[j][1] in (14, 15) else 14): continue
+    fr_ = franchise(n)
+    if targets[j][0].distance(q) > (30 if targets[j][1] in (14, 15) else 45 if fr_ else 14): continue
+    if fr_:                                                       # 같은 상호가 45m 안에 두 번 있으면 같은 매장으로 본다
+        if any(q.distance(o) < 45 for o in seenF[fr_]): continue
+        seenF[fr_].append(q); n = fr_
     n = n.split('(')[0].strip()
     if 1 < len(n) <= 26: bag[j].append((n, c, p.get('confidence') or 0))
 shops, real = [], set()
@@ -107,11 +115,11 @@ for j, lst in bag.items():
         if any(polyb[k].contains(m) for k in tree.query(m)) and st != 15: continue
         k = rtree.nearest(m); r = rl[k].distance(m) - RD[k][4] / 2
         if st == 15 and n[1] > -.9: continue
-        if r < (45 if st == 14 else 24): sides.append((r + RD[k][5] * 1.5 - min(l, 30) * .1, a, d, n, l))
+        if r < (45 if st == 14 else 60 if any(q[0] in FN for q in lst) else 24): sides.append((r + RD[k][5] * 1.5 - min(l, 30) * .1, a, d, n, l))
     if not sides: continue
     sides.sort(key=lambda s: s[0]); uniq = {}
     for n, cat, cf in sorted(lst, key=lambda q: -q[2]): uniq.setdefault(n.replace(' ', '').lower(), (n, cat, cf))
-    lst = sorted(uniq.values(), key=lambda q: (any(k in q[1] for k in UP), -q[2]))
+    lst = sorted(uniq.values(), key=lambda q: (q[0] not in FN, any(k in q[1] for k in UP), -q[2]))
     if st == 14: sides = [x for x in sides if x[0] < 45][:24]
     fh = {1: 3, 2: 3.6, 3: 4, 4: 3.4, 6: 3.6, 14: 5, 15: 5}[st]; nf = max(1, math.floor((h - 1.1) / fh + .5)); fv = (h - 1.1) / nf; it = iter(lst); done = False
     for fl in range(0, min(nf, 5 if st in (2, 3, 4) else 2)):
@@ -127,7 +135,7 @@ for j, lst in bag.items():
                 q = next(it, None)
                 if q is None: done = True; break
                 y = y0 + (fv * .76 + .43 if fl == 0 and st in (1, 2) else (4.1 if st == 15 else 4.35 if st == 14 else fv - .55) if fl == 0 else fl * fv + .38)
-                shops.append([round(a[0] + d[0] * u + n[0] * .16, 2), round(y, 2), round(a[1] + d[1] * u + n[1] * .16, 2), round(math.atan2(n[0], n[1]), 3), round(min(w * .9, 5.2), 2), q[0], q[1], fl])
+                shops.append([round(a[0] + d[0] * u + n[0] * .16, 2), round(y, 2), round(a[1] + d[1] * u + n[1] * .16, 2), round(math.atan2(n[0], n[1]), 3), round(min(w * .9, 5.2), 2), q[0], q[1], fl] + ([round(y0, 2)] if q[0] in FN and fl == 0 and st in (1, 2, 3, 4, 6) else []))
             if done: break
         if done: break
     if bi >= 0: real.add(bi)
@@ -266,7 +274,70 @@ for name, sx, sz, ln, num in ST:                                   # 다른 역:
         if len(got) < num and all(math.dist((x, z), g[:2]) > 26 for g in got):
             got.append((x, z)); PR.append(['subway', round(x, 2), round(hg(x, z), 2), round(z, 2), round(r_ + (math.pi if (math.sin(r_) * (sx - x) + math.cos(r_) * (sz - z)) < 0 else 0), 3), name, ln])
     T = [t for t in T if all(math.dist((t[1], t[3]), g) > 5 for g in got)]; LP = [l for l in LP if all(math.dist((l[0], l[2]), g) > 5 for g in got)]; print(name, len(got), end='; ')
+for f in src('infrastructure'):                                    # 지도에 있는데 빠졌던 버스 정류장. 차도 위에 찍힌 점은 보도로 옮긴다
+    if f['properties'].get('class') != 'bus_stop': continue
+    q = world(f['geometry']).centroid; nm = (f['properties'].get('names') or {}).get('primary')
+    if not (-3380 < q.x < 1160 and -1800 < q.y < 1150) or any(p[0] == 'bus_stop' and math.dist((p[1], p[3]), (q.x, q.y)) < 16 for p in PR): continue
+    j = min(rtree.query(q.buffer(40)), key=lambda k: rl[k].distance(q) - RD[k][4] / 2, default=None)
+    if j is None: continue
+    m_ = rl[j].interpolate(rl[j].project(q)); dd = m_.distance(q) or .1; w = max(dd, RD[j][4] / 2 + 2.4); ok = None
+    e_ = rl[j].interpolate(rl[j].project(q) + 1); vx, vz = (q.x - m_.x) / dd, (q.y - m_.y) / dd
+    for sh in (0, 6, -6, 12, -12, 18, -18, 26, -26):
+        c_ = rl[j].interpolate(rl[j].project(q) + sh); x, z = c_.x + vx * w, c_.y + vz * w; o = Point(x, z)
+        if all(rl[k].distance(o) > RD[k][4] / 2 + 1 for k in rtree.query(o.buffer(20))) and not len(tree.query(o, 'dwithin', 2.4)) and all(math.dist(w_, (x, z)) > 9 for w_ in wells): ok = (x, z); break
+    if ok: PR.append(['bus_stop', round(ok[0], 1), round(hg(*ok), 2), round(ok[1], 1), round(math.atan2(-vx, -vz), 2), nm]); T = [t for t in T if math.dist((t[1], t[3]), ok) > 3.4]; plaza = [p for p in plaza if math.dist((p[1], p[2]), ok) > (4 if p[0] != 'rail' else 2.4)]
+things = STRtree([Point(l[0], l[2]) for l in LP] + [Point(p[1], p[3]) for p in PR]); trees = STRtree([Point(t[1], t[3]) for t in T]); print('bus', sum(p[0] == 'bus_stop' for p in PR))
+# ---------- 빈터 채우기: 학교 운동장, 건물 주차장, 가로수 (자리는 건물 사이 실제 빈 공간, 구성은 추정) ----------
+W0 = Point(-190, -77).buffer(1000); fills = []
+WA2 = [Polygon(t).buffer(.05) for w in L('water') for t in ([(w[1][2 * a] / 100, w[1][2 * a + 1] / 100) for a in w[2][k:k + 3]] for k in range(0, len(w[2]), 3))]; WT = STRtree(WA2)
+def hug(r_, m, tr=0):                                             # 네모가 완전히 비어 있는가
+    if any(rl[i].distance(r_) < RD[i][4] / 2 + m + .4 for i in rtree.query(r_.buffer(m + 24))) or len(tree.query(r_, 'dwithin', m + .8)): return False
+    if any(o.distance(r_) < m + 2 for o in solid) or len(WT.query(r_, 'dwithin', 4)) or len(LP_.query(r_, 'dwithin', .6)) or any(o.distance(r_) < 1 for o in fills[-400:]) or any(r_.distance(Point(w)) < 7 for w in wells): return False
+    if len(things.query(r_, 'dwithin', .8)) or any(r_.distance(Point(p[1], p[2])) < 1.5 for p in plaza) or any(r_.distance(Point(p[1], p[2])) < 4 for p in park if isinstance(p[1], (int, float))): return False
+    a, b, c, d = r_.bounds; h = [hg(x, z) for x, z in ((a, b), (a, d), (c, b), (c, d))]
+    return max(h) - min(h) < 1.2
+ang = lambda q: (lambda e: math.atan2(-(e[1][1] - e[0][1]), e[1][0] - e[0][0]))(max(zip(e_ := list(polyb[tree.nearest(q)].minimum_rotated_rectangle.exterior.coords), e_[1:]), key=lambda e: math.dist(*e)))
+SG = [(random.uniform(-6, 6), random.uniform(-6, 6)) for _ in range(5)]; gone = []
+schools = [world(f['geometry']).buffer(0) for f in src('land_use') if f['properties'].get('class') == 'school'] + [q.buffer(75) for f in src('building') if '학교' in (((f['properties'].get('names') or {}).get('primary')) or '') for q in [world(f['geometry']).centroid] if q.within(W0)]
+for sc in schools:
+    if not sc.intersects(W0) or any(p[0] == 'field' and sc.distance(Point(p[1], p[2])) < 60 for p in park): continue
+    a, b, c, d = sc.bounds; best = None
+    for hu, hv in ((44, 26), (36, 22), (30, 18), (23, 14)):
+        for _ in range(130):
+            q = Point(random.uniform(a, c), random.uniform(b, d)); t = ang(q) + (math.pi / 2 if random.random() < .5 else 0); r_ = rect(q.x, q.y, t, hu, hv)
+            if sc.contains(q) and hug(r_, .6): best = (q.x, q.y, t, hu, hv); break
+        if best: break
+    if best: r_ = rect(*best); fills.append(r_); gone.append(r_); park.append(['field', *[round(v, 2) for v in best]])
+tick('fields')
+SF = [q for s_ in L('surface') if s_[0] in ('grass', 'pitch') and abs(s_[1] + 190) < 1300 and abs(s_[2] + 77) < 1300 for k in range(0, len(s_[4]), 3) for q in [Polygon([(s_[1] + s_[3][2 * a] / 100, s_[2] + s_[3][2 * a + 1] / 100) for a in s_[4][k:k + 3]])] if q.area > .2]; SFT = STRtree(SF)
+cars = []; n0 = 0
+for bi, pb in enumerate(polyb):
+    if B[bi][2] != 0 or pb.area < 180 or not pb.within(W0): continue
+    e = list(pb.minimum_rotated_rectangle.exterior.coords)
+    for u, v in zip(e, e[1:]):
+        l = math.dist(u, v)
+        if l < 11: continue
+        t = math.atan2(-(v[1] - u[1]), v[0] - u[0]); mx, mz = (u[0] + v[0]) / 2, (u[1] + v[1]) / 2; nx, nz = mx - pb.centroid.x, mz - pb.centroid.y; k = abs(nx * math.sin(t) + nz * math.cos(t)) or 1; sg = 1 if nx * math.sin(t) + nz * math.cos(t) > 0 else -1; ok = False
+        for off in (5.2, 9.5, 15):
+            x, z = mx + math.sin(t) * sg * off, mz + math.cos(t) * sg * off
+            for n in sorted({min(14, int(l / 2.5)), 8, 5}, reverse=True):
+                if n * 2.5 > l + 6: continue
+                r_ = rect(x, z, t, n * 1.25, 2.5)
+                if len(SFT.query(r_, 'intersects')) or not hug(r_, .9): continue
+                T_ = [q for q in trees.query(r_.buffer(.8), 'intersects')]
+                if len(T_) > 3: continue
+                fills.append(r_); gone.append(r_); park.append(['lot', round(x, 2), round(z, 2), round(t, 3), n, sg]); n0 += n; ok = True; break
+            if ok: break
+T = [t for t in T if not any(g.distance(Point(t[1], t[3])) < .6 for g in gone if abs(g.bounds[0] - t[1]) < 100 and abs(g.bounds[1] - t[3]) < 100)]; trees = STRtree([Point(t[1], t[3]) for t in T]); FT = STRtree(fills); tick('lots'); add = []; m = 0
+for i in range(-125, 126):                                        # 남은 빈터: 8m 간격 나무와 낮은 화단
+    for j in range(-125, 126):
+        x, z = -190 + i * 8 + random.uniform(-1.6, 1.6), -77 + j * 8 + random.uniform(-1.6, 1.6); q = Point(x, z)
+        if not q.within(W0) or len(trees.query(q, 'dwithin', 6.5)) or len(tree.query(q, 'dwithin', 4.2)) or len(FT.query(q, 'dwithin', 1.8)) or len(WT.query(q, 'dwithin', 3)) or len(LP_.query(q, 'dwithin', 1.6)) or any(o.distance(q) < 9 for o in solid) or any(rl[k].distance(q) < RD[k][4] / 2 + 2.6 for k in rtree.query(q.buffer(24))) or len(things.query(q, 'dwithin', 3)) or any(math.dist((x, z), w) < 9 for w in wells): continue
+        if any(math.dist((x, z), (p[1], p[2])) < 3 for p in plaza if abs(p[1] - x) < 4) or random.random() < .22: continue
+        add.append([random.choice((0, 0, 1, 3)), round(x, 1), round(hg(x, z), 2), round(z, 1), round(random.uniform(.55, .85), 2), 1])
+        if random.random() < .2 and not len(SFT.query(q, 'intersects')): plaza.append(['bed', round(x, 1), round(z, 1), round(ang(q), 2)]); m += 1
+T += add; print('fill: fields', sum(p[0] == 'field' for p in park), 'lots', sum(p[0] == 'lot' for p in park), n0, 'stalls, trees', len(add), 'beds', m); tick('fill')
 S('park', park); from collections import Counter; print('park', Counter(p[0] for p in park), round(sum(b.length for b in bands) / 2), 'm cycle')
 S('plaza', plaza); print('plaza', len(plaza), [p for p in plaza if p[0] == 'pop'])
 S('buildings', B); S('trees', T); S('lamps', LP); S('props', PR); S('shops', shops)
-print('buildings', len(B), 'trees', len(T), 'shops', len(shops), 'signed', len(real), [s[5] for s in shops if '맥도' in s[5]])
+print('buildings', len(B), 'trees', len(T), 'shops', len(shops), 'signed', len(real), Counter(s[5] for s in shops if s[5] in FN).most_common(60))
