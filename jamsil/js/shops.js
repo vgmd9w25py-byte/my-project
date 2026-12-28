@@ -8,7 +8,8 @@ const GEN = { food: [['#5a2a1c', '#f7e9cf'], ['#1f1c1a', '#f1e7d6'], ['#a5281f',
 const kind = c => /cafe|coffee|bakery|dessert|tea/.test(c) ? 'cafe' : /restaurant|eatery|food|bar|pub|lounge/.test(c) ? 'food' : /clinic|doctor|dent|medic|hospital|pharm|health/.test(c) ? 'med' : /store|shop|boutique|fashion|beauty/.test(c) ? 'shop' : 'etc';
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 // 매장 안: 바닥·벽·천장이 뒤로 물러나는 공간을 그려 유리 너머 깊이가 보이게 한다 (업종별 8칸)
-function rooms() {
+let RM; export const rooms = () => RM ||= drawRooms();
+function drawRooms() {
   const W = 512, c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d'); let sd = 7; const R = () => hash(sd++ * 1.37), L = (a, b, t) => a + (b - a) * t, B = [120, 150, 392, 318];
   const poly = (f, ...p) => { g.fillStyle = f; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }, box = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(x, y, w, h); }, grad = (x0, y0, x1, y1, a, b) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
   const TH = [['#8a6c4c', '#4a3626', '#2c241e', '#6b5340'], ['#e4e6e6', '#c9cccd', '#d8dada', '#b5b7b8'], ['#a98b62', '#6a5238', '#3a2e24', '#7c6246'], ['#f0efec', '#dcdad6', '#eceae6', '#c5c2bc'], ['#d8d2c8', '#aaa297', '#cfc8bd', '#8f867a'], ['#cfd2d3', '#a4a8aa', '#c4c8ca', '#878c8f'], ['#c9ab7e', '#8a6c46', '#e2cfae', '#a07f55'], ['#d9d8d4', '#b9b8b3', '#e6e5e1', '#9aa0a4']];
