@@ -60,7 +60,7 @@ export function buildStreet(scene, d) {
   const stops = [];
   const out = { bridges: [], lamps: d.lamps, ticks: [] }, conc = S({ map: tex('concrete.jpg'), roughness: .88, side: 2 }), steel = S({ color: 0x9aa0a4, roughness: .45, metalness: .7 }), paint = S({ color: 0xe8e8e4, roughness: .7 });
   // ---- 교량 ----
-  const deck = groundMat('asphalt', .22, { rough: .86, ns: .7 }); deck.side = 2; const D = new Geo(), B = new Geo(), Rr = new Geo(), Mk = new Geo(), wall = [], tri = [];
+  const deck = groundMat('asphalt', .22, { rough: .9, ns: .7, key: 'dk', frag: 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33))),.6)*vec3(4.7,4.35,4.12);' }); deck.side = 2; const D = new Geo(), B = new Geo(), Rr = new Geo(), Mk = new Geo(), wall = [], tri = [];
   const ribbon = (pts, w, rail) => {
     const n = pts.length / 3, L = [], R = [], NN = []; for (let k = 0; k < n; k++) { const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1), dx = pts[3 * b] - pts[3 * a], dz = pts[3 * b + 2] - pts[3 * a + 2], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; NN.push([nx, nz]); L.push([pts[3 * k] - nx * w / 2, pts[3 * k + 1], pts[3 * k + 2] - nz * w / 2]); R.push([pts[3 * k] + nx * w / 2, pts[3 * k + 1], pts[3 * k + 2] + nz * w / 2]); }
     const dn = (p, h) => [p[0], p[1] - h, p[2]], up = (p, h) => [p[0], p[1] + h, p[2]];
