@@ -34,22 +34,22 @@ function drawRooms() {
 }
 const ROOM = n => /은행/.test(n) ? 7 : /GS25|^CU|세븐|이마트24|다이소/.test(n) ? 1 : /올리브영/.test(n) ? 3 : /파리바게|뚜레|던킨|크리스피|아티제/.test(n) ? 6 : /커피|카페|스타벅스|투썸|할리스|엔제리|바셋|탐앤|파스쿠찌|공차|빽다방|설빙|배스킨/.test(n) ? 0 : 2;
 // 프랜차이즈 1층 앞면: 통유리와 문, 매장 안, 기둥, 차양, 돌출 간판, 입간판
-function front(t, at, ry, n, w, yb, yt, name, C, i) {
+function front(t, at, ry, n, w, yb, yt, name, C, i, bare) {
   const H = yt - yb; if (H < 2 || H > 5) return; const k = ROOM(name), dark = { color: [.045, .045, .05] }, c = { color: C }, U0 = (k % 4) / 4 + .004, U1 = U0 + .242, V1 = k < 4 ? 1 : .5, V0 = V1 - .47, b = (u, h, o, ww, hh, dd, q) => t.p.box(...at(u, h, o), ww, hh, dd, ry, q), hw = w / 2, door = (i % 2 ? 1 : -1) * w * .24;
   t.s.quad(at(-hw, .05, .04), at(hw, .05, .04), at(hw, H, .04), at(-hw, H, .04), n, [[U0, V0], [U1, V0], [U1, V1 - .02], [U0, V1 - .02]]);
   for (const e of [-1, 1]) b(e * (hw + .02), H / 2, .1, .22, H, .3, c); b(0, .14, .1, w, .28, .2, dark); b(0, H - .05, .1, w, .1, .2, dark); b(0, 2.25, .08, w, .06, .08, dark); const m = Math.max(2, Math.round(w / 1.25)); for (let q = 1; q < m; q++) { const u = q * w / m - hw; if (Math.abs(u - door) > .62) b(u, H / 2, .08, .06, H, .08, dark); }
   for (const e of [-.55, .55]) b(door + e, 1.15, .1, .07, 2.3, .12, dark); b(door + .4, 1.15, .2, .035, .8, .05, { color: [.8, .8, .8] }); b(door, .03, .75, 1.3, .05, 1.1, { color: [.11, .11, .11] });
   if ((k === 0 || k === 6) && i % 3) { const y = H - .12, d = 1.15; t.p.quad(at(-hw, y - .42, d), at(hw, y - .42, d), at(hw, y, .1), at(-hw, y, .1), [n[0] * .35, .93, n[2] * .35], undefined, c); b(0, y - .5, d, w, .2, .03, c); }
-  b(-hw + .1, H + .55, .72, .1, .8, .8, c); b(-hw + .1, H + .55, .72, .115, .62, .62, { color: C.map(v => Math.min(1, v * .35 + .62)) }); if (k === 0 || k === 2) { b(hw - .55, .62, 1.05, .56, 1.0, .05, { color: [.05, .05, .055] }); b(hw - .55, .66, 1.085, .46, .8, .02, c); }
+  if (bare) return; b(-hw + .1, H + .55, .72, .1, .8, .8, c); b(-hw + .1, H + .55, .72, .115, .62, .62, { color: C.map(v => Math.min(1, v * .35 + .62)) }); if (k === 0 || k === 2) { b(hw - .55, .62, 1.05, .56, 1.0, .05, { color: [.05, .05, .055] }); b(hw - .55, .66, 1.085, .46, .8, .02, c); }
 }
 export function buildShops(scene, rows) {
   const cv = document.createElement('canvas'); cv.width = cv.height = N * CELL; const g = cv.getContext('2d'), gi = new Map(); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `800 50px ${FONT}`;
   const glyph = ch => { let q = gi.get(ch); if (q) return q; const i = gi.size; if (i >= N * N) return null; const x = i % N, y = i / N | 0, w = Math.min(60, g.measureText(ch).width); g.save(); g.beginPath(); g.rect(x * CELL, y * CELL, CELL, CELL); g.clip(); g.fillText(ch, x * CELL + 2, y * CELL + 34, 60); g.restore(); gi.set(ch, q = { x, y, w: w + 1 }); return q; };
   const tiles = new Map();
-  rows.forEach(([x, y, z, ry, w, name, cat, fl, yb], i) => {
+  rows.forEach(([x, y, z, ry, w, name, cat, fl, yb, bare], i) => {
     const key = Math.floor(x / 200) + ',' + Math.floor(z / 200); let t = tiles.get(key); if (!t) tiles.set(key, t = { p: new Geo({ color: 3 }), l: new Geo({ color: 3 }), s: new Geo() });
     const br = BRAND.find(b => b[0].test(name)), G = GEN[kind(cat)], [bg, fg] = br ? br.slice(1) : G[Math.floor(hash(i * 3.7) * G.length)], open = !br && fl === 0 && hash(i * 9.1) < .3, H = fl ? .78 : .84, c = Math.cos(ry), s = Math.sin(ry), at = (u, h, o) => [x + c * u + s * o, y + h, z - s * u + c * o], C = lin(bg), F = open ? lin(br ? bg : ['#f2efe8', '#e8d9b0', '#f4f4f2'][i % 3]) : lin(fg), n = [s, 0, c];
-    if (yb !== undefined) front(t, (u, h, o) => at(u, h + yb - y, o), ry, n, w, yb, y - H / 2, name, C, i);
+    if (yb !== undefined) front(t, (u, h, o) => at(u, h + yb - y, o), ry, n, w, yb, y - H / 2, name, C, i, bare);
     t.p.box(...at(0, 0, .04), w, open ? H * .82 : H, .2, ry, { color: open ? lin(['#2c2a28', '#3a2e25', '#22303a'][i % 3]) : C });
     if (!open) for (const e of [-1, 1]) t.p.box(...at(0, e * H / 2, .05), w + .06, .05, .26, ry, { color: C.map(v => v * .5) });
     if (fl === 0) { for (const e of [-.3, .3]) if (hash(i + e) < .4) { t.p.box(...at(w * e, H / 2 + .16, .42), .05, .05, .8, ry, { color: [.05, .05, .05] }); t.p.box(...at(w * e, H / 2 + .1, .8), .26, .09, .16, ry, { color: [.05, .05, .05] }); } }
