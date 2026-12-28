@@ -18,7 +18,7 @@ export function UpcomingPage({
   const [asked, setAsked] = useState(false);
   return (
     <main className="upcoming">
-      <a className="back" href="#home">
+      <a className="back" href="#research">
         {t('All questions', '전체 질문')}
       </a>
       <header className="title">

@@ -9,7 +9,9 @@
     "test": "vitest run",
     "data": "node scripts/update-data.mjs",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "markets": "node scripts/update-markets.mjs",
+    "start": "npm run build && node server/server.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

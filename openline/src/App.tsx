@@ -11,6 +11,13 @@ import { questions } from './questions';
 import { nowcast } from './stats';
 import { UpcomingPage } from './components/UpcomingPage';
 import { upcoming } from './upcoming';
+import { loadResults, useListing } from './market';
+import { useAccount } from './account';
+import { replay } from './trade';
+import { Markets, type Scope } from './components/Markets';
+import { EventPage } from './components/EventPage';
+import { Portfolio } from './components/Portfolio';
+import { WalletPage } from './components/WalletPage';
 import { useWatched } from './watched';
 
 /** 화면을 다시 불러와도 쓰던 내용을 잃지 않게 넘기는 값 */
@@ -41,6 +48,20 @@ export function App({ saved }: { saved: Saved }) {
   useEffect(() => {
     window.claude?.hot?.snapshot?.(() => ({ drafts, sheet }));
   }, [drafts, sheet]);
+
+  const listing = useListing();
+  const account = useAccount();
+  const [sector, setSector] = useState('all');
+  const [scope, setScope] = useState<Scope>('all');
+  useEffect(() => {
+    if (account.place === 'db' || account.place === 'browser')
+      loadResults().then((results) =>
+        account
+          .settle(replay(account.fills).holdings, results, new Date().toISOString())
+          .catch(() => {}),
+      );
+    // 저장소가 정해진 뒤 한 번만 확인합니다.
+  }, [account.place]);
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -74,11 +95,16 @@ export function App({ saved }: { saved: Saved }) {
     setSheet(false);
     setQuery('');
     setFilter('all');
+    setSector('all');
+    setScope('all');
   };
+  const event = page.startsWith('m-') ? page.slice(2) : null;
+  const research = question || later || ['research', 'watch', 'positions'].includes(page);
   const places = [
-    { id: 'home', icon: 'home', label: t('Home', '홈') },
-    { id: 'watch', icon: 'star', label: t('Watchlist', '관심') },
-    { id: 'positions', icon: 'list', label: t('Positions', '포지션') },
+    { id: 'home', icon: 'home', label: t('Markets', '마켓') },
+    { id: 'portfolio', icon: 'chart', label: t('Portfolio', '투자내역') },
+    { id: 'wallet', icon: 'wallet', label: t('Wallet', '지갑') },
+    { id: 'research', icon: 'check', label: t('Research', '점검') },
   ] as const;
   const pick = (id: string, outcome: string, side: Side) => {
     const same = draftOf(id).outcome === outcome;
@@ -107,22 +133,22 @@ export function App({ saved }: { saved: Saved }) {
             type="search"
             autoComplete="off"
             value={query}
-            placeholder={t('Search', '질문 검색')}
+            placeholder={t('Search', '검색')}
             aria-label={t('Search questions', '질문 검색')}
             onChange={(e) => {
               setQuery(e.target.value);
               setSheet(false);
-              if (page !== 'home') open('home');
+              if (page !== (research ? 'research' : 'home')) open(research ? 'research' : 'home');
             }}
           />
         </label>
-        <nav className={question || later ? 'inner' : undefined}>
+        <nav className={question ? 'inner' : undefined}>
           {places.map(({ id, icon, label }) => (
             <a
               key={id}
               href={`#${id}`}
               aria-current={
-                (id === 'home' ? !['watch', 'positions'].includes(page) : page === id)
+                (research ? id === 'research' : event ? id === 'home' : page === id)
                   ? 'page'
                   : undefined
               }
@@ -197,14 +223,43 @@ export function App({ saved }: { saved: Saved }) {
         />
       ) : page === 'watch' ? (
         <Watchlist watched={watched} onWatch={(id) => watch(id)} onPick={pick} />
+      ) : page === 'research' ? (
+        <>
+          <nav className="sub">
+            <a href="#watch">{t('Watched questions', '관심 질문')}</a>
+            <a href="#positions">{t('My notes', '기록한 포지션')}</a>
+          </nav>
+          <Home
+            filter={filter}
+            onFilter={setFilter}
+            query={query}
+            watched={watched}
+            onWatch={(id) => watch(id)}
+            onPick={pick}
+          />
+        </>
+      ) : event ? (
+        <EventPage
+          key={event}
+          id={event}
+          account={account}
+          watched={watched.includes(event)}
+          onWatch={() => watch(event)}
+        />
+      ) : page === 'portfolio' ? (
+        <Portfolio account={account} />
+      ) : page === 'wallet' ? (
+        <WalletPage account={account} />
       ) : (
-        <Home
-          filter={filter}
-          onFilter={setFilter}
+        <Markets
+          listing={listing}
+          sector={sector}
+          onSector={setSector}
+          scope={scope}
+          onScope={setScope}
           query={query}
           watched={watched}
           onWatch={(id) => watch(id)}
-          onPick={pick}
         />
       )}
     </>

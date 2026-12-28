@@ -35,7 +35,7 @@ export function Positions({
       {positions.length === 0 ? (
         <p className="empty">
           {t('No positions yet. ', '아직 없어요. ')}
-          <a href="#home">{t('Pick a question', '질문 고르기')}</a>
+          <a href="#research">{t('Pick a question', '질문 고르기')}</a>
         </p>
       ) : (
         <>

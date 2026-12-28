@@ -1376,3 +1376,486 @@ blockquote small,
     height: 84px;
   }
 }
+
+/* 마켓 */
+.markets {
+  gap: 20px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips button {
+  padding: 0 12px;
+  font-size: 15px;
+}
+.chips [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.fresh {
+  font-size: 13px;
+  color: var(--muted);
+}
+.fresh.live::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--yes);
+}
+.event-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 210px;
+}
+.event-card header {
+  align-items: flex-start;
+}
+.event-card h2 {
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.event-card .star {
+  margin: -8px -10px 0 0;
+}
+.event-card table,
+.figures {
+  width: 100%;
+  border-collapse: collapse;
+}
+.event-card th,
+.figures th {
+  text-align: left;
+  font-weight: 400;
+}
+.event-card thead th,
+.figures thead th {
+  font-size: 13px;
+  color: var(--muted);
+}
+.event-card th:not(:first-child),
+.event-card td {
+  width: 84px;
+  text-align: right;
+}
+.event-card tbody th {
+  padding: 5px 8px 5px 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.event-card td {
+  font-weight: 600;
+  font-size: 17px;
+}
+.event-card footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.more {
+  width: 100%;
+}
+.event-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.event-main {
+  display: grid;
+  gap: 28px;
+}
+.event-main > .fresh {
+  margin-top: -20px;
+}
+.event-main h2 {
+  margin-bottom: 10px;
+}
+.event h1 {
+  font-size: clamp(24px, 4vw, 34px);
+  overflow-wrap: anywhere;
+}
+.event .title p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.book > li {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.book h3 {
+  font-size: 17px;
+  margin-bottom: 6px;
+}
+.book small {
+  display: block;
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(84px, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.line > span {
+  font-size: 15px;
+  color: var(--muted);
+}
+.line > small {
+  grid-column: 2 / -1;
+}
+.line .side {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  line-height: 1.2;
+}
+.line .side i {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 15px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.line .side:disabled {
+  background: var(--soft);
+  color: var(--muted);
+}
+.caution {
+  font-size: 15px;
+  color: var(--warn);
+}
+.error {
+  font-size: 15px;
+  color: var(--no);
+}
+.rule-text {
+  max-width: 72ch;
+  margin: 6px 0 12px;
+  font-size: 15px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.event details {
+  border-top: 1px solid var(--rule);
+}
+.event summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+.event section > .caution {
+  margin-bottom: 10px;
+}
+.mine li,
+.history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+.mine strong,
+.mine small,
+.history strong,
+.history small,
+.result small,
+.holdings a small,
+.holdings a strong {
+  display: block;
+}
+.history strong,
+.holdings a strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.up {
+  color: var(--yes);
+}
+.down {
+  color: var(--no);
+}
+
+/* 모의 투자 창 */
+.order {
+  position: sticky;
+  top: 80px;
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.order header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.order header p {
+  color: var(--muted);
+}
+.order h2 {
+  overflow-wrap: anywhere;
+}
+.order form,
+.done {
+  display: grid;
+  gap: 12px;
+}
+.order label {
+  font-size: 14px;
+  color: var(--muted);
+}
+.money {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 32px;
+  font-weight: 600;
+}
+.money input {
+  flex: 1;
+  width: 100%;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: 32px;
+  font-weight: 600;
+}
+.money:focus-within {
+  border-color: var(--line);
+}
+.order dl {
+  display: grid;
+  gap: 6px;
+}
+.order dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.order dt {
+  color: var(--muted);
+}
+.order dd {
+  font-weight: 600;
+  text-align: right;
+}
+.big {
+  font-size: 24px;
+  font-weight: 600;
+}
+a.primary {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* 투자내역과 지갑 */
+.portfolio,
+.wallet {
+  max-width: 960px;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 24px 40px;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+.lead span,
+.lead small,
+.lead strong {
+  display: block;
+}
+.lead strong,
+.balance > strong {
+  font-size: clamp(32px, 7vw, 44px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.lead .spark {
+  width: 100%;
+  height: 56px;
+  margin-top: 14px;
+}
+.summary dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-content: center;
+}
+.summary dt,
+.balance dt,
+.holdings dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.summary dd {
+  font-size: 20px;
+  font-weight: 600;
+}
+.figures th,
+.figures td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.figures td,
+.figures thead th:not(:first-child) {
+  text-align: right;
+}
+.portfolio .toolbar {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+select {
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+.holdings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 14px;
+}
+.holdings > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.holdings a {
+  text-decoration: none;
+}
+.holdings li > dl,
+.holdings li > button,
+.confirm {
+  grid-column: 1 / -1;
+}
+.holdings dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.holdings dd {
+  font-weight: 500;
+}
+.result {
+  flex: none;
+  text-align: right;
+}
+.result b {
+  font-size: 18px;
+  font-weight: 600;
+}
+.confirm {
+  display: grid;
+  gap: 10px;
+}
+.danger {
+  background: var(--no);
+  color: var(--bg);
+}
+.balance {
+  display: grid;
+  gap: 6px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+.balance dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.balance dl div:last-child {
+  text-align: right;
+}
+.balance dd {
+  font-size: 20px;
+  font-weight: 600;
+}
+.split-bar {
+  height: 10px;
+  margin: 12px 0 6px;
+  border-radius: 5px;
+  background: var(--line);
+  overflow: hidden;
+}
+.split-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  border-right: 2px solid var(--soft);
+}
+.sub {
+  display: flex;
+  gap: 20px;
+  max-width: 1232px;
+  margin: 0 auto;
+  padding: 8px 16px 0;
+}
+.sub a {
+  padding: 8px 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+@media (min-width: 961px) {
+  .event.ordering .event-columns {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}
+@media (max-width: 960px) {
+  .order {
+    position: fixed;
+    inset: auto 0 0;
+    top: auto;
+    z-index: 6;
+    max-height: 88dvh;
+    overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    border-width: 1px 0 0;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / 0.18);
+  }
+  .event.ordering {
+    padding-bottom: 560px;
+  }
+}
+@media (max-width: 720px) {
+  main.event {
+    padding-bottom: 96px;
+  }
+}

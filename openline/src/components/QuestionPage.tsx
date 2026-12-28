@@ -60,7 +60,7 @@ export function QuestionPage({
   return (
     <main className="question">
       <div className="body">
-        <a className="back" href="#home">
+        <a className="back" href="#research">
           {t('All questions', '전체 질문')}
         </a>
         <header className="title">

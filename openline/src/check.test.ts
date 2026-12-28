@@ -88,7 +88,11 @@ describe('문구', () => {
     import: 'default',
     eager: true,
   });
-  const source = Object.values(files).join('\n');
+  // 가격의 출처를 밝히는 이름은 venues.ts 한 곳에만 둡니다.
+  const source = Object.entries(files)
+    .filter(([name]) => name !== './venues.ts')
+    .map(([, text]) => text)
+    .join('\n');
 
   it('검사할 소스를 찾는다', () => {
     expect(Object.keys(files).length).toBeGreaterThan(8);
