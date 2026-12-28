@@ -337,6 +337,7 @@ for i in range(-125, 126):                                        # 남은 빈�
         if any(math.dist((x, z), (p[1], p[2])) < 3 for p in plaza if abs(p[1] - x) < 4) or random.random() < .22: continue
         add.append([random.choice((0, 0, 1, 3)), round(x, 1), round(hg(x, z), 2), round(z, 1), round(random.uniform(.55, .85), 2), 1])
         if random.random() < .2 and not len(SFT.query(q, 'intersects')): plaza.append(['bed', round(x, 1), round(z, 1), round(ang(q), 2)]); m += 1
+park = [p for p in park if not (p[0] == 'lot' and any(abs(p[1] - x) < 3 and abs(p[2] - z) < 3 for x, z in ((-324.9, -339.9), (-286.5, -319))))]   # 타워730 광장: 거리뷰에 주차장이 없다
 T += add; print('fill: fields', sum(p[0] == 'field' for p in park), 'lots', sum(p[0] == 'lot' for p in park), n0, 'stalls, trees', len(add), 'beds', m); tick('fill')
 S('park', park); from collections import Counter; print('park', Counter(p[0] for p in park), round(sum(b.length for b in bands) / 2), 'm cycle')
 S('plaza', plaza); print('plaza', len(plaza), [p for p in plaza if p[0] == 'pop'])
