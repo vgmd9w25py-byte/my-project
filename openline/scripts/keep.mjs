@@ -84,7 +84,7 @@ const live = await quotes(keys, 0);
 const cents = (n) => n === null || (Number.isFinite(n) && n >= 0 && n <= 100);
 for (const key of keys) {
   const q = live[key];
-  if (!q || Date.now() - Date.parse(q.at) > 60_000) problems.push(`${key}: 지금 시세를 받지 못함`);
+  if (!q || Date.now() - Date.parse(q.at) > 30_000) problems.push(`${key}: 지금 호가를 받지 못함`);
   else if (!cents(q.yes) || !cents(q.no)) problems.push(`${key}: 있을 수 없는 시세`);
   // 같은 호가창에서 나온 두 단가의 합은 100¢보다 작을 수 없습니다.
   else if (!q.result && q.yes !== null && q.no !== null && q.yes + q.no < 99.99)
@@ -133,7 +133,14 @@ await add(`wallets/duet-prices/${at.replace(/[^0-9TZ]/g, '-')}`, {
   at,
   total: round(total),
   cash: round(wallet.cash),
-  quotes: Object.fromEntries(keys.filter((k) => !live[k].result).map((k) => [k, live[k]])),
+  quotes: Object.fromEntries(
+    keys
+      .filter((k) => !live[k].result)
+      .map((k) => {
+        const { depth, ...q } = live[k];
+        return [k, q];
+      }),
+  ),
 });
 await add(
   'wallets/duet-check/latest',

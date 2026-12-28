@@ -213,7 +213,7 @@ function Holdings({
                     `${count(exit.shares)}계약을 ${cent(exit.price)}에 정리하면 수수료 ${usd(exit.fee)}를 빼고 ${usd(exit.total)}를 받아요.`,
                   )}
                   {exit.partial &&
-                    t(' That’s all the size at this price.', ' 이 단가의 물량이 여기까지예요.')}
+                    t(' That’s all the size on offer.', ' 지금 사 줄 물량이 여기까지예요.')}
                 </p>
                 <button
                   className="primary"

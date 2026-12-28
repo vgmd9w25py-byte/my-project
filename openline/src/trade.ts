@@ -15,6 +15,8 @@ export interface Quote {
   no: number | null;
   yesSize: number | null;
   noSize: number | null;
+  /** 살 수 있는 물량을 싼 단가부터 [단가, 계약 수]로. 모르면 없습니다. */
+  depth?: Record<Side, [number, number][]>;
   rate: number;
   exponent: number;
 }
@@ -76,38 +78,78 @@ export interface Preview {
   partial: boolean;
 }
 
-/** 수수료를 포함해 budget을 넘지 않는 만큼 체결합니다. 최우선 호가의 물량까지만 체결됩니다. */
-export function previewOpen(quote: Quote, side: Side, budget: number): Preview | null {
-  const price = askOf(quote, side);
-  if (price === null || !(budget > 0)) return null;
-  const step = UNIT;
-  const size = askSize(quote, side);
-  let shares = floorTo(budget / (price / 100), step);
-  const partial = size !== null && shares > size;
-  if (partial) shares = floorTo(size, step);
+/** 한 단가에서 수수료를 포함해 budget을 넘지 않는 가장 많은 계약 수 */
+function fit(quote: Quote, price: number, size: number, budget: number) {
   const cost = (n: number) => (n * price) / 100 + feeOf(quote, n, price);
+  let shares = floorTo(Math.min(budget / (price / 100), size), UNIT);
   if (cost(shares) > budget + 1e-9) {
     // 수수료만큼 계약 수를 줄입니다.
-    shares = floorTo((shares * budget) / cost(shares), step);
-    while (shares > 0 && cost(shares) > budget + 1e-9) shares = floorTo(shares - step, step);
-    while (cost(shares + step) <= budget + 1e-9 && !(size !== null && shares + step > size))
-      shares += step;
+    shares = floorTo((shares * budget) / cost(shares), UNIT);
+    while (shares > 0 && cost(shares) > budget + 1e-9) shares = floorTo(shares - UNIT, UNIT);
+    while (cost(shares + UNIT) <= budget + 1e-9 && shares + UNIT <= size) shares += UNIT;
   }
-  shares = money(shares);
-  if (shares < step) return null;
-  const fee = feeOf(quote, shares, price);
-  return { shares, price, fee, total: money((shares * price) / 100 + fee), partial };
+  return money(shares);
 }
 
+/** 여러 단가에 나눠 체결된 것을 평균 단가 하나로 합칩니다. */
+function sum(
+  parts: { shares: number; price: number; fee: number }[],
+  partial: boolean,
+  sign: 1 | -1,
+) {
+  const shares = money(parts.reduce((n, x) => n + x.shares, 0));
+  if (shares < UNIT) return null;
+  const gross = parts.reduce((n, x) => n + x.shares * x.price, 0);
+  const price = parts.length === 1 ? parts[0].price : money(gross / shares);
+  const fee = money(parts.reduce((n, x) => n + x.fee, 0));
+  return { shares, price, fee, total: money((shares * price) / 100 + sign * fee), partial };
+}
+
+/**
+ * 싼 호가부터 차례로, 수수료를 포함해 budget을 넘지 않는 만큼 삽니다.
+ * 단가는 평균이고, limit보다 비싼 호가는 사지 않습니다. 물량이 모자라면 partial입니다.
+ */
+export function previewOpen(quote: Quote, side: Side, budget: number, limit = 100): Preview | null {
+  const ask = askOf(quote, side);
+  if (ask === null || !(budget > 0)) return null;
+  const levels = quote.depth?.[side] ?? [[ask, askSize(quote, side) ?? Infinity]];
+  const parts = [];
+  let left = budget;
+  let partial = true;
+  for (const [price, size] of levels) {
+    if (real(price) === null || price > limit) break;
+    const shares = fit(quote, price, size, left);
+    if (shares >= UNIT) {
+      const fee = feeOf(quote, shares, price);
+      parts.push({ shares, price, fee });
+      left -= (shares * price) / 100 + fee;
+    }
+    if (shares < floorTo(size, UNIT) - 1e-9) {
+      partial = false;
+      break;
+    }
+  }
+  return sum(parts, partial, 1);
+}
+
+/** 비싸게 사 주는 호가부터 차례로 정리합니다. */
 export function previewClose(quote: Quote, side: Side, held: number): Preview | null {
-  const price = bidOf(quote, side);
-  if (price === null) return null;
-  const size = bidSize(quote, side);
-  const partial = size !== null && held > size;
-  const shares = money(partial ? floorTo(size, UNIT) : held);
-  if (shares <= 0) return null;
-  const fee = feeOf(quote, shares, price);
-  return { shares, price, fee, total: money((shares * price) / 100 - fee), partial };
+  const bid = bidOf(quote, side);
+  if (bid === null) return null;
+  const other = quote.depth?.[side === 'yes' ? 'no' : 'yes'];
+  const levels = other
+    ? other.map(([price, size]) => [money(100 - price), size])
+    : [[bid, bidSize(quote, side) ?? Infinity]];
+  const parts = [];
+  let left = held;
+  for (const [price, size] of levels) {
+    if (real(price) === null || left <= 0) break;
+    const shares = money(size < left ? floorTo(size, UNIT) : left);
+    if (shares <= 0) continue;
+    parts.push({ shares, price, fee: feeOf(quote, shares, price) });
+    left = money(left - shares);
+  }
+  return sum(parts, left > 0, -1);
 }
 
 export interface Holding {

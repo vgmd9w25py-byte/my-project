@@ -63,7 +63,8 @@ for (const o of orders) {
   const q = live[keyOf(o)];
   if (!['yes', 'no'].includes(o.side)) no('side는 yes나 no');
   else if (!o.reason?.trim()) no('reason이 필요함');
-  else if (!q || Date.now() - Date.parse(q.at) > 60_000) no('지금 시세를 받지 못함');
+  else if (!q || Date.now() - Date.parse(q.at) > 15_000)
+    no('지금 호가를 받지 못함(clob.polymarket.com 접속 확인)');
   else if (!q.open || q.result) no('거래가 끝난 시장');
   else {
     const { cash, holdings } = replay(fills);
@@ -103,11 +104,12 @@ for (const o of orders) {
         no(`budget은 1 이상, 현금 ${cash.toFixed(2)} 이하`);
         continue;
       }
-      fill = previewOpen(q, o.side, o.budget);
-      if (fill && o.limit !== undefined && !(fill.price <= o.limit)) {
-        no(`단가 ${fill.price}¢가 limit ${o.limit}¢보다 비쌈`);
+      if (o.limit !== undefined && !(q[o.side] <= o.limit)) {
+        no(`단가 ${q[o.side]}¢가 limit ${o.limit}¢보다 비쌈`);
         continue;
       }
+      // limit까지의 호가만 삽니다. 물량이 모자라면 산 만큼만 기록합니다.
+      fill = previewOpen(q, o.side, o.budget, o.limit);
       about = {
         event: found.e.id,
         title: found.e.t,
@@ -142,7 +144,12 @@ for (const o of orders) {
 // 지금 자산을 한 점으로 남깁니다. 수익률 그래프와 보유분의 현재가가 됩니다.
 const wallet = replay(fills);
 const held = Object.fromEntries(
-  wallet.holdings.filter((h) => live[keyOf(h)]).map((h) => [keyOf(h), live[keyOf(h)]]),
+  wallet.holdings
+    .filter((h) => live[keyOf(h)])
+    .map((h) => {
+      const { depth, ...q } = live[keyOf(h)];
+      return [keyOf(h), q];
+    }),
 );
 const unpriced = wallet.holdings.filter((h) => !held[keyOf(h)]);
 const total =

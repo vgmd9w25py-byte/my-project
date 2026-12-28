@@ -3,7 +3,7 @@ import type { Account, Problem, Target } from '../account';
 import { cent, count, usd } from '../format';
 import { t } from '../i18n';
 import type { Priced } from '../market';
-import { askSize, previewOpen, type Fill } from '../trade';
+import { askOf, askSize, previewOpen, type Fill } from '../trade';
 import { venueName } from '../venues';
 
 export const problemText = (code: string) => {
@@ -118,7 +118,7 @@ export function Order({
           <p className="fine">{t(`Cash ${usd(cash)}`, `현금 ${usd(cash)}`)}</p>
           {preview && (
             <dl>
-              <Item name={t('Price', '단가')} value={cent(preview.price)} />
+              <Item name={t('Average price', '평균 단가')} value={cent(preview.price)} />
               <Item name={t('Contracts', '계약 수')} value={count(preview.shares)} />
               <Item name={t('Fee', '수수료')} value={usd(preview.fee)} />
               <Item
@@ -132,11 +132,19 @@ export function Order({
               />
             </dl>
           )}
+          {preview && quote && preview.price - (askOf(quote, target.side) ?? 0) >= 0.05 && (
+            <p className="fine">
+              {t(
+                `The best price is ${cent(askOf(quote, target.side))}, but only ${count(size ?? 0)} contracts are offered there. The rest fills at higher prices, so your average is ${cent(preview.price)}.`,
+                `가장 싼 단가는 ${cent(askOf(quote, target.side))}인데 ${count(size ?? 0)}계약뿐이에요. 나머지는 더 비싸게 체결돼 평균 ${cent(preview.price)}예요.`,
+              )}
+            </p>
+          )}
           {preview?.partial && (
             <p className="caution">
               {t(
-                `Only ${count(size ?? 0)} contracts are offered at this price, so ${usd(preview.total)} would be filled.`,
-                `이 단가에 나온 물량이 ${count(size ?? 0)}계약뿐이라 ${usd(preview.total)}만 체결돼요.`,
+                `Only ${count(preview.shares)} contracts are on offer, so ${usd(preview.total)} would be filled.`,
+                `나와 있는 물량이 ${count(preview.shares)}계약뿐이라 ${usd(preview.total)}만 체결돼요.`,
               )}
             </p>
           )}

@@ -22,7 +22,7 @@
 ```
 
    - `chance`는 고른 쪽(`side`)이 맞을 확률(%)이고, 투자하기 전에 정한 값이어야 합니다.
-   - `limit`(선택)은 낼 수 있는 가장 비싼 단가(¢)입니다. 체결 순간 더 비싸면 그 주문은 건너뜁니다.
+   - `limit`(선택)은 낼 수 있는 가장 비싼 단가(¢)입니다. 이보다 비싼 호가는 사지 않고, 물량이 모자라면 산 만큼만 기록합니다.
    - `reason`은 대시보드에 바로 보입니다. 두세 문장으로 짧게 씁니다.
    - `side`는 그 시장 자체의 예/아니오입니다.
 4. 체결: `node scripts/duet.mjs state.json orders.json > writes.json`. `refused`에 거절된 주문과 이유가 나옵니다.
@@ -40,7 +40,7 @@
 
 ## Polymarket만 씁니다
 
-Kalshi는 약관 때문에 API도 웹사이트 수집도 하지 않습니다. 필요한 접속은 `gamma-api.polymarket.com` 하나입니다.
+Kalshi는 약관 때문에 API도 웹사이트 수집도 하지 않습니다. 필요한 접속은 `gamma-api.polymarket.com`(목록, 규칙, 결과)과 `clob.polymarket.com`(지금 호가, 읽기만)입니다. 목록 API의 단가는 최대 5분 전 것일 수 있어 체결에는 쓰지 않습니다. 클라우드 세션에서는 앞에 `NODE_USE_ENV_PROXY=1`을 붙입니다.
 
 ## 무엇에 투자하고 무엇으로 배우는지
 

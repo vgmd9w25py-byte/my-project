@@ -112,7 +112,7 @@ export function EventPage({
               )}
             </p>
           )}
-          {at && <Freshness at={at} live={connected} />}
+          {at && <Freshness at={at} live={connected && Date.now() - Date.parse(at) < 20_000} />}
 
           <PriceChart
             rows={event.rows}

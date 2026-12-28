@@ -70,6 +70,34 @@ describe('체결 계산', () => {
     expect(previewOpen(k, 'no', 1000)).toMatchObject({ shares: 30, partial: true });
     expect(previewClose(k, 'yes', 100)).toMatchObject({ shares: 30, partial: true, price: 48 });
   });
+  it('물량이 모자라면 다음 호가로 넘어가 평균 단가로 체결된다', () => {
+    const q: Quote = {
+      ...p,
+      rate: 0,
+      yes: 50,
+      no: 52,
+      yesSize: 100,
+      noSize: 40,
+      depth: {
+        yes: [
+          [50, 100],
+          [60, 50],
+          [70, 1000],
+        ],
+        no: [
+          [52, 40],
+          [55, 1000],
+        ],
+      },
+    };
+    // 50달러는 50¢ 100계약, 나머지 30달러는 60¢ 50계약
+    expect(previewOpen(q, 'yes', 80)).toMatchObject({ shares: 150, total: 80, partial: false });
+    expect(previewOpen(q, 'yes', 80)!.price).toBeCloseTo(53.33333, 4);
+    // limit까지의 호가만 사고 나머지 돈은 쓰지 않는다
+    expect(previewOpen(q, 'yes', 1000, 60)).toMatchObject({ shares: 150, partial: true });
+    // 팔 때는 48¢에 40계약, 45¢에 60계약
+    expect(previewClose(q, 'yes', 100)).toMatchObject({ shares: 100, price: 46.2, total: 46.2 });
+  });
   it('상대가 없는 0¢와 100¢에는 체결되지 않는다', () => {
     expect(previewOpen({ ...k, yes: 100 }, 'yes', 50)).toBeNull();
     expect(previewOpen({ ...k, yes: null }, 'yes', 50)).toBeNull();

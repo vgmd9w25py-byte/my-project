@@ -68,6 +68,9 @@ async function cards(ids) {
     10_000,
   );
   const quoteOf = (r) => live[`p:${r.q[0]}`];
+  // 오래된 답을 실시간으로 보이지 않게 합니다.
+  if (Object.values(live).some((q) => Date.now() - Date.parse(q.at) > 40_000))
+    throw fail('no-quote');
   // 보이는 결과가 모두 닫혔으면 빈 목록을 보내 화면에서 빼게 합니다.
   return Object.fromEntries(
     top.map((e) => [
