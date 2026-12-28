@@ -40,3 +40,6 @@ export function ago(iso: string) {
     ? t(`${h}h ago`, `${h}시간 전`)
     : t(`${Math.round(h / 24)}d ago`, `${Math.round(h / 24)}일 전`);
 }
+/** 확률(%). 0이나 100에 가까우면 반올림으로 확정처럼 보이지 않게 합니다. */
+export const chanceText = (value: number | null) =>
+  value === null ? '–' : value < 1 ? '<1%' : value > 99 ? '>99%' : `${Math.round(value)}%`;

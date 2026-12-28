@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ago, cent, day, short } from '../format';
+import { ago, cent, chanceText, day, short } from '../format';
 import { ended } from '../ended';
 import { t, type Text } from '../i18n';
-import { isLive, useTops, type Item, type Loaded, type Listing } from '../market';
+import { chanceOf, isLive, useTops, type Item, type Loaded, type Listing } from '../market';
+import type { Side } from '../trade';
 import { venueName } from '../venues';
 import { Star } from './Home';
 
@@ -167,18 +168,31 @@ function Card({
   const [id, title, topic, ends, traded, total, savedRows] = item;
   const saved = top ?? savedRows;
   const label = sectors.find(([s]) => s === topic)?.[1];
-  // 두 팀 중 하나를 고르는 경기는 두 팀을 한 줄씩 보여 줍니다.
   const [first] = saved;
-  const rows: [string, number | null][] =
-    first?.[1] && first[0] === first[1][0]
-      ? [
-          [first[1][0], first[2]],
-          [first[1][1], first[3]],
-        ]
-      : saved.map(([name, sides, yes]) => [
-          sides ? `${name} · ${sides[0]}` : name || t('Yes', '예'),
-          yes,
-        ]);
+  const only = saved.length === 1 ? first : null;
+  // 두 팀 중 하나를 고르는 경기는 두 팀을 한 줄씩 보여 줍니다.
+  const game = first?.[1] && first[0] === first[1][0] ? first : null;
+  const chance = (row: Item[6][number]) => chanceOf(row[2], row[3]);
+  // 두 팀의 합이 100%가 되게 먼저 반올림합니다.
+  const raw = game && chance(game);
+  const value = raw === null || raw < 1 || raw > 99 ? raw : Math.round(raw);
+  const button = (row: Item[6][number], side: Side, wide = false) => {
+    const price = side === 'yes' ? row[2] : row[3];
+    const name = row[1]
+      ? row[1][side === 'yes' ? 0 : 1]
+      : side === 'yes'
+        ? t('Yes', '예')
+        : t('No', '아니오');
+    return (
+      <a
+        className={`side ${side}`}
+        href={`#m-${id}/${row[4]}/${side}`}
+        aria-label={`${row[0] || title}, ${name} ${cent(price)}`}
+      >
+        <span>{name}</span> {wide && <b>{cent(price)}</b>}
+      </a>
+    );
+  };
   return (
     <article className="card event-card">
       <header>
@@ -186,20 +200,42 @@ function Card({
           <h2>{title}</h2>
           <small>{[label && t(label.en, label.ko), day(ends)].filter(Boolean).join(' · ')}</small>
         </a>
+        {only && !game && <Gauge value={chance(only)} />}
         <Star on={on} onClick={() => onWatch(id)} />
       </header>
-      <a className="prices" href={`#m-${id}`} aria-hidden="true" tabIndex={-1}>
-        <table>
-          <tbody>
-            {rows.map(([name, price]) => (
-              <tr key={name}>
-                <th>{name}</th>
-                <td>{cent(price)}</td>
-              </tr>
+      {game ? (
+        <>
+          <div className="teams">
+            {(game[1] as [string, string]).map((team, i) => (
+              <p key={team}>
+                <span>{team}</span>
+                <b>{chanceText(value === null ? null : i ? 100 - value : value)}</b>
+              </p>
             ))}
-          </tbody>
-        </table>
-      </a>
+          </div>
+          <div className="duo">
+            {button(game, 'yes', true)}
+            {button(game, 'no', true)}
+          </div>
+        </>
+      ) : only ? (
+        <div className="duo">
+          {only[0] && <p>{only[0]}</p>}
+          {button(only, 'yes', true)}
+          {button(only, 'no', true)}
+        </div>
+      ) : (
+        <ul className="picks">
+          {saved.map((row) => (
+            <li key={row[4]}>
+              <span>{row[0]}</span>
+              <b>{chanceText(chance(row))}</b>
+              {button(row, 'yes')}
+              {button(row, 'no')}
+            </li>
+          ))}
+        </ul>
+      )}
       <footer>
         <span>{t(`$${short(traded)} in 24h`, `24시간 거래 $${short(traded)}`)}</span>
         {total > saved.length && (
@@ -207,5 +243,24 @@ function Card({
         )}
       </footer>
     </article>
+  );
+}
+
+/** 확률 하나를 반원 눈금으로 보여 줍니다. */
+function Gauge({ value }: { value: number | null }) {
+  if (value === null) return null;
+  const length = Math.PI * 24;
+  return (
+    <span className="gauge">
+      <svg viewBox="0 0 60 34" width="60" height="34" aria-hidden="true">
+        <path d="M6 30a24 24 0 0148 0" />
+        <path
+          className="fill"
+          d="M6 30a24 24 0 0148 0"
+          strokeDasharray={`${(length * value) / 100} ${length}`}
+        />
+      </svg>
+      <b>{chanceText(value)}</b>
+    </span>
   );
 }

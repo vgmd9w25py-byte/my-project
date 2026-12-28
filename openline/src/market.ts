@@ -12,6 +12,8 @@ export interface Row {
   /** 예/아니오가 아닌 두 쪽의 이름(예: 두 팀) */
   s?: [string, string];
   q: RawQuote;
+  /** 한 달, 한 주, 하루, 1시간 전의 확률(%) */
+  h?: (number | null)[];
 }
 export interface MarketEvent {
   id: string;
@@ -25,7 +27,7 @@ export interface MarketEvent {
   r: string;
 }
 
-/** 목록 한 줄: 번호, 제목, 섹터, 끝나는 때, 24시간 거래(달러), 결과 수, 앞의 두 결과(이름, 두 쪽 이름, 예, 아니오) */
+/** 목록 한 줄: 번호, 제목, 섹터, 끝나는 때, 24시간 거래(달러), 결과 수, 앞의 두 결과(이름, 두 쪽 이름, 예, 아니오, 시장 번호) */
 export type Item = [
   string,
   string,
@@ -33,7 +35,7 @@ export type Item = [
   string | null,
   number,
   number,
-  [string, 0 | [string, string], number | null, number | null][],
+  [string, 0 | [string, string], number | null, number | null, string][],
 ];
 export interface Listing {
   at: string;
@@ -108,6 +110,18 @@ export const quoteKey = (venue: Venue, market: string) => `${venue}:${market}`;
 /** 끝난 시장의 결과. 자료를 새로 받을 때 함께 저장됩니다. */
 export const loadResults = () =>
   read<Record<string, Side>>('markets/results.json').catch((): Record<string, Side> => ({}));
+
+/**
+ * 두 단가의 가운데로 본 시장의 확률(%). 한쪽 단가가 없거나 두 단가의 차이가 20¢를 넘으면
+ * 가운데 값이 뜻이 없어 비웁니다. 거의 정해진 결과는 남은 한쪽으로 봅니다.
+ */
+export function chanceOf(yes: number | null, no: number | null) {
+  const low = no === null || no >= 100 ? null : 100 - no;
+  const high = yes === null || yes >= 100 ? null : yes;
+  if (low !== null && high !== null) return high - low <= 20 ? (low + high) / 2 : null;
+  if (low !== null) return low >= 95 ? low : null;
+  return high !== null && high <= 5 ? high : null;
+}
 
 function snapshot(event: MarketEvent, at: string): Quotes {
   const all: Quotes = {};

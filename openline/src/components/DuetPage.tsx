@@ -1,14 +1,14 @@
-import { useDuet, type DuetFill } from '../account';
+import { useDuet } from '../account';
 import { ago, cent, count, percent, signedUsd, tone, usd, when } from '../format';
 import { t } from '../i18n';
 import { quoteKey } from '../market';
 import { keyOf, START } from '../trade';
-import { venueName } from '../venues';
+import { DuetTrade, Sources } from './DuetTrade';
 import { Spark } from './Icon';
 import { Figure, kindName, useWalletValue, Whose } from './Portfolio';
 
 /** 듀엣이 무엇에, 왜, 얼마를 넣었고 얼마를 벌거나 잃었는지. 보기만 하는 화면입니다. */
-export function DuetPage() {
+export function DuetPage({ trade }: { trade: string | null }) {
   const { fills, marks, state } = useDuet();
   const last = marks.at(-1);
   const w = useWalletValue(fills, last?.quotes);
@@ -24,6 +24,13 @@ export function DuetPage() {
     .map((h) => w.quotes[quoteKey(h.venue, h.market)]?.at)
     .filter(Boolean)
     .sort()[0];
+
+  if (trade && fills.length)
+    return (
+      <main className="home portfolio">
+        <DuetTrade id={trade} fills={fills} wallet={w} />
+      </main>
+    );
 
   return (
     <main className="home portfolio">
@@ -122,9 +129,7 @@ export function DuetPage() {
                 return (
                   <li key={h.key}>
                     <a href={`#m-${h.event}`}>
-                      <small>
-                        {h.title} · {venueName[h.venue]}
-                      </small>
+                      <small>{h.title}</small>
                       <strong>{h.name}</strong>
                     </a>
                     <div className="result">
@@ -165,7 +170,13 @@ export function DuetPage() {
                         )}
                       </p>
                     )}
-                    <Why fill={why[0]} />
+                    {why[0] && (
+                      <div className="why">
+                        <p className="rule-text">{why[0].reason}</p>
+                        <Sources fill={why[0]} />
+                        <a href={`#duet/${why[0].id}`}>{t('Full record', '상세 기록 보기')}</a>
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -179,20 +190,22 @@ export function DuetPage() {
                 const result = w.results.get(f.id);
                 return (
                   <li key={f.id}>
-                    <span className="grow">
+                    <a className="grow" href={`#duet/${f.id}`}>
                       <small>
-                        {kindName(f.kind)} · {venueName[f.venue]} · {when(f.at)}
+                        {kindName(f.kind)} · {when(f.at)}
                       </small>
                       <strong>{f.name}</strong>
                       <small>{f.title}</small>
+                      {f.reason && <span className="short">{f.reason}</span>}
                       <small>
                         {t(
                           `${count(f.shares)} contracts at ${cent(f.price)}, fee ${usd(f.fee)}`,
                           `${count(f.shares)}계약 × ${cent(f.price)}, 수수료 ${usd(f.fee)}`,
                         )}
+                        {f.chance !== undefined &&
+                          t(`, estimate ${f.chance}%`, `, 추정 ${f.chance}%`)}
                       </small>
-                      <Why fill={f} folded />
-                    </span>
+                    </a>
                     <span className="result">
                       {result ? (
                         <>
@@ -219,33 +232,5 @@ export function DuetPage() {
         </>
       )}
     </main>
-  );
-}
-
-function Why({ fill, folded = false }: { fill?: DuetFill; folded?: boolean }) {
-  if (!fill?.reason) return null;
-  return (
-    <details className="why" open={!folded}>
-      <summary>
-        {fill.kind === 'close'
-          ? t('Why it closed', '정리한 이유')
-          : t('Why it invested', '투자한 이유')}
-      </summary>
-      <p className="rule-text">{fill.reason}</p>
-      {!!fill.sources?.length && (
-        <ul>
-          {fill.sources
-            .filter((s) => s.url.startsWith('https://'))
-            .map((s) => (
-              <li key={s.url}>
-                <a href={s.url} target="_blank" rel="noreferrer">
-                  {s.title}
-                </a>
-              </li>
-            ))}
-        </ul>
-      )}
-      <small>{[when(fill.at), fill.model].filter(Boolean).join(' · ')}</small>
-    </details>
   );
 }

@@ -97,7 +97,8 @@ export function App({ saved }: { saved: Saved }) {
     setFilter('all');
     setSector('all');
   };
-  const event = page.startsWith('m-') ? page.slice(2) : null;
+  const [event, eventMarket, eventSide] = page.startsWith('m-') ? page.slice(2).split('/') : [];
+  const duet = page === 'duet' || page.startsWith('duet/');
   const research = question || later || ['research', 'watch', 'positions'].includes(page);
   const places = [
     { id: 'home', icon: 'home', label: t('Markets', '마켓') },
@@ -152,7 +153,7 @@ export function App({ saved }: { saved: Saved }) {
                     ? id === 'research'
                     : event
                       ? id === 'home'
-                      : page === 'duet'
+                      : duet
                         ? id === 'portfolio'
                         : page === id
                 )
@@ -247,16 +248,19 @@ export function App({ saved }: { saved: Saved }) {
         </>
       ) : event ? (
         <EventPage
-          key={event}
+          key={page}
           id={event}
+          start={
+            eventMarket ? { market: eventMarket, side: eventSide === 'no' ? 'no' : 'yes' } : null
+          }
           account={account}
           watched={watched.includes(event)}
           onWatch={() => watch(event)}
         />
       ) : page === 'portfolio' ? (
         <Portfolio account={account} />
-      ) : page === 'duet' ? (
-        <DuetPage />
+      ) : duet ? (
+        <DuetPage trade={page.slice(5) || null} />
       ) : page === 'wallet' ? (
         <WalletPage account={account} />
       ) : (

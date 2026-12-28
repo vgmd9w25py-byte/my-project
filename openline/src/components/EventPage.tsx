@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { Account, Target } from '../account';
-import { cent, count, day, signedUsd, tone } from '../format';
+import { cent, chanceText, count, day, signedUsd, tone } from '../format';
 import { ended } from '../ended';
 import { t } from '../i18n';
-import { loadEvent, quoteKey, useQuotes, type MarketEvent, type Row } from '../market';
+import { chanceOf, loadEvent, quoteKey, useQuotes, type MarketEvent, type Row } from '../market';
 import { askOf, replay, valueOf, type Side } from '../trade';
 import { venueName } from '../venues';
 import { Star } from './Home';
 import { Freshness } from './Markets';
 import { Order } from './Order';
+import { PriceChart } from './PriceChart';
 
 const PAGE = 20;
 export const sideLabel = (row: Row, side: Side) =>
@@ -16,11 +17,14 @@ export const sideLabel = (row: Row, side: Side) =>
 
 export function EventPage({
   id,
+  start,
   account,
   watched,
   onWatch,
 }: {
   id: string;
+  /** 카드의 버튼으로 들어오면 고른 결과의 주문 창을 엽니다. */
+  start: { market: string; side: Side } | null;
   account: Account;
   watched: boolean;
   onWatch: () => void;
@@ -31,7 +35,18 @@ export function EventPage({
   useEffect(() => {
     let on = true;
     loadEvent(id).then(
-      (e) => on && setEvent(e ?? null),
+      (e) => {
+        if (!on) return;
+        setEvent(e ?? null);
+        const row = e && start ? e.rows.findIndex((r) => r.q[0] === start.market) : -1;
+        if (row >= 0) {
+          setShown((n) => Math.max(n, row + 1));
+          setPick({ row, side: start!.side });
+        } else if (e && matchMedia('(min-width: 961px)').matches) {
+          // 넓은 화면에서는 주문 창을 항상 옆에 둡니다.
+          setPick({ row: 0, side: 'yes' });
+        }
+      },
       () => on && setEvent(null),
     );
     return () => {
@@ -99,6 +114,14 @@ export function EventPage({
           )}
           {at && <Freshness at={at} live={connected} />}
 
+          <PriceChart
+            rows={event.rows}
+            now={event.rows.slice(0, 3).map((r) => {
+              const q = quotes[quoteKey('p', r.q[0])];
+              return q ? chanceOf(q.yes, q.no) : null;
+            })}
+          />
+
           {mine.length > 0 && (
             <section>
               <h2>{t('You hold', '내 보유')}</h2>
@@ -131,7 +154,10 @@ export function EventPage({
                 const quote = quotes[quoteKey('p', row.q[0])];
                 return (
                   <li key={row.q[0]}>
-                    <h3>{row.n || event.t}</h3>
+                    <h3>
+                      <span>{row.n || t('Yes or no', '예 또는 아니오')}</span>
+                      <b>{chanceText(quote ? chanceOf(quote.yes, quote.no) : null)}</b>
+                    </h3>
                     <div className="line">
                       {(['yes', 'no'] as const).map((side) => {
                         const price = quote?.open && !quote.result ? askOf(quote, side) : null;

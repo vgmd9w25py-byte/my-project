@@ -27,6 +27,24 @@ export const cents = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 export const list = (value) => (typeof value === 'string' ? JSON.parse(value) : (value ?? []));
+/**
+ * 한 달, 한 주, 하루, 1시간 전의 확률(%). 자료는 지금과의 차이로 오고, 차이가 없으면 빠져 있습니다.
+ * 그때 시장이 없었으면 null입니다.
+ */
+function past(m) {
+  const now = Number(list(m.outcomePrices)[0]);
+  const born = Date.parse(m.startDate ?? m.createdAt);
+  if (!Number.isFinite(now) || !Number.isFinite(born)) return null;
+  return [
+    [720, m.oneMonthPriceChange],
+    [168, m.oneWeekPriceChange],
+    [24, m.oneDayPriceChange],
+    [1, m.oneHourPriceChange],
+  ].map(([hours, change]) => {
+    if (Date.now() - born < hours * 3_600_000) return null;
+    return Math.min(100, Math.max(0, cents(now - (change ?? 0))));
+  });
+}
 const whole = (value) => Math.round(Number(value) || 0);
 
 async function polymarket() {
@@ -54,6 +72,7 @@ async function polymarket() {
             no: m.bestBid === undefined || m.bestBid === null ? null : cents(1 - m.bestBid),
             fee: m.feesEnabled && m.feeSchedule ? m.feeSchedule.rate : 0,
             exp: m.feeSchedule?.exponent ?? 1,
+            past: past(m),
             volume: whole(m.volumeNum),
             day: whole(m.volume24hr),
           };

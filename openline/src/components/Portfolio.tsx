@@ -37,6 +37,8 @@ export function useWalletValue(fills: Fill[], extra: Quotes = {}) {
   };
 }
 
+export type WalletValue = ReturnType<typeof useWalletValue>;
+
 export const kindName = (kind: Fill['kind']) =>
   kind === 'open'
     ? t('Invested', '투자')

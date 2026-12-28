@@ -22,6 +22,7 @@
 ```
 
    - `chance`는 고른 쪽(`side`)이 맞을 확률(%)이고, 투자하기 전에 정한 값이어야 합니다.
+   - `reason`은 대시보드에 바로 보입니다. 두세 문장으로 짧게 씁니다.
    - `side`는 그 시장 자체의 예/아니오입니다.
 4. 체결: `node scripts/duet.mjs state.json orders.json > writes.json`. `refused`에 거절된 주문과 이유가 나옵니다.
 5. 저장: `writes`의 문서를 바로, 모두 `data/users/{내 id}/wallets/{collection}/{id}`에 그대로 씁니다. 숫자를 고치지 않고, 결과가 나쁜 기록도 지우지 않습니다.

@@ -12,6 +12,9 @@
   --no-soft: light-dark(#fce9ec, #421d25);
   --warn: light-dark(#8a4b00, #f2b45c);
   --line: light-dark(#2a78d6, #3987e5);
+  --s1: light-dark(#257de0, #338ced);
+  --s2: light-dark(#f47230, #e76624);
+  --s3: light-dark(#00b894, #00a888);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -1415,7 +1418,7 @@ blockquote small,
 }
 .event-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 180px;
+  contain-intrinsic-size: auto 200px;
 }
 .event-card header {
   align-items: flex-start;
@@ -1427,28 +1430,6 @@ blockquote small,
 }
 .event-card .star {
   margin: -8px -10px 0 0;
-}
-.event-card table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.event-card th {
-  text-align: left;
-  font-weight: 400;
-}
-.event-card th:not(:first-child),
-.event-card td {
-  width: 84px;
-  text-align: right;
-}
-.event-card tbody th {
-  padding: 5px 8px 5px 0;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.event-card td {
-  font-weight: 600;
-  font-size: 17px;
 }
 .event-card footer {
   display: flex;
@@ -1488,10 +1469,6 @@ blockquote small,
 .book > li {
   padding: 14px 0;
   border-top: 1px solid var(--rule);
-}
-.book h3 {
-  font-size: 17px;
-  margin-bottom: 6px;
 }
 .book small {
   display: block;
@@ -1843,25 +1820,274 @@ a.primary {
   grid-column: 1 / -1;
   border-top: 1px solid var(--rule);
 }
-.why summary {
-  padding: 12px 0;
-  cursor: pointer;
-  font-size: 15px;
-}
-.why li {
-  display: block;
-  padding: 4px 0;
-  border: 0;
-  font-size: 15px;
-}
-.why ul a {
-  text-decoration: underline;
-  overflow-wrap: anywhere;
-}
 .edge {
   grid-column: 1 / -1;
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--soft);
   font-size: 15px;
+}
+
+/* 카드에서 바로 고르기 */
+.markets .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+.event-card header > a {
+  display: block;
+}
+.event-card h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+a.side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+a.side span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+.duo p {
+  grid-column: 1 / -1;
+}
+.duo .side {
+  justify-content: space-between;
+}
+.picks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+.picks li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picks b,
+.teams b {
+  margin-right: 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.teams p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.teams b {
+  margin-right: 0;
+}
+.gauge {
+  position: relative;
+  flex: none;
+  width: 60px;
+  text-align: center;
+}
+.gauge svg {
+  display: block;
+}
+.gauge path {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.gauge .fill {
+  stroke: var(--ink);
+}
+.gauge b {
+  position: absolute;
+  inset: auto 0 -6px;
+  font-size: 16px;
+}
+
+/* 확률 흐름 */
+.price-chart {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+}
+.price-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin-bottom: 8px;
+}
+.price-chart figcaption small {
+  margin-left: auto;
+}
+.series::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--s);
+}
+.s1 {
+  --s: var(--s1);
+}
+.s2 {
+  --s: var(--s2);
+}
+.s3 {
+  --s: var(--s3);
+}
+.price-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.price-chart polyline {
+  fill: none;
+  stroke: var(--s);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.price-chart circle {
+  fill: var(--s);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.price-chart text {
+  fill: var(--muted);
+  font-size: 13px;
+}
+.price-chart .grid {
+  stroke: var(--rule);
+}
+.price-chart .cross {
+  stroke: var(--muted);
+}
+.book h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+.book h3 b {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* 듀엣 기록 */
+.why {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+}
+.why .rule-text {
+  margin: 0;
+}
+.holdings .why a {
+  text-decoration: underline;
+}
+.sources a {
+  font-size: 15px;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.history a.grow {
+  text-decoration: none;
+}
+.short {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 4px 0;
+  font-size: 15px;
+}
+.trade {
+  display: grid;
+  gap: 28px;
+  max-width: 680px;
+}
+.trade header p {
+  color: var(--muted);
+}
+.trade h2 {
+  font-size: 28px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.trade h3 {
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+.trade .rule-text {
+  margin-top: 0;
+  font-size: 17px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.trade dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.facts dd {
+  font-size: 18px;
+  font-weight: 600;
+}
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li,
+.record > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.steps strong,
+.steps small {
+  display: block;
+}
+.steps strong {
+  font-weight: 500;
+}
+.steps [aria-current] strong {
+  font-weight: 600;
+}
+.record dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .price-chart text {
+    font-size: 20px;
+  }
 }
