@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WELLS, TOP, END, HW } from './subway.js';
+import { WELLS, TOP, END, slots } from './subway.js';
 import { arcadeAtlas, buildArcade, NG, SG } from './arcade.js';
 import { U, Geo, bar, tex, rng, hash, lerp, clamp, smooth } from './util.js';
 
@@ -284,9 +284,9 @@ export class Station {
   tunnels(k, wall, y, c, tint) {
     const yU = .1, C2 = { uvm: 1 / 2.4 };
     for (const w of WELLS) {
-      const dx = w.end[0] - w.top[0], dz = w.end[1] - w.top[1], l = Math.hypot(dx, dz), d = [dx / l, dz / l], ry = Math.atan2(-d[1], d[0]), zx = [Math.sin(ry), Math.cos(ry)], o = [w.top[0] - zx[0] * HW, w.top[1] - zx[1] * HW]; let L;
-      if (!w.path) { L = k.shaft(o[0], o[1], ry, yU, y, [['s', HW * 2]], { yC: c, hole: 1, nf: 1, tint }).L; }
-      else L = k.shaft(o[0], o[1], ry, yU, y, [['s', HW * 2]], { hole: 1, nf: 1, tint, yB: c }).L;
+      const HW = w.hw, dim = tint.map(v => v * .4), dx = w.end[0] - w.top[0], dz = w.end[1] - w.top[1], l = Math.hypot(dx, dz), d = [dx / l, dz / l], ry = Math.atan2(-d[1], d[0]), zx = [Math.sin(ry), Math.cos(ry)], o = [w.top[0] - zx[0] * HW, w.top[1] - zx[1] * HW]; let L;
+      if (!w.path) { L = k.shaft(o[0], o[1], ry, yU, y, slots(w), { yC: c, hole: 1, nf: 1, tint: dim }).L; }
+      else L = k.shaft(o[0], o[1], ry, yU, y, slots(w), { hole: 1, nf: 1, tint: dim, yB: c }).L;
       k.at(o[0], o[1], ry, () => k.tri([[-1.4, yU, HW * 2], [.02, yU, HW * 2], [.02, yU, 0], [-1.4, yU, 0]])); if (!w.path) continue;
       // 통로: 꺾이는 곳을 맞물려 이은 띠
       const p = [[w.top[0] + d[0] * L, w.top[1] + d[1] * L], ...w.path], n = p.length, T = []; for (let i = 0; i < n - 1; i++) { const a = p[i + 1][0] - p[i][0], b = p[i + 1][1] - p[i][1], m = Math.hypot(a, b); T.push([a / m, b / m, m]); }
@@ -309,8 +309,8 @@ export class Station {
     // 벽: 출구 통로와 상점 자리를 빼고
     const exs = EX.map(e => [e[0], e[1], e[2]]), wx = b => { const p = L8(skew(Z1)(b), b); return p[0]; }, wo = [wx(WG), wx(-WG)].sort((a, b) => a - b); let si = 0;
     const colW = [.97, .97, .95], shop = (x, s, w) => this.shop(k, x, s, w, si++, y, c);
-    for (const s of [-1, 1]) { const gaps = WELLS.filter(e => e.gap?.[0] === (s > 0 ? 's' : 'n')).map(e => [e.gap[1] - HW, e.gap[1] + HW]); if (s > 0) gaps.push(wo, ...SG); else gaps.push(...NG); gaps.sort((a, b) => a[0] - b[0]); let x = -X1; for (const [a, b] of [...gaps, [X1, X1]]) { const L = a - x; if (L > .1) { const n = s < 0 ? 0 : Math.floor((L - 1.2) / 6.2), pad = (L - n * 6.2) / 2, seg = (x0, x1) => { s > 0 ? wall(x1, s * Z1, x0, s * Z1, y, c, { col: colW }) : wall(x0, s * Z1, x1, s * Z1, y, c, { col: colW }); }; seg(x, x + pad); seg(a - pad, a); for (let i = 0; i < n; i++) shop(x + pad + 3.1 + i * 6.2, s, 6.2); } x = b; } }
-    { let z = -Z1; for (const g of [...WELLS.filter(e => e.gap?.[0] === 'e').map(e => e.gap[1]).sort((a, b) => a - b), Z1 + HW]) { wall(X1, z, X1, g - HW, y, c, { col: colW }); z = g + HW; } } { let z = -Z1; for (const g of [...WELLS.filter(e => e.gap?.[0] === 'w').map(e => e.gap[1]).sort((a, b) => a - b), Z1 + HW]) { wall(-X1, g - HW, -X1, z, y, c, { col: colW }); z = g + HW; } }
+    for (const s of [-1, 1]) { const gaps = WELLS.filter(e => e.gap?.[0] === (s > 0 ? 's' : 'n')).map(e => [e.gap[1] - e.hw, e.gap[1] + e.hw]); if (s > 0) gaps.push(wo, ...SG); else gaps.push(...NG); gaps.sort((a, b) => a[0] - b[0]); let x = -X1; for (const [a, b] of [...gaps, [X1, X1]]) { const L = a - x; if (L > .1) { const n = s < 0 ? 0 : Math.floor((L - 1.2) / 6.2), pad = (L - n * 6.2) / 2, seg = (x0, x1) => { s > 0 ? wall(x1, s * Z1, x0, s * Z1, y, c, { col: colW }) : wall(x0, s * Z1, x1, s * Z1, y, c, { col: colW }); }; seg(x, x + pad); seg(a - pad, a); for (let i = 0; i < n; i++) shop(x + pad + 3.1 + i * 6.2, s, 6.2); } x = b; } }
+    for (const f of ['e', 'w']) { let z = -Z1; for (const [a, b] of [...WELLS.filter(e => e.gap?.[0] === f).map(e => [e.gap[1] - e.hw, e.gap[1] + e.hw]).sort((a, b) => a[0] - b[0]), [Z1, Z1]]) { f === 'e' ? wall(X1, z, X1, a, y, c, { col: colW }) : wall(-X1, a, -X1, z, y, c, { col: colW }); z = b; } }
     // 출구 계단
     EX.forEach(([x, z, d], i) => k.hang('ex' + i, x - (d === 2 ? -.9 : d === 3 ? .9 : 0), z - (d === 0 ? .9 : d === 1 ? -.9 : 0), y + 2.55, c, d < 2 ? 0 : Math.PI / 2, 3.3));
     this.tunnels(k, wall, y, c, colW);
@@ -327,7 +327,7 @@ export class Station {
     // 유도 블록
     for (const s of [-1, 1]) { k.tact('bars', s * (X1 - .3), 0, s * (PX + 1.5), 0, y); k.tact('bars', s * (PX - 1.6), 0, s * 1, 0, y); k.tact('bars', -X1 + 3, s * 18.9, X1 - 3, s * 18.9, y); }
     // 바닥·천장·조명
-    const rot = TH, R = [H1, 1.5, rot], hh = holes; k.plate('floor', -X1, -Z1, X1, Z1, y, true, { holes: hh, uvm: 1 / 2.4, refl: R, step: 1.45 }); const cg = (x, z) => { const q = Math.abs(((z - 1.5) % 3 + 4.5) % 3 - 1.5); return gray(1.04 - q * .16); }; const we = WELLS.find(e => !e.path), wr = [we.top[0] - 10.5, we.top[1] - HW, we.top[0], we.top[1] + HW]; k.plate('ceil', -X1, -Z1, X1, Z1, c, false, { holes: [wr], uvm: 1 / 1.8, col: cg, step: 1.5, occ: 0 });
+    const rot = TH, R = [H1, 1.5, rot], hh = holes; k.plate('floor', -X1, -Z1, X1, Z1, y, true, { holes: hh, uvm: 1 / 2.4, refl: R, step: 1.45 }); const cg = (x, z) => { const q = Math.abs(((z - 1.5) % 3 + 4.5) % 3 - 1.5); return gray(1.04 - q * .16); }; const we = WELLS.find(e => !e.path), wr = [we.top[0] - 10.5, we.top[1] - we.hw, we.top[0], we.top[1] + we.hw]; k.plate('ceil', -X1, -Z1, X1, Z1, c, false, { holes: [wr], uvm: 1 / 1.8, col: cg, step: 1.5, occ: 0 });
     for (let z = -19.5; z < Z1; z += 3) for (let x = -93; x < X1; x += 6) { if (x > wr[0] - 3 && x < wr[2] + 3 && z > wr[1] && z < wr[3]) continue; k.light(x, c - .012, z, 5.4, .18); }
     k.at(...FR8, () => { const sk = skew(Z1); k.plate('floor', 22.2, -WG, WE, WG, y, true, { sk, uvm: 1 / 2.4, refl: [H1, 1.5, TH + FR8[2]] }); k.plate('ceil', 22.2, -WG, WE, WG, c, false, { sk, uvm: 1 / 1.8, occ: 0 }); for (let z = -7.5; z < WG; z += 3) for (let x = 27; x < WE; x += 6) k.light(x, c - .012, z, 5.4, .18); });
     // 남북 통로 안내와 가운데 공조 배너

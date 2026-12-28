@@ -37,6 +37,8 @@ export function buildGround(scene, d) {
   for (const [kind, x, z, r] of [['walk', -133, -76, 2.479], ['walk', -146.93, -31.83, .006], ['walk', -127.98, 6.02, .538], ['pave', -187.74, 7.07, .599], ['pave', -229.15, -23.38, -1.897], ['pave', -275.88, -20.72, -1.277], ['pave', -294.69, -61.07, -.812], ['pave', -271.08, -98.23, 2.892], ['pave', -287.37, -140.92, -2.658], ['walk', -247.62, -179.37, -2.525]]) {
     const G = new Geo(), P = (u, w) => { const X = x + u * Math.cos(r) + w * Math.sin(r), Z = z - u * Math.sin(r) + w * Math.cos(r); return [X, hgt(X, Z) + (kind === 'walk' ? LIFT : LIFT * .85), Z]; }; G.quad(P(-1.92, 5.22), P(1.92, 5.22), P(1.92, -5.22), P(-1.92, -5.22), [0, 1, 0]); const m = new THREE.Mesh(G.build(), mats[kind]); m.receiveShadow = true; scene.add(m);
   }
+  // 5번 출구 둘레: 잔디 사이 보도 (지도 자료에 빠져 있어 채움)
+  { const x = -320.3, z = -61.1, r = Math.PI - 70 * Math.PI / 180, G = new Geo(), P = (u, w) => { const X = x + u * Math.cos(r) + w * Math.sin(r), Z = z - u * Math.sin(r) + w * Math.cos(r); return [X, hgt(X, Z) + LIFT + .015, Z]; }; for (let k = 0; k < 6; k++) { const a = -13 + k * 3.5, b = a + 3.5; G.quad(P(-4.6, b), P(4.6, b), P(4.6, a), P(-4.6, a), [0, 1, 0]); if (k < 2) G.quad(P(4.6, b), P(11, b), P(11, a), P(4.6, a), [0, 1, 0]); } const m = new THREE.Mesh(G.build(), mats.walk); m.receiveShadow = true; scene.add(m); }
   for (const [kind, tx, tz, v, idx] of d.surface) {
     const n = v.length / 2, p = new Float32Array(n * 3), up = kind === 'walk' ? LIFT : kind === 'grass' || kind === 'pave' || kind === 'pitch' || kind === 'path' ? LIFT * .85 : 0;
     for (let k = 0; k < n; k++) { const x = tx + v[2 * k] / 100, z = tz + v[2 * k + 1] / 100; p[3 * k] = x; p[3 * k + 1] = hgt(x, z) + up; p[3 * k + 2] = z; }
