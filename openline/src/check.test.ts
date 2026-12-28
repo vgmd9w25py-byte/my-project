@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { check, facts, type Side } from './check';
 import { advice, answer, asks, deskRange, forSide, range, trackRecord } from './desk';
+import { topics, upcoming } from './upcoming';
 import { questions } from './questions';
 import { actuals, misses, moves, nowcast, nowcastMonth, record, rounded } from './stats';
 
@@ -70,6 +71,14 @@ describe('점검', () => {
           expect(fact.source).not.toBe('');
           expect(fact.date).toMatch(/^\d{4}-\d\d-\d\d$/);
         }
+  });
+});
+
+describe('섹터', () => {
+  it('모든 섹터에 질문이 있고 주소가 겹치지 않는다', () => {
+    const all = [...questions, ...upcoming];
+    for (const [topic] of topics) expect(all.some((q) => q.topic === topic)).toBe(true);
+    expect(new Set(all.map((q) => q.id)).size).toBe(all.length);
   });
 });
 

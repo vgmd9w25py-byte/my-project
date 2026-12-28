@@ -19,6 +19,9 @@ export type Status = 'checked' | 'caution' | 'unknown';
 export type LineId = 'price' | 'rules' | 'against' | 'timing' | 'next';
 
 export interface Fact {
+  /** 카드에 쓰는 이름과 숫자 */
+  name: string;
+  figure: string;
   text: string;
   /** 어느 쪽에 유리한 사실인지 */
   favours: Side;
@@ -56,6 +59,9 @@ const recentShift = (question: Question) => {
   return values.at(-1)! - values.at(-6)!;
 };
 
+const signed = (value: number, digits: number) =>
+  `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(digits)}${t(' pts', '%p')}`;
+
 /** 저장된 자료에서 계산한 사실들. 자료에 없는 말은 만들지 않습니다. */
 export function facts(question: Question, outcome: Outcome): Fact[] {
   const last = latest(question.series);
@@ -68,6 +74,8 @@ export function facts(question: Question, outcome: Outcome): Fact[] {
       const lastMiss = misses(question.series).at(-1)!;
       list.push(
         {
+          name: t(`Estimate for ${date(question.month)}`, `${date(question.month)} 추정치`),
+          figure: pct(now, 2),
           text: t(
             `The estimate for ${date(question.month)} stands at ${pct(now, 2)}.`,
             `${date(question.month)} 추정치는 ${pct(now, 2)}예요.`,
@@ -77,6 +85,8 @@ export function facts(question: Question, outcome: Outcome): Fact[] {
           date: asOf,
         },
         {
+          name: t('Last five updates', '최근 갱신 5번의 변화'),
+          figure: signed(shift, 2),
           text: t(
             `The estimate has ${shift < 0 ? 'fallen' : 'risen'} ${Math.abs(shift).toFixed(2)} points over its last five updates.`,
             `추정치가 최근 다섯 번의 갱신 동안 ${Math.abs(shift).toFixed(2)}%p ${shift < 0 ? '내렸어요' : '올랐어요'}.`,
@@ -86,6 +96,11 @@ export function facts(question: Question, outcome: Outcome): Fact[] {
           date: asOf,
         },
         {
+          name: t(
+            `${date(lastMiss.month)} release vs estimate`,
+            `${date(lastMiss.month)} 발표와 추정의 차이`,
+          ),
+          figure: signed(lastMiss.miss, 2),
           text: t(
             `${date(lastMiss.month)} came in ${Math.abs(lastMiss.miss).toFixed(2)} points ${lastMiss.miss < 0 ? 'below' : 'above'} the estimate at this same stage.`,
             `${date(lastMiss.month)} 발표치는 같은 시점의 추정치보다 ${Math.abs(lastMiss.miss).toFixed(2)}%p ${lastMiss.miss < 0 ? '낮았어요' : '높았어요'}.`,
@@ -97,6 +112,8 @@ export function facts(question: Question, outcome: Outcome): Fact[] {
       );
     }
     list.push({
+      name: t(`Official, ${date(last.month)}`, `${date(last.month)} 공식 수치`),
+      figure: pct(last.value),
       text: t(
         `The latest official figure is ${pct(last.value)}, for ${date(last.month)}.`,
         `가장 최근 공식 수치는 ${date(last.month)} ${pct(last.value)}예요.`,
@@ -108,6 +125,8 @@ export function facts(question: Question, outcome: Outcome): Fact[] {
     if (question.month !== nowcastMonth) {
       const now = nowcast(question.series);
       list.push({
+        name: t(`Estimate for ${date(nowcastMonth)}`, `${date(nowcastMonth)} 추정치`),
+        figure: pct(now, 2),
         text: t(
           `The month before, ${date(nowcastMonth)}, is tracking at ${pct(now, 2)}.`,
           `바로 앞 달인 ${date(nowcastMonth)} 추정치는 ${pct(now, 2)}예요.`,
@@ -131,6 +150,8 @@ export function facts(question: Question, outcome: Outcome): Fact[] {
   const cool: Side = outcome.move === 'hike' ? 'no' : 'yes';
   return [
     {
+      name: t(`Core PCE, ${date(last.month)}`, `${date(last.month)} 근원 PCE`),
+      figure: pct(last.value),
       text: t(
         `Core PCE inflation is ${pct(last.value)} for ${date(last.month)}. The Fed’s goal for overall inflation is 2%.`,
         `근원 PCE 물가 상승률은 ${date(last.month)} ${pct(last.value)}예요. 연준의 전체 물가 목표는 2%예요.`,
@@ -140,6 +161,8 @@ export function facts(question: Question, outcome: Outcome): Fact[] {
       date: asOf,
     },
     {
+      name: t(`Core PCE since ${date(before.month)}`, `${date(before.month)} 이후 근원 PCE 변화`),
+      figure: signed(last.value - before.value, 1),
       text: t(
         `It has ${rising ? 'risen' : 'fallen'} from ${pct(before.value)} in ${date(before.month)}.`,
         `${date(before.month)} ${pct(before.value)}에서 ${rising ? '올랐어요' : '내렸어요'}.`,
@@ -149,6 +172,8 @@ export function facts(question: Question, outcome: Outcome): Fact[] {
       date: asOf,
     },
     {
+      name: t(`Inflation estimate, ${date(nowcastMonth)}`, `${date(nowcastMonth)} 물가 추정치`),
+      figure: pct(cpiNow, 2),
       text: t(
         `Consumer inflation is tracking at ${pct(cpiNow, 2)} for ${date(nowcastMonth)}, ${cooling ? 'down' : 'up'} from ${pct(cpiLast.value)}.`,
         `소비자물가 상승률의 ${date(nowcastMonth)} 추정치는 ${pct(cpiNow, 2)}로, 직전 ${pct(cpiLast.value)}보다 ${cooling ? '낮아요' : '높아요'}.`,
@@ -167,10 +192,10 @@ export const seriesName = (series: Series) =>
       ? t('Core inflation', '근원물가 상승률')
       : t('Core PCE inflation', '근원 PCE 물가 상승률');
 
-export const daysLeft = (question: Question, now = Date.now()) =>
+export const daysLeft = (question: { at: string }, now = Date.now()) =>
   Math.ceil((Date.parse(question.at) - now) / 864e5);
 
-export function releaseText(question: Question, now = Date.now()) {
+export function releaseText(question: { at: string }, now = Date.now()) {
   const days = daysLeft(question, now);
   if (days <= 0) return t('Result due', '결과 발표됨');
   return days === 1 ? t('1 day left', '1일 남음') : t(`${days} days left`, `${days}일 남음`);

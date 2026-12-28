@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Home } from './components/Home';
+import { Home, type Filter } from './components/Home';
 import { Positions } from './components/Positions';
 import { QuestionPage } from './components/QuestionPage';
 import { emptyDraft, priceOf, type Draft } from './components/Ticket';
@@ -7,6 +7,8 @@ import { saveLang, savedLang, setLang, t, type Lang } from './i18n';
 import { usePositions, type Position } from './positions';
 import { questions } from './questions';
 import { nowcast } from './stats';
+import { UpcomingPage } from './components/UpcomingPage';
+import { upcoming } from './upcoming';
 import { useWatched } from './watched';
 
 /** 화면을 다시 불러와도 쓰던 내용을 잃지 않게 넘기는 값 */
@@ -38,7 +40,10 @@ export function App({ saved }: { saved: Saved }) {
     window.claude?.hot?.snapshot?.(() => ({ drafts, sheet }));
   }, [drafts, sheet]);
 
+  const [filter, setFilter] = useState<Filter>('all');
+
   const question = questions.find((q) => q.id === page);
+  const later = upcoming.find((q) => q.id === page);
   const start = (id: string) => emptyDraft(questions.find((q) => q.id === id)!.start);
   const draftOf = (id: string): Draft => ({ ...start(id), ...drafts[id] });
   const change = (id: string, part: Partial<Draft>) =>
@@ -134,6 +139,13 @@ export function App({ saved }: { saved: Saved }) {
             open('positions');
           }}
         />
+      ) : later ? (
+        <UpcomingPage
+          key={later.id}
+          question={later}
+          watched={watched.includes(later.id)}
+          onWatch={() => watch(later.id)}
+        />
       ) : page === 'positions' ? (
         <Positions
           positions={positions}
@@ -142,6 +154,8 @@ export function App({ saved }: { saved: Saved }) {
         />
       ) : (
         <Home
+          filter={filter}
+          onFilter={setFilter}
           watched={watched}
           onWatch={(id) => watch(id)}
           onPick={(id, outcome, side) => {

@@ -1,44 +1,47 @@
-import { useState } from 'react';
 import { pct, releaseText, type Side } from '../check';
 import { opinion } from '../desk';
 import { date, t, tr } from '../i18n';
 import { questions, type Question } from '../questions';
 import { latest, nowcast, nowcastMonth } from '../stats';
+import { topics, upcoming, type Topic } from '../upcoming';
 import { Outcomes } from './Outcomes';
 
-type Filter = 'all' | Question['topic'] | 'watch';
+export type Filter = 'all' | 'watch' | Topic;
 
 export function Home({
+  filter,
+  onFilter,
   watched,
   onWatch,
   onPick,
 }: {
+  filter: Filter;
+  onFilter: (filter: Filter) => void;
   watched: string[];
   onWatch: (id: string) => void;
   onPick: (question: string, outcome: string, side: Side) => void;
 }) {
-  const [filter, setFilter] = useState<Filter>('all');
   const filters: [Filter, string][] = [
     ['all', t('All', '전체')],
-    ['inflation', t('Inflation', '물가')],
-    ['fed', t('Fed', '연준')],
     ['watch', t('Watchlist', '관심')],
+    ...topics.map(([id, label]): [Filter, string] => [id, tr(label)]),
   ];
-  const shown = questions.filter(
-    (q) => filter === 'all' || (filter === 'watch' ? watched.includes(q.id) : q.topic === filter),
-  );
+  const match = (q: { id: string; topic: Topic }) =>
+    filter === 'all' || (filter === 'watch' ? watched.includes(q.id) : q.topic === filter);
+  const shown = questions.filter(match);
+  const later = upcoming.filter(match);
 
   return (
     <main className="home">
       <h1>{t('Check it before you trade it', '거래하기 전에 점검하세요')}</h1>
       <div className="filters" role="group" aria-label={t('Topics', '주제')}>
         {filters.map(([id, label]) => (
-          <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>
+          <button key={id} aria-pressed={filter === id} onClick={() => onFilter(id)}>
             {label}
           </button>
         ))}
       </div>
-      {shown.length === 0 && (
+      {shown.length + later.length === 0 && (
         <p className="empty">
           {t(
             'Nothing here yet. Star a question to keep it here.',
@@ -73,13 +76,35 @@ export function Home({
             </footer>
           </article>
         ))}
+        {later.map((question) => (
+          <article key={question.id} className="card">
+            <header>
+              <a href={`#${question.id}`}>
+                <h2>{tr(question.title)}</h2>
+              </a>
+              <Star on={watched.includes(question.id)} onClick={() => onWatch(question.id)} />
+            </header>
+            <p className="hint soon">{t('Desk coming later', '담당 준비 중')}</p>
+            <ul className="plain-outcomes">
+              {question.outcomes.map((outcome) => (
+                <li key={outcome.en}>{tr(outcome)}</li>
+              ))}
+            </ul>
+            <footer>
+              <span>{date(question.at.slice(0, 10))}</span>
+              <span>{releaseText(question)}</span>
+            </footer>
+          </article>
+        ))}
       </div>
-      <p className="fine">
-        {t(
-          'Percent ranges are our own experimental calculation. Month counts show how often each result would have happened if past misses or moves repeated. Neither is a market price.',
-          '퍼센트 범위는 저희가 실험 중인 계산이에요. 개월 수는 과거의 오차나 변화가 되풀이됐다면 그 결과가 나왔을 달의 수예요. 둘 다 시장 가격이 아니에요.',
-        )}
-      </p>
+      {shown.length > 0 && (
+        <p className="fine">
+          {t(
+            'Percent ranges are our own experimental calculation. Month counts show how often each result would have happened if past misses or moves repeated. Neither is a market price.',
+            '퍼센트 범위는 저희가 실험 중인 계산이에요. 개월 수는 과거의 오차나 변화가 되풀이됐다면 그 결과가 나왔을 달의 수예요. 둘 다 시장 가격이 아니에요.',
+          )}
+        </p>
+      )}
     </main>
   );
 }

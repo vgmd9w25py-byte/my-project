@@ -1,5 +1,6 @@
 import type { Text } from './i18n';
 import type { Series } from './stats';
+import type { Topic } from './upcoming';
 
 /**
  * 질문은 직접 써서 여기에 넣습니다. 외부에서 가져오지 않습니다.
@@ -13,7 +14,7 @@ export type Outcome = { id: string; label: Text } & (
 export interface Question {
   /** 주소와 저장된 포지션에 쓰입니다. 공개한 뒤에는 바꾸지 마세요. */
   id: string;
-  topic: 'inflation' | 'fed';
+  topic: Topic;
   title: Text;
   /** 차트에 그릴 공식 통계 */
   series: Series;

@@ -417,38 +417,11 @@ main {
   font-size: 14px;
   padding: 0 12px;
 }
-.evidence {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 20px 28px;
-  margin-bottom: 14px;
-}
-.evidence h3 {
-  font-size: 15px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--rule);
-}
-.evidence h3.yes {
-  color: var(--yes);
-}
-.evidence h3.no {
-  color: var(--no);
-}
-.none {
-  padding-top: 10px;
-  color: var(--muted);
-}
 .facts li {
   padding-top: 10px;
 }
 .facts small {
   display: block;
-}
-.rules p {
-  max-width: 68ch;
-}
-.rules p + p {
-  margin-top: 8px;
 }
 .history summary {
   cursor: pointer;
@@ -1080,4 +1053,94 @@ blockquote small,
 }
 .slot-answer p {
   color: var(--muted);
+}
+
+/* 정보 카드 */
+.info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.info li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.info .name {
+  font-size: 14px;
+  font-weight: 500;
+}
+.info strong {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.info small {
+  margin-top: auto;
+  padding-top: 6px;
+  line-height: 1.4;
+}
+.leans {
+  font-size: 14px;
+  font-weight: 600;
+}
+.leans.yes {
+  color: var(--yes);
+}
+.leans.no {
+  color: var(--no);
+}
+.info.text {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.info h3 {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.info p {
+  font-size: 15px;
+}
+.soon {
+  color: var(--muted);
+}
+.plain-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plain-outcomes li {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 15px;
+}
+.upcoming {
+  display: grid;
+  gap: 24px;
+  max-width: 860px;
+}
+.upcoming h2 {
+  margin-bottom: 10px;
+}
+.request {
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.request h2 {
+  margin-bottom: 4px;
+}
+.request .primary {
+  max-width: 320px;
+  margin-top: 14px;
+}
+.request [role='status'] {
+  margin-top: 12px;
+  font-weight: 500;
 }

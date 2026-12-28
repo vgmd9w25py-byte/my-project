@@ -7,9 +7,10 @@ import { actuals, asOf } from '../stats';
 import { Chart } from './Chart';
 import { Desk } from './Desk';
 import { Help } from './Help';
+import { FactCards, RuleCards } from './Info';
 import { Star, Stats } from './Home';
 import { Outcomes } from './Outcomes';
-import { emptyDraft, Facts, Ticket, type Draft, type Need } from './Ticket';
+import { emptyDraft, Ticket, type Draft, type Need } from './Ticket';
 
 export function QuestionPage({
   question,
@@ -108,25 +109,7 @@ export function QuestionPage({
           <h2>
             {t('Evidence', '근거')}: {tr(outcome.label)}
           </h2>
-          <div className="evidence">
-            {(['yes', 'no'] as const).map((side) => {
-              const list = evidence.filter((fact) => fact.favours === side);
-              return (
-                <div key={side}>
-                  <h3 className={side}>
-                    {side === 'yes'
-                      ? t('Points to Yes', '‘예’ 쪽')
-                      : t('Points to No', '‘아니오’ 쪽')}
-                  </h3>
-                  {list.length ? (
-                    <Facts facts={list} />
-                  ) : (
-                    <p className="none">{t('Nothing in our sources', '저희 자료에는 없어요')}</p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <FactCards facts={evidence} />
           <p className="fine">
             <a href={SOURCE_URL} target="_blank" rel="noreferrer">
               {t('Source: Cleveland Fed', '출처: 클리블랜드 연은')}
@@ -137,9 +120,8 @@ export function QuestionPage({
 
         <section className="rules">
           <h2>{t('How it’s decided', '결과가 정해지는 방식')}</h2>
-          <p>{tr(question.settles)}</p>
-          <p>{tr(question.trap)}</p>
-          <p>
+          <RuleCards question={question} />
+          <p className="fine">
             {t(
               'Your contract’s own rules always come first.',
               '항상 이용하는 계약의 규칙이 우선이에요.',
