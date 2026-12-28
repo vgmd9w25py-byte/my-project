@@ -15,6 +15,7 @@ import { buildPark } from './park.js';
 import { buildTheater } from './theater.js';
 import { prepDine, buildDine } from './dine.js';
 import { buildSpots, claimed } from './spots.js';
+import { buildGarden } from './garden.js';
 import { Forest } from './trees.js';
 import { Tower, TC, floorY, zoneOf, ZONES, radius } from './tower.js';
 import { buildLandmarks } from './landmarks.js';
@@ -50,7 +51,7 @@ async function boot() {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, .25, Q.far); atm = new Atmosphere(scene, r); atm.shadow(Q.sh); atm.setHour(S.hour, S.day); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
   await step('도로와 지형을 까는 중', .64, () => { buildGround(scene, d); buildWater(scene, d); });
   await step('롯데월드타워 123층을 올리는 중', .70, () => { tower = new Tower(scene); land = buildLandmarks(scene); retail = new Retail(scene, d.retail); adv = new Adventure(scene); });
-  await step('건물 7,300여 동을 세우는 중', .76, () => { for (const b of d.buildings) { const n = claimed(b); if (n) { b[0] = 14; b[4] = '+' + n; } } prepDine(d); bld = buildBuildings(scene, d.buildings, (x, z, n) => (n === '롯데월드' && x > -420) || n === '롯데월드몰', d.roofs); buildShops(scene, d.shops); land.col.push(...buildPlaza(scene, d.plaza), ...buildCorner(scene, d.buildings), ...buildTheater(scene, d.buildings)); spots = buildSpots(scene, d.buildings); land.col.push(...spots.col, ...buildDine(scene, d.roads).col); retail.s.find(q => q.mf).mf.finish(scene, d.buildings, scene); park = buildPark(scene, d.park); land.col.push(...park.col); });
+  await step('건물 7,300여 동을 세우는 중', .76, () => { for (const b of d.buildings) { const n = claimed(b); if (n) { b[0] = 14; b[4] = '+' + n; } } prepDine(d); bld = buildBuildings(scene, d.buildings, (x, z, n) => (n === '롯데월드' && x > -420) || n === '롯데월드몰', d.roofs); buildShops(scene, d.shops); land.col.push(...buildPlaza(scene, d.plaza), ...buildCorner(scene, d.buildings), ...buildTheater(scene, d.buildings)); spots = buildSpots(scene, d.buildings); garden = buildGarden(scene); land.col.push(...garden.col, ...spots.col, ...buildDine(scene, d.roads).col); retail.s.find(q => q.mf).mf.finish(scene, d.buildings, scene); park = buildPark(scene, d.park); land.col.push(...park.col); });
   await step('다리, 신호등, 가로등을 설치하는 중', .84, () => { street = buildStreet(scene, d); makePetals(); alley = buildAlley(scene, d.roads, bld, inBld); buildFill(scene, d.park, alley.cars); });
   await step('지하철역을 짓는 중', .88, () => { station = new Station(scene); stF = station.enter(0); station.leave(); });
   await step('나무 2만 3천 그루를 심는 중', .88, async () => { forest = new Forest(scene, r, d.trees); await Promise.all(texJobs); forest.setSeason(S.season = seasonOf(S.day)); forest.init(Q.trees); forest.setSeason(S.season); });
@@ -58,7 +59,7 @@ async function boot() {
   optimize(scene); scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.matrixAutoUpdate && !o.parent?.userData?.wheels) { o.updateMatrixWorld(); } if (o.userData.lod) lods.push([o, o.userData.lod, o.castShadow]); });
   d.surface = d.marks = d.height = d.buildings = null; makeMap(); setupUI(); resize(); say('', 1); $('load').hidden = true; $('intro').hidden = false; last = performance.now(); requestAnimationFrame(frame);
 }
-let spots; const lods = []; let shake = 0, last = 0, acc = 0, dpr = 1;
+let spots, garden; const lods = []; let shake = 0, last = 0, acc = 0, dpr = 1;
 function resize() {
   const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio || 1, Q.px) * scaleQ; r.setPixelRatio(dpr); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   comp?.dispose?.(); comp = null; if (!Q.post) return; const rt = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType, samples: 4 }); comp = new EffectComposer(r, rt); comp.setPixelRatio(dpr); comp.setSize(w, h); comp.addPass(new RenderPass(scene, cam));
@@ -135,7 +136,7 @@ function tick(dt) {
   phys.sync(); camera(dt);
   // 타워 1층 자동 진입
   if (S.mode === 'walk') { const dd = tower.near(S.pos); subStep(); if (!S.floor && !S.sub && dd < 62 && S.pos.y < 9 && !tower.xray) { doorAt(0, 0); enterFloor(1); } else if (S.floor === 1 && dd > 80) { tower.leave(); phys.dropFloor('tower'); S.floor = 0; } storeStep(); const h = [15, 13, 10.5, 8.2, 6.2][S.floor < 42 ? 0 : S.floor < 76 ? 1 : S.floor < 102 ? 2 : S.floor < 115 ? 3 : 4]; const l = S.floor > 0 && dd < h + 2.5; if (l !== S.lift) { S.lift = l; prompt(); } }
-  tower.tick(); retail.tick(); if (spots.n !== U.uNight.value) spots.night(spots.n = U.uNight.value); park.tick(S.t, S.hour); advStep(); adv.tick(S.t); parked ||= new Parked(scene, alley.cars, phys); parked.update(S.pos, !!S.store && S.sf !== 1 || S.floor > 6); bld.sm.emissiveIntensity = U.uNight.value * .9; petalStep(dt); const ind = S.mode === 'walk' && (S.adv && adv.inside(S.pos) || !!S.store && (S.sf !== 1 || retail.inside(S.store, S.pos.x, S.pos.z)) || S.floor > 1 && S.floor < 117 || S.floor === 1 && tower.near(S.pos) < 38); if (ind !== !!atm.ind) atm.inside(ind); land.tick(S.t); street.ticks.forEach(f => f(S.t)); const alt = Math.max(0, cam.position.y - Math.max(0, hgt(cam.position.x, cam.position.z))); forest.update(cam.position, S.mode === 'intro' || alt > 160 ? 1 : Q.near);
+  tower.tick(); retail.tick(); if (spots.n !== U.uNight.value) { spots.night(spots.n = U.uNight.value); garden.night(spots.n); } park.tick(S.t, S.hour); advStep(); adv.tick(S.t); parked ||= new Parked(scene, alley.cars, phys); parked.update(S.pos, !!S.store && S.sf !== 1 || S.floor > 6); bld.sm.emissiveIntensity = U.uNight.value * .9; petalStep(dt); const ind = S.mode === 'walk' && (S.adv && adv.inside(S.pos) || !!S.store && (S.sf !== 1 || retail.inside(S.store, S.pos.x, S.pos.z)) || S.floor > 1 && S.floor < 117 || S.floor === 1 && tower.near(S.pos) < 38); if (ind !== !!atm.ind) atm.inside(ind); land.tick(S.t); street.ticks.forEach(f => f(S.t)); const alt = Math.max(0, cam.position.y - Math.max(0, hgt(cam.position.x, cam.position.z))); forest.update(cam.position, S.mode === 'intro' || alt > 160 ? 1 : Q.near);
   const span = clamp(90 + alt * 2.4, 90, 1000), f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize().multiplyScalar(span * .62).add(cam.position); f.y = 0; atm.follow(cam, S.mode === 'intro' ? new THREE.Vector3(-40, 0, 40) : S.floor > 1 ? cam.position : f, S.mode === 'intro' ? 700 : span);
   if ((S.lodT = (S.lodT || 0) + 1) % 10 === 0) for (const [o, m, sh] of lods) { const g = o.boundingSphere || o.geometry.boundingSphere, e = g.center.distanceTo(cam.position) - g.radius; o.visible = e < m && g.radius > e * .0035; if (sh) o.castShadow = e < (m <= 210 ? 24 : 100); }
   headlight(); hud();
