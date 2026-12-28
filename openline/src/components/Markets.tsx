@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ago, cent, day, short } from '../format';
+import { ended } from '../ended';
 import { t, type Text } from '../i18n';
-import { useTops, type Item, type Loaded, type Listing } from '../market';
-import { venueName, venues } from '../venues';
+import { isLive, useTops, type Item, type Loaded, type Listing } from '../market';
+import { venueName } from '../venues';
 import { Star } from './Home';
 
 export const sectors: [string, Text][] = [
@@ -19,7 +20,6 @@ export const sectors: [string, Text][] = [
   ['world', { en: 'World', ko: '세계' }],
 ];
 
-export type Scope = 'all' | 'both' | 'k' | 'p';
 const PAGE = 40;
 
 /** 시세가 언제 것인지 항상 보여 줍니다. */
@@ -35,8 +35,6 @@ export function Markets({
   listing,
   sector,
   onSector,
-  scope,
-  onScope,
   query,
   watched,
   onWatch,
@@ -44,27 +42,28 @@ export function Markets({
   listing: Loaded<Listing>;
   sector: string;
   onSector: (sector: string) => void;
-  scope: Scope;
-  onScope: (scope: Scope) => void;
   query: string;
   watched: string[];
   onWatch: (id: string) => void;
 }) {
   const [shown, setShown] = useState(PAGE);
   const search = query.trim().toLowerCase();
-  useEffect(() => setShown(PAGE), [sector, scope, search]);
+  useEffect(() => setShown(PAGE), [sector, search]);
 
-  const events = listing.data?.events ?? [];
+  const [live, setLive] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    isLive().then(setLive);
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  // 목록을 받은 뒤에 끝난 이벤트도 화면에서 뺍니다.
+  const events = (listing.data?.events ?? []).filter((e) => !ended(e[3], e[2], live, now));
   const terms = search.split(/\s+/).filter(Boolean);
-  const found = events.filter(
-    ([id, title, topic, , , , , rows, where]) =>
-      (scope === 'all' ||
-        (scope === 'both' ? where === 3 : (where & (scope === 'k' ? 1 : 2)) > 0)) &&
-      (terms.length
-        ? terms.every((w) =>
-            `${title} ${rows.map((r) => r[0]).join(' ')}`.toLowerCase().includes(w),
-          )
-        : sector === 'all' || (sector === 'watch' ? watched.includes(id) : topic === sector)),
+  const found = events.filter(([id, title, topic, , , , rows]) =>
+    terms.length
+      ? terms.every((w) => `${title} ${rows.map((r) => r[0]).join(' ')}`.toLowerCase().includes(w))
+      : sector === 'all' || (sector === 'watch' ? watched.includes(id) : topic === sector),
   );
   // 가격은 처음부터 60장까지만 새로 받습니다.
   const { tops, connected } = useTops(found.slice(0, Math.min(shown, 60)).map((e) => e[0]));
@@ -83,7 +82,7 @@ export function Markets({
       </main>
     );
 
-  const { listed, joined, at } = listing.data;
+  const { at } = listing.data;
 
   return (
     <main className="home markets">
@@ -101,20 +100,6 @@ export function Markets({
         ))}
       </div>
       <div className="toolbar">
-        <div className="chips" role="group" aria-label={t('Market', '시장')}>
-          {(
-            [
-              ['all', t('All', '모두')],
-              ['both', t('On both', '양쪽 비교')],
-              ['k', venueName.k],
-              ['p', venueName.p],
-            ] as [Scope, string][]
-          ).map(([id, label]) => (
-            <button key={id} aria-pressed={scope === id} onClick={() => onScope(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
         <p className="fine">
           {t(
             `${found.length.toLocaleString()} events`,
@@ -131,15 +116,18 @@ export function Markets({
         </p>
       ) : (
         <div className="cards">
-          {found.slice(0, shown).map((item) => (
-            <Card
-              key={item[0]}
-              item={item}
-              top={tops[item[0]]}
-              on={watched.includes(item[0])}
-              onWatch={onWatch}
-            />
-          ))}
+          {found
+            .slice(0, shown)
+            .filter((item) => tops[item[0]]?.length !== 0)
+            .map((item) => (
+              <Card
+                key={item[0]}
+                item={item}
+                top={tops[item[0]]}
+                on={watched.includes(item[0])}
+                onWatch={onWatch}
+              />
+            ))}
         </div>
       )}
       {found.length > shown && (
@@ -150,14 +138,14 @@ export function Markets({
       <footer className="about">
         <p>
           {t(
-            `${venueName.k} lists ${listed.k.toLocaleString()} open events and ${venueName.p} ${listed.p.toLocaleString()}. Events nobody has traded are left out, and ${joined.toLocaleString()} found on both are shown as one.`,
-            `지금 열린 이벤트는 ${venueName.k} ${listed.k.toLocaleString()}개, ${venueName.p} ${listed.p.toLocaleString()}개예요. 거래가 한 번도 없던 이벤트는 뺐고, 양쪽에 다 있는 ${joined.toLocaleString()}개는 하나로 묶었어요.`,
+            `Events and prices come from ${venueName.p}. Events that have ended or were never traded are not shown.`,
+            `이벤트와 단가는 ${venueName.p}에서 받아요. 끝난 이벤트와 거래가 한 번도 없던 이벤트는 보여주지 않아요.`,
           )}
         </p>
         <p>
           {t(
-            'Simulation with play money. No order reaches either market. Not affiliated with them.',
-            '가상 자금으로 하는 모의 투자예요. 실제 주문은 어느 시장에도 가지 않아요. 두 회사와 제휴한 서비스가 아니에요.',
+            'Simulation with play money. No real order is sent. Not affiliated with the exchange.',
+            '가상 자금으로 하는 모의 투자예요. 실제 주문은 가지 않아요. 거래소와 제휴한 서비스가 아니에요.',
           )}
         </p>
       </footer>
@@ -172,15 +160,25 @@ function Card({
   onWatch,
 }: {
   item: Item;
-  top?: Item[7];
+  top?: Item[6];
   on: boolean;
   onWatch: (id: string) => void;
 }) {
-  const [id, title, topic, ends, dayK, dayP, total, savedRows, where] = item;
-  const rows = top ?? savedRows;
+  const [id, title, topic, ends, traded, total, savedRows] = item;
+  const saved = top ?? savedRows;
   const label = sectors.find(([s]) => s === topic)?.[1];
-  const has = { k: (where & 1) > 0, p: (where & 2) > 0 };
-  const shownVenues = venues.filter((v) => has[v]);
+  // 두 팀 중 하나를 고르는 경기는 두 팀을 한 줄씩 보여 줍니다.
+  const [first] = saved;
+  const rows: [string, number | null][] =
+    first?.[1] && first[0] === first[1][0]
+      ? [
+          [first[1][0], first[2]],
+          [first[1][1], first[3]],
+        ]
+      : saved.map(([name, sides, yes]) => [
+          sides ? `${name} · ${sides[0]}` : name || t('Yes', '예'),
+          yes,
+        ]);
   return (
     <article className="card event-card">
       <header>
@@ -192,39 +190,20 @@ function Card({
       </header>
       <a className="prices" href={`#m-${id}`} aria-hidden="true" tabIndex={-1}>
         <table>
-          <thead>
-            <tr>
-              <th />
-              {shownVenues.map((v) => (
-                <th key={v}>{venueName[v]}</th>
-              ))}
-            </tr>
-          </thead>
           <tbody>
-            {rows.map(([name, sides, k, p], i) => (
-              <tr key={i}>
-                <th>{name || (sides ? sides[0] : t('Yes', '예'))}</th>
-                {shownVenues.map((v) => {
-                  const price = v === 'k' ? k : p;
-                  return <td key={v}>{price ? cent(price[0]) : '–'}</td>;
-                })}
+            {rows.map(([name, price]) => (
+              <tr key={name}>
+                <th>{name}</th>
+                <td>{cent(price)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </a>
       <footer>
-        <span>
-          {[
-            dayK > 0 && t(`${short(dayK)} contracts`, `${short(dayK)}계약`),
-            dayP > 0 && `$${short(dayP)}`,
-          ]
-            .filter(Boolean)
-            .join(' + ') || t('No trades', '거래 없음')}{' '}
-          {t('in 24h', '(24시간)')}
-        </span>
-        {total > rows.length && (
-          <span>{t(`+${total - rows.length} more`, `외 ${total - rows.length}개`)}</span>
+        <span>{t(`$${short(traded)} in 24h`, `24시간 거래 $${short(traded)}`)}</span>
+        {total > saved.length && (
+          <span>{t(`+${total - saved.length} more`, `외 ${total - saved.length}개`)}</span>
         )}
       </footer>
     </article>

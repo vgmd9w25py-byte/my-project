@@ -3,13 +3,18 @@
 import { readFile } from 'node:fs/promises';
 import { quotes } from '../server/quotes.mjs';
 import { previewClose, previewOpen, replay, valueOf } from '../src/trade.ts';
+import { ended } from '../src/ended.ts';
 import { SHARDS } from './build-markets.mjs';
 
 const read = async (file) => JSON.parse(await readFile(file, 'utf8'));
 const [stateFile, ordersFile] = process.argv.slice(2);
 if (!stateFile) throw new Error('Usage: node scripts/duet.mjs state.json [orders.json]');
 const fills = (await read(stateFile)).map(({ id, data }) => ({ ...data, id }));
-const orders = ordersFile ? await read(ordersFile) : [];
+const orders = (ordersFile ? await read(ordersFile) : []).map((o) => ({
+  ...o,
+  venue: 'p',
+  market: String(o.market),
+}));
 
 /** 시장 번호로 이벤트와 결과 이름을 찾습니다. */
 const names = new Map();
@@ -17,11 +22,7 @@ for (let i = 0; i < SHARDS && orders.some((o) => !o.close); i++)
   for (const e of Object.values(
     await read(new URL(`../public/markets/${i}.json`, import.meta.url)),
   ))
-    for (const r of e.rows)
-      for (const v of ['k', 'p']) {
-        const key = r[v] && `${v}:${r[v][0]}`;
-        if (key && (!names.has(key) || !r[v][1])) names.set(key, { e, r, inverse: r[v][1] });
-      }
+    for (const r of e.rows) names.set(`p:${r.q[0]}`, { e, r });
 const label = (r, side) => (r.s ? r.s[side === 'yes' ? 0 : 1] : side === 'yes' ? '예' : '아니오');
 
 const keyOf = (o) => `${o.venue}:${o.market}`;
@@ -81,6 +82,10 @@ for (const o of orders) {
         no('목록에 없는 시장. npm run markets를 먼저 실행');
         continue;
       }
+      if (ended(found.e.e, found.e.c, true)) {
+        no('끝난 이벤트. 진행 중인 이벤트에만 투자할 수 있음');
+        continue;
+      }
       if (!(o.chance > 0 && o.chance < 100)) {
         no('chance는 0~100 사이의 퍼센트');
         continue;
@@ -94,11 +99,10 @@ for (const o of orders) {
         continue;
       }
       fill = previewOpen(q, o.side, o.budget);
-      const side = found.inverse ? (o.side === 'yes' ? 'no' : 'yes') : o.side;
       about = {
         event: found.e.id,
         title: found.e.t,
-        name: [found.r.n, label(found.r, side)].filter(Boolean).join(' · '),
+        name: [found.r.n, label(found.r, o.side)].filter(Boolean).join(' · '),
       };
       Object.assign(why, {
         chance: o.chance,

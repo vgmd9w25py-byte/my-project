@@ -1,42 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Quote, Side } from './trade.ts';
-import { venues, type Venue } from './venues.ts';
+import { ended } from './ended.ts';
+import type { Venue } from './venues.ts';
 
-type RawQuote = [
-  string,
-  0 | 1,
-  number | null,
-  number | null,
-  number,
-  number,
-  number | null,
-  number | null,
-];
+/** 번호, 예 단가, 아니오 단가, 수수료율, 지수 */
+type RawQuote = [string, number | null, number | null, number, number];
 
-/** 이벤트의 결과 하나. 두 시장에 모두 있으면 k와 p가 함께 있습니다. */
+/** 이벤트의 결과 하나 */
 export interface Row {
   n: string;
   /** 예/아니오가 아닌 두 쪽의 이름(예: 두 팀) */
   s?: [string, string];
-  k?: RawQuote;
-  p?: RawQuote;
+  q: RawQuote;
 }
 export interface MarketEvent {
   id: string;
   t: string;
   c: string;
   e: string | null;
-  dk: number;
-  dp: number;
+  /** 24시간 거래(달러) */
+  d: number;
   rows: Row[];
-  rk?: string;
-  rp?: string;
-  tk?: string;
-  tp?: string;
+  /** 판정 규칙 */
+  r: string;
 }
 
-type Price = [number | null, number | null] | 0;
-/** 목록 한 줄: 번호, 제목, 섹터, 끝나는 때, 24시간 거래(k 계약, p 달러), 결과 수, 앞의 두 결과, 시장(1=k, 2=p, 3=둘 다) */
+/** 목록 한 줄: 번호, 제목, 섹터, 끝나는 때, 24시간 거래(달러), 결과 수, 앞의 두 결과(이름, 두 쪽 이름, 예, 아니오) */
 export type Item = [
   string,
   string,
@@ -44,14 +33,12 @@ export type Item = [
   string | null,
   number,
   number,
-  number,
-  [string, 0 | [string, string], Price, Price][],
-  number,
+  [string, 0 | [string, string], number | null, number | null][],
 ];
 export interface Listing {
   at: string;
-  listed: { k: number; p: number };
-  joined: number;
+  listed: number;
+  hidden: number;
   events: Item[];
 }
 
@@ -122,34 +109,26 @@ export const quoteKey = (venue: Venue, market: string) => `${venue}:${market}`;
 export const loadResults = () =>
   read<Record<string, Side>>('markets/results.json').catch((): Record<string, Side> => ({}));
 
-/** 결과의 '예'가 그 시장에서는 어느 쪽인지. 두 팀을 하나의 시장으로 다루면 뒤집힙니다. */
-export const sideIn = (raw: RawQuote, side: Side): Side =>
-  raw[1] ? (side === 'yes' ? 'no' : 'yes') : side;
-
 function snapshot(event: MarketEvent, at: string): Quotes {
   const all: Quotes = {};
   // 시세를 받은 뒤에 끝난 이벤트는 저장된 단가로 체결하지 않습니다.
-  const open = !event.e || Date.parse(event.e) > Date.now();
-  for (const row of event.rows)
-    for (const venue of venues) {
-      const raw = row[venue];
-      if (!raw) continue;
-      const [market, inverse, yes, no, rate, exponent, yesSize, noSize] = raw;
-      const straight = !inverse;
-      all[quoteKey(venue, market)] ??= {
-        venue,
-        market,
-        at,
-        yes: straight ? yes : no,
-        no: straight ? no : yes,
-        yesSize: straight ? yesSize : noSize,
-        noSize: straight ? noSize : yesSize,
-        rate,
-        exponent,
-        open,
-        result: null,
-      };
-    }
+  const open = !ended(event.e, event.c, false);
+  for (const { q } of event.rows) {
+    const [market, yes, no, rate, exponent] = q;
+    all[quoteKey('p', market)] = {
+      venue: 'p',
+      market,
+      at,
+      yes,
+      no,
+      yesSize: null,
+      noSize: null,
+      rate,
+      exponent,
+      open,
+      result: null,
+    };
+  }
   return all;
 }
 
@@ -206,7 +185,7 @@ export function useQuotes(eventIds: string[], watch: string[]) {
   return { quotes: { ...saved, ...live }, connected };
 }
 
-export type Tops = Record<string, Item[7]>;
+export type Tops = Record<string, Item[6]>;
 /** 목록에 보이는 카드의 단가를 10초마다 새로 받습니다. 서버가 없으면 비어 있습니다. */
 export function useTops(ids: string[]) {
   const [tops, setTops] = useState<Tops>({});

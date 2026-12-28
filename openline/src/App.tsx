@@ -14,7 +14,7 @@ import { upcoming } from './upcoming';
 import { loadResults, useListing } from './market';
 import { useAccount } from './account';
 import { replay } from './trade';
-import { Markets, type Scope } from './components/Markets';
+import { Markets } from './components/Markets';
 import { EventPage } from './components/EventPage';
 import { Portfolio } from './components/Portfolio';
 import { DuetPage } from './components/DuetPage';
@@ -53,7 +53,6 @@ export function App({ saved }: { saved: Saved }) {
   const listing = useListing();
   const account = useAccount();
   const [sector, setSector] = useState('all');
-  const [scope, setScope] = useState<Scope>('all');
   useEffect(() => {
     if (account.place === 'db' || account.place === 'browser')
       loadResults().then((results) =>
@@ -97,7 +96,6 @@ export function App({ saved }: { saved: Saved }) {
     setQuery('');
     setFilter('all');
     setSector('all');
-    setScope('all');
   };
   const event = page.startsWith('m-') ? page.slice(2) : null;
   const research = question || later || ['research', 'watch', 'positions'].includes(page);
@@ -266,8 +264,6 @@ export function App({ saved }: { saved: Saved }) {
           listing={listing}
           sector={sector}
           onSector={setSector}
-          scope={scope}
-          onScope={setScope}
           query={query}
           watched={watched}
           onWatch={(id) => watch(id)}

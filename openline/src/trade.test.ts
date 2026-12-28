@@ -12,7 +12,7 @@ import {
 } from './trade';
 
 const k: Quote = {
-  venue: 'k',
+  venue: 'p',
   market: 'K',
   yes: 50,
   no: 52,
@@ -36,7 +36,7 @@ const fill = (part: Partial<Fill>): Fill => ({
   id: String(++n),
   at: `2027-01-01T00:00:${String(n).padStart(2, '0')}Z`,
   kind: 'open',
-  venue: 'k',
+  venue: 'p',
   market: 'K',
   side: 'yes',
   event: 'e',
@@ -53,7 +53,6 @@ describe('체결 계산', () => {
   it('수수료가 공개된 공식과 같다', () => {
     // 50¢에 100계약이면 0.07 × 100 × 0.25 = 1.75달러
     expect(feeOf(k, 100, 50)).toBe(1.75);
-    expect(feeOf(k, 1, 50)).toBe(0.02);
     expect(feeOf({ ...k, rate: 0 }, 100, 50)).toBe(0);
     expect(feeOf(p, 100, 50)).toBe(0.25);
   });
@@ -62,7 +61,7 @@ describe('체결 계산', () => {
       for (const budget of [1, 7.77, 50, 100, 333]) {
         const x = previewOpen(q, 'yes', budget)!;
         expect(x.total).toBeLessThanOrEqual(budget + 1e-6);
-        const step = q.venue === 'k' ? 1 : 0.01;
+        const step = 0.01;
         const more = x.shares + step;
         expect((more * x.price) / 100 + feeOf(q, more, x.price)).toBeGreaterThan(budget);
       }

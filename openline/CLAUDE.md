@@ -7,16 +7,17 @@ npm install
 npm run dev      # 개발 서버
 npm run data     # 클리블랜드 연은 자료를 받아 src/data/inflation.json 갱신
 npm test         # 과거 기록 계산, 판정, 문구 검사
-npm run markets  # 두 시장의 공개 이벤트와 시세를 받아 public/markets/에 저장 (커밋 금지)
+npm run markets  # Polymarket의 진행 중인 이벤트와 시세를 받아 public/markets/에 저장 (커밋 금지)
 npm start        # 실시간 서버. http://127.0.0.1:4600, 체결은 data-private/fills.db
 npm run build    # 타입 검사 후 dist/index.html 한 파일로 빌드
 ```
 
 ## 모의 투자 (개인 테스트용)
-- `scripts/update-markets.mjs` → `match-markets.mjs`(같은 이벤트 찾기) → `build-markets.mjs`(목록과 상세 파일)
+- `scripts/update-markets.mjs` → `build-markets.mjs`(목록과 상세 파일)
 - `server/server.mjs` — 실시간 시세, 주문 순간의 시세로 체결, 결과 정산, SQLite 저장
 - `src/trade.ts` — 수수료, 체결, 지갑 계산. 화면과 서버가 함께 씀
 - `src/account.ts` — 체결 저장. 서버 → 페이지 데이터베이스 → 브라우저 순으로 있는 것을 씀
+- `src/ended.ts` — 끝난 이벤트 판정. 목록 만들기, 화면, 듀엣 도구가 함께 씀
 - `src/market.ts` — 목록과 시세. 서버가 있으면 실시간, 없으면 저장된 시세
 - `scripts/duet.mjs` — 듀엣의 가상 투자를 지금 시세로 체결. 절차는 `DUET.md`, 화면은 `DuetPage.tsx`(읽기 전용, 별도 지갑)
 - 저장하는 것은 체결뿐입니다. 현금, 보유, 손익은 `replay`로 매번 계산합니다.
@@ -42,5 +43,6 @@ npm run build    # 타입 검사 후 dist/index.html 한 파일로 빌드
 - 화면의 숫자는 저장된 자료에서 계산합니다. 자료가 없으면 "모름"으로 둡니다.
 - 과거 비교에는 그 시점에 공개돼 있던 추정치만 씁니다.
 - 거래소 시세는 개인 테스트에서만 씁니다. 약관을 확인하거나 허가를 받기 전에는 다른 사람에게 공개하지 않습니다.
+- Kalshi 자료는 API로도 웹사이트로도 받지 않습니다. 데이터 약관이 소프트웨어 개발, 자동 수집, AI 활용을 서면 동의 없이 금지합니다(2026-12 확인).
 - 받은 거래소 자료는 커밋하지 않습니다.
 - 거래소 이름은 가격의 출처로만, `src/venues.ts` 한 곳에 글자로 둡니다.

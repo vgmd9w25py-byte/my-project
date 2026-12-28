@@ -4,20 +4,20 @@
 
 체결 단가, 수수료, 계약 수는 직접 적지 않습니다. `scripts/duet.mjs`가 그 순간의 시세로 계산합니다.
 
-1. 준비: `npm ci && npm run markets` (목록 `public/markets/index.json`과 상세 파일이 생깁니다. 커밋 금지)
+1. 준비: Node 22.18 이상에서 `npm run markets`(설치할 패키지 없음) (목록 `public/markets/index.json`과 상세 파일이 생깁니다. 커밋 금지)
 2. 지금 기록 읽기: 페이지 데이터베이스의 `data/users/{내 id}/wallets/duet` 전체를 `[{"id","data"}]`로 `state.json`에 저장합니다. 처음이면 `[]`. `{내 id}`는 `db_whoami`로 확인합니다.
 3. 주문 쓰기: `orders.json`
 
 ```json
 [
   {
-    "venue": "k", "market": "시장 티커(폴리마켓은 p와 숫자 번호)", "side": "yes", "budget": 200,
+    "market": "Polymarket 시장 번호", "side": "yes", "budget": 200,
     "chance": 62,
     "reason": "이 확률로 본 이유와, 틀릴 수 있는 이유",
     "sources": [{ "title": "자료 이름", "url": "https://..." }],
     "model": "분석한 모델"
   },
-  { "venue": "k", "market": "...", "side": "yes", "close": true, "reason": "정리하는 이유" }
+  { "market": "...", "side": "yes", "close": true, "reason": "정리하는 이유" }
 ]
 ```
 
@@ -26,3 +26,15 @@
 4. 체결: `node scripts/duet.mjs state.json orders.json > writes.json`. `refused`에 거절된 주문과 이유가 나옵니다.
 5. 저장: `writes`의 문서를 바로, 모두 `data/users/{내 id}/wallets/{collection}/{id}`에 그대로 씁니다. 숫자를 고치지 않고, 결과가 나쁜 기록도 지우지 않습니다.
 6. 현재가와 결과 갱신: 주문 없이 `node scripts/duet.mjs state.json`을 실행하고 5번처럼 저장합니다. 끝난 시장은 자동으로 확정됩니다.
+
+## Polymarket만 씁니다
+
+Kalshi는 약관 때문에 API도 웹사이트 수집도 하지 않습니다. 필요한 접속은 `gamma-api.polymarket.com` 하나입니다.
+
+## 무엇에 투자하고 무엇으로 배우는지
+
+- **투자는 지금 진행 중인 이벤트에만** 합니다. 도구도 끝난 이벤트와 닫힌 시장, 오래된 시세의 주문을 거절합니다.
+- **끝난 이벤트는 학습에만** 씁니다. 과거 이벤트로 연습한 결과를 `duet`이나 `duet-prices`에 넣지 않습니다. 대시보드의 수익률에는 실시간으로 한 투자만 들어갑니다.
+- 학습할 때는 결과가 나오기 전에 공개돼 있던 자료만 보고 확률을 먼저 적은 뒤, 결과와 비교합니다. 결과를 이미 아는 이벤트의 성적은 실력으로 세지 않습니다.
+- 배운 점은 `data/users/{내 id}/wallets/duet-study/{id}`에 `{at, lesson, basis}`로 남기고, 다음 투자 전에 읽습니다. `basis`에는 어떤 이벤트 몇 건에서 나온 것인지 적습니다.
+- 투자 전에는 `npm run markets`로 목록을 새로 받습니다.

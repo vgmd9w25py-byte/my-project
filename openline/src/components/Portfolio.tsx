@@ -4,7 +4,7 @@ import { cent, count, percent, signedUsd, tone, usd, when } from '../format';
 import { t } from '../i18n';
 import { quoteKey, useQuotes, type Quotes } from '../market';
 import { previewClose, replay, START, valueOf, type Fill, type Holding } from '../trade';
-import { venueName, venues, type Venue } from '../venues';
+import { venueName } from '../venues';
 import { Spark } from './Icon';
 import { problemText } from './Order';
 
@@ -47,8 +47,6 @@ export const kindName = (kind: Fill['kind']) =>
 export function Portfolio({ account }: { account: Account }) {
   const w = useWalletValue(account.fills);
   const [tab, setTab] = useState<'open' | 'done' | 'all'>('open');
-  const [venue, setVenue] = useState<Venue | 'all'>('all');
-  const inVenue = (x: { venue: Venue }) => venue === 'all' || x.venue === venue;
   const newest = [...account.fills].sort((a, b) => b.at.localeCompare(a.at));
   const done = newest.filter((f) => w.results.has(f.id));
   const wins = done.filter((f) => w.results.get(f.id)!.profit > 0).length;
@@ -110,41 +108,6 @@ export function Portfolio({ account }: { account: Account }) {
           </section>
 
           <section>
-            <h2>{t('By market', '시장별 손익')}</h2>
-            <table className="figures">
-              <thead>
-                <tr>
-                  <th />
-                  <th>{t('Realized', '실현')}</th>
-                  <th>{t('Unrealized', '평가')}</th>
-                  <th>{t('Fees', '수수료')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {venues.map((v) => {
-                  const realized = done
-                    .filter((f) => f.venue === v)
-                    .reduce((s, f) => s + w.results.get(f.id)!.profit, 0);
-                  const held = w.holdings
-                    .filter((h) => h.venue === v)
-                    .reduce((s, h) => s + (w.values.get(h.key) ?? h.cost) - h.cost, 0);
-                  const fees = account.fills
-                    .filter((f) => f.venue === v)
-                    .reduce((s, f) => s + f.fee, 0);
-                  return (
-                    <tr key={v}>
-                      <th>{venueName[v]}</th>
-                      <td className={tone(realized)}>{signedUsd(realized)}</td>
-                      <td className={tone(held)}>{signedUsd(held)}</td>
-                      <td>{usd(fees)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </section>
-
-          <section>
             <div className="toolbar">
               <div className="chips" role="group" aria-label={t('Show', '보기')}>
                 {(
@@ -159,27 +122,11 @@ export function Portfolio({ account }: { account: Account }) {
                   </button>
                 ))}
               </div>
-              <select
-                id="venue"
-                aria-label={t('Market', '시장')}
-                value={venue}
-                onChange={(e) => setVenue(e.target.value as Venue | 'all')}
-              >
-                <option value="all">{t('Both markets', '두 시장 모두')}</option>
-                {venues.map((v) => (
-                  <option key={v} value={v}>
-                    {venueName[v]}
-                  </option>
-                ))}
-              </select>
             </div>
             {tab === 'open' ? (
-              <Holdings list={w.holdings.filter(inVenue)} quotes={w.quotes} account={account} />
+              <Holdings list={w.holdings} quotes={w.quotes} account={account} />
             ) : (
-              <History
-                list={(tab === 'done' ? done : newest).filter(inVenue)}
-                results={w.results}
-              />
+              <History list={tab === 'done' ? done : newest} results={w.results} />
             )}
           </section>
         </>

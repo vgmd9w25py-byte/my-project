@@ -1415,7 +1415,7 @@ blockquote small,
 }
 .event-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 210px;
+  contain-intrinsic-size: auto 180px;
 }
 .event-card header {
   align-items: flex-start;
@@ -1428,20 +1428,13 @@ blockquote small,
 .event-card .star {
   margin: -8px -10px 0 0;
 }
-.event-card table,
-.figures {
+.event-card table {
   width: 100%;
   border-collapse: collapse;
 }
-.event-card th,
-.figures th {
+.event-card th {
   text-align: left;
   font-weight: 400;
-}
-.event-card thead th,
-.figures thead th {
-  font-size: 13px;
-  color: var(--muted);
 }
 .event-card th:not(:first-child),
 .event-card td {
@@ -1505,17 +1498,8 @@ blockquote small,
 }
 .line {
   display: grid;
-  grid-template-columns: minmax(84px, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  align-items: center;
-  margin-bottom: 6px;
-}
-.line > span {
-  font-size: 15px;
-  color: var(--muted);
-}
-.line > small {
-  grid-column: 2 / -1;
 }
 .line .side {
   display: flex;
@@ -1551,16 +1535,6 @@ blockquote small,
   font-size: 15px;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-.event details {
-  border-top: 1px solid var(--rule);
-}
-.event summary {
-  padding: 12px 0;
-  cursor: pointer;
-}
-.event section > .caution {
-  margin-bottom: 10px;
 }
 .mine li,
 .history li {
@@ -1720,27 +1694,9 @@ a.primary {
   font-size: 20px;
   font-weight: 600;
 }
-.figures th,
-.figures td {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rule);
-}
-.figures td,
-.figures thead th:not(:first-child) {
-  text-align: right;
-}
 .portfolio .toolbar {
   justify-content: space-between;
   margin-bottom: 14px;
-}
-select {
-  height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  background: var(--panel);
-  color: inherit;
-  font: inherit;
 }
 .holdings {
   display: grid;

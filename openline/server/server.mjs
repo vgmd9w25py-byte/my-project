@@ -1,5 +1,5 @@
 // 실시간 시세와 체결 저장을 맡는 개인용 서버. 사용법: npm start  (인터넷이나 휴대폰에서 열려면 HOST=0.0.0.0 ACCESS_KEY=비밀번호 npm start)
-// 시세는 두 시장의 공개 API에서 읽기만 하고, 체결은 이 컴퓨터의 SQLite 파일에만 저장합니다. 실제 주문은 보내지 않습니다.
+// 시세는 Polymarket의 공개 API에서 읽기만 하고, 체결은 이 컴퓨터의 SQLite 파일에만 저장합니다. 실제 주문은 보내지 않습니다.
 import { readFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
@@ -38,7 +38,7 @@ mkdirSync(path('../data-private'), { recursive: true });
 const db = new DatabaseSync(process.env.DB ?? path('../data-private/fills.db'));
 db.exec(`CREATE TABLE IF NOT EXISTS fills (
   id TEXT PRIMARY KEY, at TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('open','close','settle')),
-  venue TEXT NOT NULL CHECK (venue IN ('k','p')), market TEXT NOT NULL, side TEXT NOT NULL CHECK (side IN ('yes','no')),
+  venue TEXT NOT NULL CHECK (venue = 'p'), market TEXT NOT NULL, side TEXT NOT NULL CHECK (side IN ('yes','no')),
   event TEXT NOT NULL, title TEXT NOT NULL, name TEXT NOT NULL,
   shares REAL NOT NULL CHECK (shares > 0), price REAL NOT NULL, fee REAL NOT NULL, quotedAt TEXT NOT NULL)`);
 const columns = 'id at kind venue market side event title name shares price fee quotedAt'.split(
@@ -64,24 +64,23 @@ async function cards(ids) {
   ).filter(Boolean);
   const top = events.map((e) => ({ ...e, rows: e.rows.slice(0, 2) }));
   const live = await quotes(
-    [
-      ...new Set(
-        top.flatMap((e) =>
-          e.rows.flatMap((r) => ['k', 'p'].flatMap((v) => (r[v] ? [`${v}:${r[v][0]}`] : []))),
-        ),
-      ),
-    ],
+    top.flatMap((e) => e.rows.map((r) => `p:${r.q[0]}`)),
     10_000,
   );
-  const now = (raw, venue) => {
-    const q = raw && live[`${venue}:${raw[0]}`];
-    if (!q) return raw;
-    return raw[1] ? [raw[0], 1, q.no, q.yes] : [raw[0], 0, q.yes, q.no];
-  };
+  const quoteOf = (r) => live[`p:${r.q[0]}`];
+  // 보이는 결과가 모두 닫혔으면 빈 목록을 보내 화면에서 빼게 합니다.
   return Object.fromEntries(
     top.map((e) => [
       e.id,
-      summary({ ...e, rows: e.rows.map((r) => ({ ...r, k: now(r.k, 'k'), p: now(r.p, 'p') })) })[7],
+      e.rows.every((r) => quoteOf(r)?.open === false)
+        ? []
+        : summary({
+            ...e,
+            rows: e.rows.map((r) => {
+              const q = quoteOf(r);
+              return q ? { ...r, q: [q.market, q.yes, q.no] } : r;
+            }),
+          })[6],
     ]),
   );
 }
@@ -116,7 +115,7 @@ async function order(body) {
   const market = text(body.market, 120);
   if (
     !['open', 'close'].includes(kind) ||
-    !['k', 'p'].includes(venue) ||
+    venue !== 'p' ||
     !['yes', 'no'].includes(side) ||
     !market
   )
@@ -224,7 +223,7 @@ createServer(async (req, res) => {
         await quotes(
           (url.searchParams.get('keys') ?? '')
             .split(',')
-            .filter((k) => /^[kp]:.+/.test(k))
+            .filter((k) => /^p:\d+$/.test(k))
             .slice(0, 200),
         ),
       );

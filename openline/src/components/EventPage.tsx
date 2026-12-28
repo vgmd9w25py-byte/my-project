@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { Account, Target } from '../account';
 import { cent, count, day, signedUsd, tone } from '../format';
+import { ended } from '../ended';
 import { t } from '../i18n';
-import { loadEvent, quoteKey, sideIn, useQuotes, type MarketEvent, type Row } from '../market';
-import { askOf, feeOf, replay, valueOf, type Side } from '../trade';
-import { venueName, venues, type Venue } from '../venues';
+import { loadEvent, quoteKey, useQuotes, type MarketEvent, type Row } from '../market';
+import { askOf, replay, valueOf, type Side } from '../trade';
+import { venueName } from '../venues';
 import { Star } from './Home';
 import { Freshness } from './Markets';
 import { Order } from './Order';
@@ -26,7 +27,7 @@ export function EventPage({
 }) {
   const [event, setEvent] = useState<MarketEvent | null | undefined>();
   const [shown, setShown] = useState(PAGE);
-  const [pick, setPick] = useState<{ row: number; venue: Venue; side: Side } | null>(null);
+  const [pick, setPick] = useState<{ row: number; side: Side } | null>(null);
   useEffect(() => {
     let on = true;
     loadEvent(id).then(
@@ -44,7 +45,7 @@ export function EventPage({
   const { quotes, connected } = useQuotes(
     [id],
     [
-      ...visible.flatMap((row) => venues.flatMap((v) => (row[v] ? [quoteKey(v, row[v][0])] : []))),
+      ...visible.map((row) => quoteKey('p', row.q[0])),
       ...mine.map((h) => quoteKey(h.venue, h.market)),
     ],
   );
@@ -63,13 +64,11 @@ export function EventPage({
       </main>
     );
 
-  const both = !!event.rk && !!event.rp;
-  const present = venues.filter((v) => (v === 'k' ? event.rk : event.rp) !== undefined);
   const at = Object.values(quotes).reduce((max, q) => (q.at > max ? q.at : max), '');
-  const targetOf = (row: Row, venue: Venue, side: Side): Target => ({
-    venue,
-    market: row[venue]![0],
-    side: sideIn(row[venue]!, side),
+  const targetOf = (row: Row, side: Side): Target => ({
+    venue: 'p',
+    market: row.q[0],
+    side,
     event: event.id,
     title: event.t,
     name: [row.n, sideLabel(row, side)].filter(Boolean).join(' · '),
@@ -90,6 +89,14 @@ export function EventPage({
             </div>
             <Star on={watched} onClick={onWatch} />
           </header>
+          {ended(event.e, event.c, connected) && (
+            <p className="caution">
+              {t(
+                'This event has ended. No new investments.',
+                '끝난 이벤트예요. 새로 투자할 수 없어요.',
+              )}
+            </p>
+          )}
           {at && <Freshness at={at} live={connected} />}
 
           {mine.length > 0 && (
@@ -120,46 +127,31 @@ export function EventPage({
           <section>
             <h2>{t('Outcomes', '결과별 단가')}</h2>
             <ul className="book">
-              {visible.map((row, i) => (
-                <li key={`${row.k?.[0]}-${row.p?.[0]}`}>
-                  <h3>{row.n || event.t}</h3>
-                  {present.map((venue) => {
-                    const raw = row[venue];
-                    if (!raw)
-                      return (
-                        <div className="line" key={venue}>
-                          <span>{venueName[venue]}</span>
-                          <small>{t('Not listed', '이 결과는 없어요')}</small>
-                        </div>
-                      );
-                    const quote = quotes[quoteKey(venue, raw[0])];
-                    return (
-                      <div className="line" key={venue}>
-                        <span>{venueName[venue]}</span>
-                        {(['yes', 'no'] as const).map((side) => {
-                          const price =
-                            quote?.open && !quote.result ? askOf(quote, sideIn(raw, side)) : null;
-                          const active =
-                            pick?.row === i && pick.venue === venue && pick.side === side;
-                          return (
-                            <button
-                              key={side}
-                              className={`side ${side}`}
-                              aria-pressed={active}
-                              disabled={price === null}
-                              aria-label={`${row.n || event.t}, ${venueName[venue]}, ${sideLabel(row, side)} ${cent(price)}`}
-                              onClick={() => setPick({ row: i, venue, side })}
-                            >
-                              <i>{sideLabel(row, side)}</i> <b>{cent(price)}</b>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
-                  {row.k && row.p && <Cheaper row={row} quotes={quotes} />}
-                </li>
-              ))}
+              {visible.map((row, i) => {
+                const quote = quotes[quoteKey('p', row.q[0])];
+                return (
+                  <li key={row.q[0]}>
+                    <h3>{row.n || event.t}</h3>
+                    <div className="line">
+                      {(['yes', 'no'] as const).map((side) => {
+                        const price = quote?.open && !quote.result ? askOf(quote, side) : null;
+                        return (
+                          <button
+                            key={side}
+                            className={`side ${side}`}
+                            aria-pressed={pick?.row === i && pick.side === side}
+                            disabled={price === null}
+                            aria-label={`${row.n || event.t}, ${sideLabel(row, side)} ${cent(price)}`}
+                            onClick={() => setPick({ row: i, side })}
+                          >
+                            <i>{sideLabel(row, side)}</i> <b>{cent(price)}</b>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
             {event.rows.length > shown && (
               <button className="more" onClick={() => setShown(shown + 40)}>
@@ -173,31 +165,19 @@ export function EventPage({
 
           <section>
             <h2>{t('Rules', '판정 규칙')}</h2>
-            {both && (
-              <p className="caution">
-                {t(
-                  'We matched these two automatically. The rules can differ, so the same pick can settle differently.',
-                  '두 시장의 질문을 자동으로 묶었어요. 규칙이 다르면 같은 선택도 결과가 다를 수 있으니 둘 다 읽어 보세요.',
-                )}
-              </p>
-            )}
-            {present.map((v) => (
-              <details key={v}>
-                <summary>{venueName[v]}</summary>
-                <p className="fine">{v === 'k' ? event.tk : event.tp}</p>
-                <p className="rule-text">
-                  {(v === 'k' ? event.rk : event.rp) ||
-                    t('No rules in the data.', '자료에 규칙이 없어요.')}
-                </p>
-              </details>
-            ))}
+            <p className="rule-text">
+              {event.r || t('No rules in the data.', '자료에 규칙이 없어요.')}
+            </p>
+            <p className="fine">
+              {t(`Rules and prices from ${venueName.p}`, `규칙과 단가 출처: ${venueName.p}`)}
+            </p>
           </section>
         </div>
         {chosen && pick && (
           <Order
-            key={`${pick.row}${pick.venue}${pick.side}`}
-            target={targetOf(chosen, pick.venue, pick.side)}
-            quote={quotes[quoteKey(pick.venue, chosen[pick.venue]![0])]}
+            key={`${pick.row}${pick.side}`}
+            target={targetOf(chosen, pick.side)}
+            quote={quotes[quoteKey('p', chosen.q[0])]}
             account={account}
             cash={wallet.cash}
             onClose={() => setPick(null)}
@@ -205,29 +185,5 @@ export function EventPage({
         )}
       </div>
     </main>
-  );
-}
-
-/** 수수료까지 더했을 때 어느 시장이 싼지. 100계약 기준으로 셉니다. */
-function Cheaper({ row, quotes }: { row: Row; quotes: ReturnType<typeof useQuotes>['quotes'] }) {
-  const cost = (venue: Venue) => {
-    const raw = row[venue]!;
-    const quote = quotes[quoteKey(venue, raw[0])];
-    const price = quote && askOf(quote, sideIn(raw, 'yes'));
-    return price ? price + feeOf(quote, 100, price) : null;
-  };
-  const [k, p] = [cost('k'), cost('p')];
-  if (k === null || p === null) return null;
-  const gap = Math.abs(k - p);
-  if (gap < 0.1) return <small>{t('Same cost after fees', '수수료를 더하면 비슷해요')}</small>;
-  const name = venueName[k < p ? 'k' : 'p'];
-  const side = sideLabel(row, 'yes');
-  return (
-    <small>
-      {t(
-        `${side} costs ${gap.toFixed(1)}¢ less on ${name} after fees`,
-        `수수료를 더하면 ‘${side}’는 ${name}가 ${gap.toFixed(1)}¢ 싸요`,
-      )}
-    </small>
   );
 }

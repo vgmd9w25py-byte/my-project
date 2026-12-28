@@ -1,11 +1,10 @@
-// Kalshi와 Polymarket의 공개 이벤트와 가격을 모두 받아 scripts/build-markets.mjs로 넘깁니다. 로그인이나 키는 쓰지 않습니다.
+// Polymarket의 공개 이벤트와 가격을 모두 받아 scripts/build-markets.mjs로 넘깁니다. 로그인이나 키는 쓰지 않습니다.
 // 받은 자료는 저장소에 올리지 않습니다(public/markets/는 .gitignore에 있음).
 // 사용법: npm run markets [-- 원자료를 저장할 경로]
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { build } from './build-markets.mjs';
 
-export const K = 'https://api.elections.kalshi.com/trade-api/v2';
 export const P = 'https://gamma-api.polymarket.com';
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -64,8 +63,8 @@ async function polymarket() {
           id: String(e.id),
           slug: e.slug,
           title: e.title.trim(),
-          ends: e.endDate ?? null,
-          start: e.startTime ?? null,
+          // 경기는 시작 시각과 끝나는 시각 중 늦은 쪽을 씁니다.
+          ends: [e.endDate, e.startTime].filter(Boolean).sort().at(-1) ?? null,
           topics: (e.tags ?? []).map((tag) => tag.label),
           rules: (e.description || e.markets[0].description || '').trim(),
           markets,
@@ -79,67 +78,20 @@ async function polymarket() {
   return [...events.values()];
 }
 
-async function kalshi() {
-  const { series } = await get(`${K}/series`);
-  const multiplier = new Map(series.map((s) => [s.ticker, s.fee_multiplier]));
-  const events = new Map();
-  let cursor = '';
-  do {
-    const page = await get(
-      `${K}/events?status=open&with_nested_markets=true&limit=200${cursor && `&cursor=${encodeURIComponent(cursor)}`}`,
-    );
-    for (const e of page.events) {
-      const open = (e.markets ?? []).filter((m) => m.status === 'active');
-      if (!open.length) continue;
-      events.set(e.event_ticker, {
-        id: e.event_ticker,
-        series: e.series_ticker,
-        title: e.title.trim(),
-        sub: (e.sub_title ?? '').trim(),
-        ends: open[0].occurrence_datetime ?? open[0].expected_expiration_time ?? open[0].close_time,
-        closes: open[0].close_time,
-        topics: [e.category],
-        rules: `${open[0].rules_primary ?? ''}\n\n${open[0].rules_secondary ?? ''}`.trim(),
-        fee: 0.07 * (multiplier.get(e.series_ticker) ?? 1),
-        markets: open.map((m) => ({
-          id: m.ticker,
-          name: m.yes_sub_title || m.subtitle || '',
-          question: m.title,
-          yes: cents(m.yes_ask_dollars),
-          no: cents(m.no_ask_dollars),
-          // 최우선 호가의 물량(계약). 아니오를 사면 예의 매수 호가와 만납니다.
-          yesSize: Math.floor(Number(m.yes_ask_size_fp) || 0),
-          noSize: Math.floor(Number(m.yes_bid_size_fp) || 0),
-          volume: whole(m.volume_fp),
-          day: whole(m.volume_24h_fp),
-        })),
-      });
-    }
-    cursor = page.cursor;
-    await wait(350);
-  } while (cursor);
-  return [...events.values()];
-}
-
 export async function collect() {
-  const [p, k] = await Promise.all([polymarket(), kalshi()]);
-  if (!p.length || !k.length) throw new Error('One source was empty; nothing was saved');
-  return { at: new Date().toISOString(), k, p };
+  const p = await polymarket();
+  if (!p.length) throw new Error('The source was empty; nothing was saved');
+  return { at: new Date().toISOString(), p };
 }
 
-/** 가지고 있는 시장 중 결과가 나온 것. HELD=k:티커,p:번호 로 넘기면 results.json에 저장합니다. */
+/** 가지고 있는 시장 중 결과가 나온 것. HELD=p:번호,p:번호 로 넘기면 results.json에 저장합니다. */
 async function results(keys) {
   const found = {};
   for (const key of keys) {
     const id = encodeURIComponent(key.slice(2));
-    if (key.startsWith('k:')) {
-      const { market } = await get(`${K}/markets/${id}`);
-      if (market.result === 'yes' || market.result === 'no') found[key] = market.result;
-    } else {
-      const market = await get(`${P}/markets/${id}`);
-      const [yes, no] = list(market.outcomePrices).map(Number);
-      if (market.closed && (yes === 1 || no === 1)) found[key] = yes === 1 ? 'yes' : 'no';
-    }
+    const market = await get(`${P}/markets/${id}`);
+    const [yes, no] = list(market.outcomePrices).map(Number);
+    if (market.closed && (yes === 1 || no === 1)) found[key] = yes === 1 ? 'yes' : 'no';
   }
   await writeFile(
     new URL('../public/markets/results.json', import.meta.url),

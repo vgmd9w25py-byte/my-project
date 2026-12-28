@@ -42,19 +42,10 @@ export interface Fill {
 
 const money = (value: number) => Math.round(value * 1e5) / 1e5;
 
-/**
- * 즉시 체결 수수료(달러).
- * k: 0.07 × 계약 × p × (1−p)를 센트 단위로 올림(시리즈별 배수는 rate에 반영).
- * p: 시장이 공개한 요율 × 계약 × (p × (1−p))^지수.
- */
-export function feeOf(
-  quote: Pick<Quote, 'venue' | 'rate' | 'exponent'>,
-  shares: number,
-  price: number,
-) {
+/** 즉시 체결 수수료(달러): 시장이 공개한 요율 × 계약 × (p × (1−p))^지수 */
+export function feeOf(quote: Pick<Quote, 'rate' | 'exponent'>, shares: number, price: number) {
   const p = price / 100;
-  const raw = quote.rate * shares * (p * (1 - p)) ** quote.exponent;
-  return quote.venue === 'k' ? Math.max(0, Math.ceil(raw * 100 - 1e-7)) / 100 : money(raw);
+  return money(quote.rate * shares * (p * (1 - p)) ** quote.exponent);
 }
 
 /** 0¢나 100¢에는 거래할 상대가 없습니다. */
@@ -71,7 +62,8 @@ export const askSize = (quote: Quote, side: Side) =>
 export const bidSize = (quote: Quote, side: Side) =>
   side === 'yes' ? quote.noSize : quote.yesSize;
 
-const unit = (venue: Venue) => (venue === 'k' ? 1 : 0.01);
+/** 가장 작은 거래 단위(계약) */
+const UNIT = 0.01;
 const floorTo = (value: number, step: number) => Math.floor(value / step + 1e-6) * step;
 
 export interface Preview {
@@ -88,7 +80,7 @@ export interface Preview {
 export function previewOpen(quote: Quote, side: Side, budget: number): Preview | null {
   const price = askOf(quote, side);
   if (price === null || !(budget > 0)) return null;
-  const step = unit(quote.venue);
+  const step = UNIT;
   const size = askSize(quote, side);
   let shares = floorTo(budget / (price / 100), step);
   const partial = size !== null && shares > size;
@@ -112,7 +104,7 @@ export function previewClose(quote: Quote, side: Side, held: number): Preview | 
   if (price === null) return null;
   const size = bidSize(quote, side);
   const partial = size !== null && held > size;
-  const shares = money(partial ? floorTo(size, unit(quote.venue)) : held);
+  const shares = money(partial ? floorTo(size, UNIT) : held);
   if (shares <= 0) return null;
   const fee = feeOf(quote, shares, price);
   return { shares, price, fee, total: money((shares * price) / 100 - fee), partial };
