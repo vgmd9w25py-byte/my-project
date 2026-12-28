@@ -157,6 +157,23 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  </section>
 </div>
 
+<div id="roofPane" hidden>
+ <section><h2>지금 천장은 어디인가</h2>
+  <p class="s" id="roofAs"></p>
+  <div class="marks" id="roofTop"></div>
+  <div class="scroll"><table id="reach"><thead><tr>
+   <th>만기</th><th>남은 일</th><th>IV</th><th>1시그마 상단</th><th>2시그마 상단</th>
+   <th>$8 닿음</th><th>$10 닿음</th><th>$15 닿음</th><th>$15 마감</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="reachNote" style="margin-top:10px"></p>
+ </section>
+ <section><h2>가격대별로 무엇이 기다리나</h2>
+  <div class="scroll"><table id="ladder"><thead><tr>
+   <th>가격</th><th>근월 미결제</th><th>풀린 매물</th><th>그들의 수익</th><th>2월까지 닿을 확률</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="ladderNote" style="margin-top:10px"></p>
+ </section>
+ <section><h2>머리 위의 주식</h2><div class="cards" id="supply"></div></section>
+</div>
+
 <div id="posPane" hidden>
  <section>
   <div class="pills" id="who" role="group" aria-label="지갑"></div>
@@ -209,6 +226,19 @@ const CHAIN=SEED.split(';').map(r=>{const c=r.split(',');
   put:{bid:+c[7],ask:+c[8],vol:+c[9],oi:+c[10],iv:+c[11]/100}}});
 const seedOf=(exp,k)=>CHAIN.find(r=>r.exp===exp&&r.k===k);
 
+/* SEC 공시 기준 매물. shares=주식수, mark=장부상 기준가, cash=실제 투입 현금(알 때), free=지금 팔 수 있는지 */
+const SHARES_OUT=430_670_000;
+const SUPPLY=[
+ {who:'12월 증자 매수자',shares:55_350_552,freeNow:55_350_552,mark:5.42,cash:5.42,free:'2026-12-14',
+  note:'현금으로 샀고 제한이 없어요. 지금 가장 먼저 팔 수 있는 쪽입니다.'},
+ {who:'합병 대가 (Denham·Vision Blue·EMG·Orion)',shares:106_949_494,freeNow:89_813_931,mark:19.95,cash:[4.6,6.8],free:'일부 해제',
+  note:'장부상 19.95지만 실제 넣은 현금은 주당 4.6~6.8달러로 추정돼요. 지금 가격에서 이미 본전이거나 수익입니다. 53,150,925주는 처음부터 자유, 36,663,006주는 2026-12-02 해제, 36,663,019주는 2027-03-02 해제.'},
+ {who:'1월 사모 (확인된 12곳)',shares:10_138_543,freeNow:10_138_543,mark:21.50,cash:21.50,free:'제한 없음',
+  note:'현금 21.50달러에 들어왔고 아직 들고 있는 것이 13F로 확인된 물량이에요. 70% 손실 구간입니다.'},
+ {who:'1월 사모 (등록만 확인, 15곳)',shares:10_837_587,freeNow:10_837_587,mark:21.50,cash:21.50,free:'제한 없음',
+  note:'등록은 돼 있는데 지금도 들고 있는지 확인되지 않았어요. 이미 판 물량일 수 있습니다.'},
+ {who:'미 상무부',shares:16_132_790,freeNow:0,mark:17.17,cash:null,free:'2027-06-03',
+  note:'2027년 6월 3일까지 처분이 막혀 있어요. 정책 지분이라 수익을 노리고 파는 쪽이 아닙니다. 워런트 17,600,584주가 별도로 있어요.'}];
 const key=c=>`USAR ${c.exp} ${c.k} ${c.type}`;
 const label=c=>`${c.exp.slice(2).replace(/-/g,'/')} $${f(c.k,c.k%1?1:0)} ${c.type==='call'?'콜':'풋'}`;
 const parseKey=k=>{const p=String(k).split(' ');
@@ -240,6 +270,15 @@ function greeks(type,s,k,t,iv){
   :(-(s*pdf*iv)/(2*Math.sqrt(t))+RATE*pv*cdf(-d2))/365;
  return{delta:type==='call'?cdf(d1):cdf(d1)-1,theta}}
 
+/* 만기까지 한 번이라도 H에 닿을 확률과, 만기에 H 위에서 끝날 확률. 위험중립 확률이지 실제 확률이 아닙니다. */
+function touchP(H,s,iv,t){
+ if(!(t>0&&iv>0))return s>=H?1:0;
+ if(H<=s)return 1;
+ const m=RATE-iv*iv/2,b=Math.log(H/s),sd=iv*Math.sqrt(t);
+ return Math.min(1,cdf((-b+m*t)/sd)+Math.exp(2*m*b/(iv*iv))*cdf((-b-m*t)/sd))}
+function aboveP(H,s,iv,t){
+ if(!(t>0&&iv>0))return s>H?1:0;
+ return cdf((Math.log(s/H)+(RATE-iv*iv/2)*t)/(iv*Math.sqrt(t)))}
 const years=(e,now=Date.now())=>(Date.parse(e+'T21:00:00Z')-now)/(365*864e5);
 const days=e=>Math.round(years(e)*365);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -289,7 +328,7 @@ function save(next,ok){
  return db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,trades:st.trades,cash:st.cash})
   .then(()=>true,()=>false)}
 
-const TABS=[['chain','체인'],['pos','포지션'],['log','내역'],['info','정보']];
+const TABS=[['chain','체인'],['roof','천장'],['pos','포지션'],['log','내역'],['info','정보']];
 document.querySelector('nav .wrap').innerHTML=TABS.map(([i,n])=>
  `<button role="tab" id="t-${i}" aria-controls="${i}Pane">${n}</button>`).join('');
 function show(t){tab=TABS.some(x=>x[0]===t)?t:'chain';
@@ -367,6 +406,72 @@ function drawChain(){
   (st.last>0&&Math.abs(st.last-refSpot())>0.05
    ?`<br>지금 주가 ${f(st.last)}달러는 호가 시점 ${f(refSpot())}달러와 달라요. 표의 내가격과 델타는 호가 시점 기준이에요.`:'');
  $('asOf').innerHTML=`호가 <b>${esc(refAt())}</b> 기준 · 출처 ${esc(st.quoteSrc||SEED_SRC)} · 그때 주가 ${f(refSpot())}달러`;
+}
+
+function drawRoof(){
+ const U=universe(),E=[...U.keys()].sort(),s=refSpot();
+ const iv=e=>{const ks=[...U.get(e)].sort((a,b)=>a-b);
+  const n=ks.reduce((a,b)=>Math.abs(b-s)<Math.abs(a-s)?b:a,ks[0]);
+  const c=quote({exp:e,k:n,type:'call'}),p=quote({exp:e,k:n,type:'put'});
+  const v=[c&&c.iv,p&&p.iv].filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+ $('reach').tBodies[0].innerHTML=E.map(e=>{
+  const v=iv(e),t=Math.max(years(e),0),sd=v*Math.sqrt(t),d=days(e);
+  if(!(v>0))return '';
+  return `<tr><td>${e.slice(2).replace(/-/g,'/')}</td><td>${d}</td><td>${f(v*100,0)}%</td>
+   <td>${f(s*Math.exp(sd))}</td><td>${f(s*Math.exp(2*sd))}</td>
+   <td>${f(touchP(8,s,v,t)*100,0)}%</td><td>${f(touchP(10,s,v,t)*100,0)}%</td>
+   <td class="${touchP(15,s,v,t)>0.2?'up':''}">${f(touchP(15,s,v,t)*100,0)}%</td>
+   <td>${f(aboveP(15,s,v,t)*100,1)}%</td></tr>`}).join('');
+
+ // 근월(두 달 안) 행사가별 미결제 합과, 그 가격에서 수익으로 돌아서는 매물
+ const near=E.filter(e=>days(e)>0&&days(e)<=70),ref=near[near.length-1]||E[0];
+ const rv=iv(ref),rt=Math.max(years(ref),0);
+ const agg=new Map();
+ for(const e of near)for(const k of U.get(e)){
+  const c=quote({exp:e,k,type:'call'}),p=quote({exp:e,k,type:'put'});
+  agg.set(k,(agg.get(k)||0)+(c?c.oi:0)+(p?p.oi:0))}
+ const mx=Math.max(...agg.values(),1);
+ const steps=[...agg.keys()].filter(k=>k>=s*0.9).sort((a,b)=>a-b);
+ $('ladder').tBodies[0].innerHTML=steps.map(k=>{
+  let sh=0;for(const h of SUPPLY){const c=Array.isArray(h.cash)?h.cash[1]:h.cash;
+   if(c!=null&&k>=c)sh+=h.freeNow}
+  const oi=agg.get(k)||0;
+  return `<tr><td class="k">$${f(k,k%1?1:0)}</td>
+   <td class="oi c"><i style="width:${(oi/mx*86).toFixed(1)}%"></i><s>${oi.toLocaleString('ko-KR')}</s></td>
+   <td>${sh?f(sh/1e6,1)+'M주':'—'}</td><td>${sh?f(sh/SHARES_OUT*100,0)+'%':'—'}</td>
+   <td>${f(touchP(k,s,rv,rt)*100,0)}%</td></tr>`}).join('');
+ $('ladderNote').innerHTML=`근월 미결제는 두 달 안에 만기가 오는 계약을 모두 더한 값이에요. `+
+  `"풀린 매물"은 지금 팔 수 있고 그 가격이면 본전을 넘는 주식 수, 옆은 전체 주식 대비 비율입니다. `+
+  `맨 오른쪽은 <b>${esc(ref.slice(2).replace(/-/g,'/'))}</b>까지 그 가격에 한 번이라도 닿을 위험중립 확률이고, 실제 확률이 아니에요.`;
+
+ const wall=[...agg.entries()].sort((a,b)=>b[1]-a[1])[0];
+ const two=E.filter(e=>days(e)>0&&days(e)<=70).pop();
+ const tv=two?iv(two):0,tt=two?Math.max(years(two),0):0;
+ $('roofTop').innerHTML=
+  `<div><span>가장 두꺼운 벽</span><b>${wall?'$'+f(wall[0],wall[0]%1?1:0):'—'}</b></div>`+
+  `<div><span>그 자리 미결제</span><b>${wall?wall[1].toLocaleString('ko-KR'):'—'}</b></div>`+
+  `<div><span>${two?esc(two.slice(2).replace(/-/g,'/')):''} 1시그마 상단</span><b>${tv?f(s*Math.exp(tv*Math.sqrt(tt))):'—'}</b></div>`+
+  `<div><span>$15 닿을 확률 (2개월)</span><b>${tv?f(touchP(15,s,tv,tt)*100,0)+'%':'—'}</b></div>`+
+  `<div><span>지금 팔 수 있는 주식</span><b>${f(SUPPLY.reduce((a,h)=>a+h.freeNow,0)/1e6,0)}M</b></div>`;
+ $('roofAs').innerHTML=`호가 ${esc(refAt())} 기준, 주가 ${f(s)}달러로 계산했어요. 확률은 옵션 가격에서 역산한 <b>위험중립 확률</b>이라 실제 확률이 아닙니다.`;
+ $('reachNote').innerHTML=`1시그마 상단은 그 만기까지 주가가 올라갈 수 있는 보통 범위의 위쪽 끝이에요. `+
+  `6번에 1번쯤 그 위로 갑니다. 2시그마는 40번에 1번쯤이고요. `+
+  `<b>$15는 가까운 만기에서는 2시그마 밖</b>이라, 몇 주 단위로는 사실상 닫혀 있는 가격입니다.`;
+
+ $('supply').innerHTML=SUPPLY.map(h=>{
+  const c=Array.isArray(h.cash)?`${f(h.cash[0],1)}~${f(h.cash[1],1)}`:(h.cash!=null?f(h.cash):'—');
+  const gain=Array.isArray(h.cash)?`${f((s/h.cash[1]-1)*100,0)}~${f((s/h.cash[0]-1)*100,0)}%`
+   :(h.cash!=null?`${f((s/h.cash-1)*100,0)}%`:'—');
+  const locked=h.free==='2027-06-03';
+  return `<div class="pos ${locked?'':'c'}"><div class="top"><h3>${esc(h.who)}</h3>
+   <b class="num">${f(h.shares/1e6,1)}M</b></div>
+   <div class="kv"><span>전체 대비</span><span>${f(h.shares/SHARES_OUT*100,1)}%</span></div>
+   <div class="kv"><span>장부상 기준가</span><span>${f(h.mark)}달러</span></div>
+   <div class="kv"><span>실제 투입 현금</span><span>${c}${c==='—'?'':'달러'}</span></div>
+   <div class="kv"><span>지금 손익</span><span class="${gain.includes('~')?'':gain.startsWith('-')?'down':'up'}">${gain}</span></div>
+   <div class="kv"><span>지금 팔 수 있는 양</span><span>${h.freeNow?f(h.freeNow/1e6,1)+'M주':'없음'}</span></div>
+   <div class="kv"><span>해제</span><span>${esc(h.free)}</span></div>
+   <p class="s" style="margin:8px 0 0">${esc(h.note)}</p></div>`}).join('');
 }
 
 function drawPos(){
@@ -482,7 +587,7 @@ function drawInfo(){
 function draw(){settle();
  $('last').textContent=f(shown());
  $('lastAt').textContent=st.last>0?`${st.lastAt||'시각 미상'} 주가`:`호가에서 역산 · ${refAt()}`;
- drawChain();drawPos();drawLog();drawInfo()}
+ drawChain();drawRoof();drawPos();drawLog();drawInfo()}
 
 // 만기가 지난 내 포지션은 내재가치로 자동 정산합니다. 듀엣 지갑은 듀엣이 직접 정리합니다.
 function settle(){
