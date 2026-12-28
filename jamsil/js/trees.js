@@ -46,7 +46,7 @@ export class Forest {
     if (this.sp[0].rt) this.bake(); U.uWinter.value = k === 'winter' ? 1 : k === 'autumn' ? .35 : 0;
   }
   init(maxNear) {                                     // 텍스처가 준비된 뒤 원경용 임포스터를 굽는다
-    const TILE = 420; this.max = maxNear;
+    const TILE = 420 * 2; this.max = maxNear;
     this.sp.forEach((s, i) => {
       const w = s.o.w + 1.8, h = s.o.h + 1.6, rt = s.rt = new THREE.WebGLRenderTarget(512, 512, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.NoColorSpace });
       const G = new Geo(); for (const t of [0, Math.PI / 2]) { const c = Math.cos(t), z = Math.sin(t); G.quad([-w * c, 0, -w * z], [w * c, 0, w * z], [w * c, h, w * z], [-w * c, h, -w * z], [0, .8, .6]); } const g = G.build();
