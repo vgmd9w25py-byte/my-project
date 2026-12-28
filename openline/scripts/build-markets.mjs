@@ -1,4 +1,4 @@
-// 받은 원자료를 화면이 읽는 형식으로 바꿉니다. 끝난 이벤트는 뺍니다.
+// 받은 원자료를 화면이 읽는 형식으로 바꿉니다. 끝난 이벤트와 살 수 있는 호가가 한 번도 없던 이벤트만 뺍니다.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { ended } from '../src/ended.ts';
@@ -37,7 +37,10 @@ function sector(topics, title) {
 /** 시장 하나의 가격: [번호, 예 단가, 아니오 단가, 수수료율, 지수] */
 const quote = (m) => [m.id, m.yes, m.no, m.fee, m.exp];
 
-const active = (e) => (e.markets.length <= 12 ? e.markets : e.markets.filter((m) => m.volume > 0));
+/** 지금 살 수 있는 쪽이 하나라도 있는지. 거래가 아직 없어도 호가가 있으면 살 수 있습니다. */
+const offered = (m) => m.yes !== null || m.no !== null;
+const active = (e) =>
+  e.markets.length <= 12 ? e.markets : e.markets.filter((m) => m.volume > 0 || offered(m));
 
 /** 시장 하나의 결과가 사실상 나왔는지: 양쪽 단가의 가운데가 99% 이상이거나 1% 이하 */
 const settled = ([, yes, no]) => {
@@ -58,8 +61,8 @@ function over(e, now) {
 
 export function unify(raw) {
   const now = Date.parse(raw.at);
-  const traded = raw.p.filter((e) => e.markets.some((m) => m.volume > 0));
-  const all = traded.map((p) => {
+  const usable = raw.p.filter((e) => e.markets.some((m) => m.volume > 0 || offered(m)));
+  const all = usable.map((p) => {
     const rows = active(p).map((m) => ({
       n: m.type === 'moneyline' && m.sides ? m.sides[0] : m.name || m.question,
       ...(m.sides && { s: m.sides }),
