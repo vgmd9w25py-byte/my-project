@@ -4,6 +4,7 @@
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { build } from './build-markets.mjs';
+import { deadline } from './deadlines.mjs';
 
 export const P = 'https://gamma-api.polymarket.com';
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -56,34 +57,32 @@ async function polymarket() {
       `${P}/events/keyset?closed=false&limit=100${cursor && `&after_cursor=${encodeURIComponent(cursor)}`}`,
     );
     for (const e of page.events) {
-      const markets = (e.markets ?? [])
-        .filter((m) => m.active && !m.closed && m.acceptingOrders)
-        .map((m) => {
-          const names = list(m.outcomes);
-          const plain = names[0] === 'Yes';
-          return {
-            id: String(m.id),
-            name: m.groupItemTitle || (plain ? '' : m.question),
-            question: m.question,
-            sides: plain ? null : names,
-            type: m.sportsMarketType ?? null,
-            // 지금 살 수 있는 가격: 예는 매도 호가, 아니오는 100에서 매수 호가를 뺀 값
-            yes: cents(m.bestAsk),
-            no: m.bestBid === undefined || m.bestBid === null ? null : cents(1 - m.bestBid),
-            fee: m.feesEnabled && m.feeSchedule ? m.feeSchedule.rate : 0,
-            exp: m.feeSchedule?.exponent ?? 1,
-            past: past(m),
-            volume: whole(m.volumeNum),
-            day: whole(m.volume24hr),
-          };
-        });
+      const open = (e.markets ?? []).filter((m) => m.active && !m.closed && m.acceptingOrders);
+      const markets = open.map((m) => {
+        const names = list(m.outcomes);
+        const plain = names[0] === 'Yes';
+        return {
+          id: String(m.id),
+          name: m.groupItemTitle || (plain ? '' : m.question),
+          question: m.question,
+          sides: plain ? null : names,
+          type: m.sportsMarketType ?? null,
+          // 지금 살 수 있는 가격: 예는 매도 호가, 아니오는 100에서 매수 호가를 뺀 값
+          yes: cents(m.bestAsk),
+          no: m.bestBid === undefined || m.bestBid === null ? null : cents(1 - m.bestBid),
+          fee: m.feesEnabled && m.feeSchedule ? m.feeSchedule.rate : 0,
+          exp: m.feeSchedule?.exponent ?? 1,
+          past: past(m),
+          volume: whole(m.volumeNum),
+          day: whole(m.volume24hr),
+        };
+      });
       if (markets.length)
         events.set(String(e.id), {
           id: String(e.id),
           slug: e.slug,
           title: e.title.trim(),
-          // 경기는 시작 시각과 끝나는 시각 중 늦은 쪽을 씁니다.
-          ends: [e.endDate, e.startTime].filter(Boolean).sort().at(-1) ?? null,
+          ends: deadline(e, open),
           topics: (e.tags ?? []).map((tag) => tag.label),
           rules: (e.description || e.markets[0].description || '').trim(),
           markets,

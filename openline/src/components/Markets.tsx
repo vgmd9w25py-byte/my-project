@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ago, cent, chanceText, day, short } from '../format';
-import { ended, late } from '../ended';
+import { ended } from '../ended';
 import { t, type Text } from '../i18n';
 import { chanceOf, isLive, useTops, type Item, type Loaded, type Listing } from '../market';
 import type { Side } from '../trade';
@@ -59,9 +59,7 @@ export function Markets({
     return () => clearInterval(timer);
   }, []);
   // 목록을 받은 뒤에 끝난 이벤트도 화면에서 뺍니다.
-  const events = (listing.data?.events ?? []).filter(
-    (e) => live || !ended(e[3], listing.data!.at, now),
-  );
+  const events = (listing.data?.events ?? []).filter((e) => !ended(e[3], e[2], live, now));
   const terms = search.split(/\s+/).filter(Boolean);
   const found = events.filter(([id, title, topic, , , , rows]) =>
     terms.length
@@ -141,8 +139,8 @@ export function Markets({
       <footer className="about">
         <p>
           {t(
-            `Events and prices come from ${venueName.p}. Events that can no longer be traded are not shown.`,
-            `이벤트와 단가는 ${venueName.p}에서 받아요. 거래가 끝난 이벤트는 보여주지 않아요.`,
+            `Events and prices come from ${venueName.p}. Events that have ended are not shown.`,
+            `이벤트와 단가는 ${venueName.p}에서 받아요. 끝난 이벤트는 보여주지 않아요.`,
           )}
         </p>
         <p>
@@ -200,15 +198,7 @@ function Card({
       <header>
         <a href={`#m-${id}`}>
           <h2>{title}</h2>
-          <small>
-            {[
-              label && t(label.en, label.ko),
-              day(ends),
-              late(ends) && t('End date passed', '종료일 지남'),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </small>
+          <small>{[label && t(label.en, label.ko), day(ends)].filter(Boolean).join(' · ')}</small>
         </a>
         {only && !game && <Gauge value={chance(only)} />}
         <Star on={on} onClick={() => onWatch(id)} />

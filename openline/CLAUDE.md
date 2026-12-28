@@ -17,7 +17,8 @@ npm run build    # 타입 검사 후 dist/index.html 한 파일로 빌드
 - `server/server.mjs` — 실시간 시세, 주문 순간의 시세로 체결, 결과 정산, SQLite 저장
 - `src/trade.ts` — 수수료, 체결, 지갑 계산. 화면과 서버가 함께 씀
 - `src/account.ts` — 체결 저장. 서버 → 페이지 데이터베이스 → 브라우저 순으로 있는 것을 씀
-- `src/ended.ts` — 목록을 받은 뒤 종료 시각이 지난 이벤트 판정. 거래 중인지는 scripts/build-markets.mjs가 호가로 판단
+- `scripts/deadlines.mjs` — 적힌 종료일이 지난 이벤트의 실제 마감. 규칙을 읽고 확인한 것만 `REVIEWED`에 넣음
+- `src/ended.ts` — 끝난 이벤트 판정. 목록 만들기, 화면, 듀엣 도구가 함께 씀
 - `src/market.ts` — 목록과 시세. 서버가 있으면 실시간, 없으면 저장된 시세
 - `scripts/duet.mjs` — 듀엣의 가상 투자를 지금 시세로 체결. 절차는 `DUET.md`, 화면은 `DuetPage.tsx`(목록)와 `DuetTrade.tsx`(기록 한 건). 읽기 전용, 별도 지갑
 - 저장하는 것은 체결뿐입니다. 현금, 보유, 손익은 `replay`로 매번 계산합니다.

@@ -1,6 +1,7 @@
 // 받은 원자료를 화면이 읽는 형식으로 바꿉니다. 끝난 이벤트와 살 수 있는 호가가 한 번도 없던 이벤트만 뺍니다.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { ended } from '../src/ended.ts';
 
 export const SHARDS = 64;
 const OUT = new URL('../public/markets/', import.meta.url);
@@ -51,9 +52,12 @@ const settled = ([, yes, no]) => {
 /** 이미 정해져 살 수 있는 쪽이 없거나 한쪽만 남은 결과 */
 const finished = ([, yes, no]) => (yes === null || no === null) && settled([0, yes, no]);
 
-/** 적힌 시각이 지났고 거래할 것도 남지 않은 이벤트. 시각만 지났으면 아직 거래 중이라 남깁니다. */
-const over = (e, now) =>
-  Boolean(e.e) && Date.parse(e.e) <= now && e.rows.every((r) => finished(r.q));
+/** 시각이 지났고 결과도 사실상 나와 확정만 기다리는 이벤트. 경기는 승패부터 봅니다. */
+function over(e, now) {
+  if (e.e && Date.parse(e.e) > now) return false;
+  const winner = e.rows.filter((r) => r.main);
+  return (winner.length ? winner : e.rows).every((r) => settled(r.q));
+}
 
 export function unify(raw) {
   const now = Date.parse(raw.at);
@@ -85,9 +89,9 @@ export function unify(raw) {
       r: p.rules,
     };
   });
-  // 거래가 끝난 이벤트는 거래소가 아직 닫지 않았어도 뺍니다.
+  // 끝난 이벤트는 거래소가 아직 닫지 않았어도 뺍니다.
   const events = all
-    .filter((e) => !over(e, now))
+    .filter((e) => !ended(e.e, e.c, true, now) && !over(e, now))
     .map((e) => ({
       ...e,
       // 과거 가격은 그래프에 그리는 앞의 세 결과에만 둡니다.
