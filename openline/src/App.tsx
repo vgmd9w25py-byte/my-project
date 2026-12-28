@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Home, type Filter } from './components/Home';
+import type { Side } from './check';
+import { Home, Watchlist, type Filter } from './components/Home';
+import { Icon } from './components/Icon';
 import { Positions } from './components/Positions';
 import { QuestionPage } from './components/QuestionPage';
 import { emptyDraft, priceOf, type Draft } from './components/Ticket';
@@ -40,6 +42,7 @@ export function App({ saved }: { saved: Saved }) {
     window.claude?.hot?.snapshot?.(() => ({ drafts, sheet }));
   }, [drafts, sheet]);
 
+  const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
 
   const question = questions.find((q) => q.id === page);
@@ -67,28 +70,68 @@ export function App({ saved }: { saved: Saved }) {
     location.hash = id;
   };
 
+  const goHome = () => {
+    setSheet(false);
+    setQuery('');
+    setFilter('all');
+  };
+  const places = [
+    { id: 'home', icon: 'home', label: t('Home', '홈') },
+    { id: 'watch', icon: 'star', label: t('Watchlist', '관심') },
+    { id: 'positions', icon: 'list', label: t('Positions', '포지션') },
+  ] as const;
+  const pick = (id: string, outcome: string, side: Side) => {
+    const same = draftOf(id).outcome === outcome;
+    change(id, {
+      outcome,
+      side,
+      decision: null,
+      need: 'price',
+      position: null,
+      ...(!same && { price: '', checked: false }),
+    });
+    setSheet(true);
+    open(id);
+  };
+
   return (
     <>
       <header className="top">
-        <a className="logo" href="#home" onClick={() => setSheet(false)}>
+        <a className="logo" href="#home" onClick={goHome}>
           Openline
         </a>
-        <nav>
-          <a
-            href="#home"
-            aria-current={page !== 'positions' ? 'page' : undefined}
-            onClick={() => setSheet(false)}
-          >
-            {t('Questions', '질문')}
-          </a>
-          <a
-            href="#positions"
-            aria-current={page === 'positions' ? 'page' : undefined}
-            onClick={() => setSheet(false)}
-          >
-            {t('Positions', '포지션')}
-            {positions.length > 0 && ` ${positions.length}`}
-          </a>
+        <label className="search">
+          <Icon name="search" />
+          <input
+            id="search"
+            type="search"
+            autoComplete="off"
+            value={query}
+            placeholder={t('Search', '질문 검색')}
+            aria-label={t('Search questions', '질문 검색')}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSheet(false);
+              if (page !== 'home') open('home');
+            }}
+          />
+        </label>
+        <nav className={question || later ? 'inner' : undefined}>
+          {places.map(({ id, icon, label }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              aria-current={
+                (id === 'home' ? !['watch', 'positions'].includes(page) : page === id)
+                  ? 'page'
+                  : undefined
+              }
+              onClick={id === 'home' ? goHome : () => setSheet(false)}
+            >
+              <Icon name={icon} />
+              {label}
+            </a>
+          ))}
         </nav>
         <button
           className="lang"
@@ -152,25 +195,16 @@ export function App({ saved }: { saved: Saved }) {
           onRecheck={recheck}
           onRemove={(id) => setPositions(positions.filter((p) => p.id !== id))}
         />
+      ) : page === 'watch' ? (
+        <Watchlist watched={watched} onWatch={(id) => watch(id)} onPick={pick} />
       ) : (
         <Home
           filter={filter}
           onFilter={setFilter}
+          query={query}
           watched={watched}
           onWatch={(id) => watch(id)}
-          onPick={(id, outcome, side) => {
-            const same = draftOf(id).outcome === outcome;
-            change(id, {
-              outcome,
-              side,
-              decision: null,
-              need: 'price',
-              position: null,
-              ...(!same && { price: '', checked: false }),
-            });
-            setSheet(true);
-            open(id);
-          }}
+          onPick={pick}
         />
       )}
     </>

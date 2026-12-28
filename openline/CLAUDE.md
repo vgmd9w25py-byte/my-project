@@ -12,6 +12,7 @@ npm run build    # 타입 검사 후 dist/index.html 한 파일로 빌드
 
 ## 구조
 - `src/questions.ts` — 질문 목록. 새 질문은 여기에 직접 써서 넣습니다
+- `src/components/Home.tsx` — 메인. 대표 질문 → 최근 바뀐 추정치·곧 나올 결과 → 점검 가능 → 준비 중 순서
 - `src/upcoming.ts` — 섹터 목록과, 담당이 아직 없는 질문(규칙과 일정만 표시)
 - `src/stats.ts` — 공식 발표치와 추정치, 과거 기록 계산
 - `src/check.ts` — 근거와 다섯 줄 점검의 확인됨/주의/모름 판정. AI 대화를 연결할 때 바꿀 곳
