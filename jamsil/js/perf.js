@@ -6,7 +6,7 @@ export function splitMesh(m, tile, lod) {
   const out = [];
   for (const l of T.values()) {
     const re = new Map(), src = [], idx = new Uint32Array(l.length); l.forEach((v, k) => { let q = re.get(v); if (q === undefined) { re.set(v, q = src.length); src.push(v); } idx[k] = q; });
-    const o = new THREE.BufferGeometry(); for (const [name, A] of Object.entries(g.attributes)) { const s = A.itemSize, d = new A.array.constructor(src.length * s); src.forEach((v, k) => { for (let c = 0; c < s; c++) d[k * s + c] = A.array[v * s + c]; }); o.setAttribute(name, new THREE.BufferAttribute(d, s, A.normalized)); }
+    const o = new THREE.BufferGeometry(); o.userData.own = 1; for (const [name, A] of Object.entries(g.attributes)) { const s = A.itemSize, d = new A.array.constructor(src.length * s); src.forEach((v, k) => { for (let c = 0; c < s; c++) d[k * s + c] = A.array[v * s + c]; }); o.setAttribute(name, new THREE.BufferAttribute(d, s, A.normalized)); }
     o.setIndex(new THREE.BufferAttribute(src.length > 65535 ? idx : new Uint16Array(idx), 1)); o.computeBoundingSphere();
     const q = new THREE.Mesh(o, m.material); q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; if (lod) q.userData.lod = lod; out.push(q);
   }
@@ -22,7 +22,7 @@ export function mergeFar(scene, near = 700, cell = 900, max = 2500, lodMin = 0) 
     const k = [m.material.uuid, m.castShadow, m.receiveShadow, m.renderOrder, m.userData.lod || 0, Math.floor(c.x / cell), Math.floor(c.z / cell), Object.entries(g.attributes).map(([q, A]) => q + A.itemSize + A.array.constructor.name + A.normalized).sort()].join(); let l = Z.get(k); if (!l) Z.set(k, l = []); l.push(m);
   }
   for (const l of Z.values()) { if (l.length < 2) continue; nIn += l.length; nOut++;
-    const g = new THREE.BufferGeometry(), nv = l.reduce((s, m) => s + m.geometry.attributes.position.count, 0), ni = l.reduce((s, m) => s + (m.geometry.index || m.geometry.attributes.position).count, 0);
+    const g = new THREE.BufferGeometry(); g.userData.own = 1; const nv = l.reduce((s, m) => s + m.geometry.attributes.position.count, 0), ni = l.reduce((s, m) => s + (m.geometry.index || m.geometry.attributes.position).count, 0);
     for (const [name, A] of Object.entries(l[0].geometry.attributes)) { const d = new A.array.constructor(nv * A.itemSize); let o = 0; for (const m of l) { const B = m.geometry.attributes[name]; d.set(B.array.subarray(0, B.count * B.itemSize), o); o += B.count * B.itemSize; } g.setAttribute(name, new THREE.BufferAttribute(d, A.itemSize, A.normalized)); }
     const ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let o = 0, v = 0; for (const m of l) { const I = m.geometry.index, c = m.geometry.attributes.position.count, n = I ? I.count : c; for (let k = 0; k < n; k++) ix[o + k] = v + (I ? I.getX(k) : k); o += n; v += c; m.removeFromParent(); m.geometry.dispose(); }
     g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingSphere(); const q = new THREE.Mesh(g, l[0].material); q.castShadow = l[0].castShadow; q.receiveShadow = l[0].receiveShadow; q.renderOrder = l[0].renderOrder; if (l[0].userData.lod) q.userData.lod = l[0].userData.lod; scene.add(q); }
@@ -33,6 +33,18 @@ export function optimize(scene) {
   big.forEach(m => splitMesh(m, m.userData.tile, m.userData.lod));
   scene.userData.merged = mergeFar(scene); scene.userData.merged2 = mergeFar(scene, -1e9, 320, 400, 650);   // 가까운 곳도 아주 작은 조각은 320m 칸으로 묶는다
   for (const m of scene.children) if (m.isMesh && !m.isInstancedMesh && !m.position.lengthSq() && !m.rotation.x && !m.rotation.y && !m.rotation.z && m.scale.x === 1) { m.updateMatrix(); m.matrixAutoUpdate = false; }
+}
+// 그래픽카드에 올라간 모형과 그림은 본체 메모리에서 지운다. half 면 그림을 절반 크기로 줄인다 (휴대폰)
+const drop = function () { this.array = new this.array.constructor(0); };
+// 휴대폰에서는 법선과 색을 짧은 정수로 바꿔 모형 자료를 3분의 1 줄인다
+const pack = (g, k, T, max) => { const A = g.attributes[k]; if (!A || A.itemSize !== 3 || !(A.array instanceof Float32Array)) return; const a = A.array, n = A.count, o = new T(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = a[3 * i + c]; if (v > 1.001) return; o[4 * i + c] = Math.round(v * max); if (c === 2) o[4 * i + 3] = max; } g.setAttribute(k, new THREE.BufferAttribute(o, 4, true)); };
+export function freeGeometry(scene, small) { scene.traverse(o => { const g = o.geometry; if (!g?.userData.own || g.userData.freed) return; g.userData.freed = 1; if (!g.boundingSphere) g.computeBoundingSphere(); if (small && !o.isInstancedMesh) { pack(g, 'normal', Int8Array, 127); if (!o.material.transparent) pack(g, 'color', Uint16Array, 65535); } for (const A of [...Object.values(g.attributes), g.index]) if (A && A.array.length > 60) A.onUpload(drop); }); }
+const seen = new WeakSet();
+export function slimTextures(scene, half) {
+  const by = new Map(); scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t?.isTexture && t.source && !t.isRenderTargetTexture && !t.isDataTexture && !t.isCubeTexture) { let s = by.get(t.source); if (!s) by.set(t.source, s = new Set()); s.add(t); } } });
+  for (const [src, ts] of by) { const c = src.data; if (seen.has(src) || !c?.width || !(c instanceof HTMLCanvasElement || half && c instanceof HTMLImageElement)) continue; seen.add(src); let q = c;
+    if (half && Math.max(c.width, c.height) >= 512) { q = document.createElement('canvas'); q.width = Math.max(1, c.width >> 1); q.height = Math.max(1, c.height >> 1); const g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, q.width, q.height); if (c.getContext) c.width = c.height = 0; src.data = q; for (const t of ts) t.dispose(); src.needsUpdate = true; for (const t of ts) t.needsUpdate = true; }
+    if (ts.size === 1) for (const t of ts) { const u = t.onUpdate; t.onUpdate = x => { u?.(x); q.width = q.height = 0; }; } }
 }
 // 실제 프레임 시간을 보고 화질 단계를 정한다. 한 번 버벅인 단계로는 다시 올리지 않는다
 export class Governor {

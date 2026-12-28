@@ -19,24 +19,38 @@ export function tex(name, srgb = true, rep = 1) {
 }
 
 // 여러 조각을 한 메시로 합치는 빌더
+// 숫자를 4바이트로 쌓는 늘어나는 배열. 보통 배열보다 메모리를 절반 넘게 덜 쓴다 (휴대폰에서 중요)
+class Buf {
+  constructor(T, n = 96) { this.a = new T(n); this.length = 0; }
+  need(n) { if (n > this.a.length) { const b = new this.a.constructor(Math.max(n, this.a.length * 1.6 | 0)); b.set(this.a.subarray(0, this.length)); this.a = b; } }
+  push(...v) { const l = this.length; if (l + v.length > this.a.length) this.need(l + v.length); for (let k = 0; k < v.length; k++) this.a[l + k] = v[k]; return this.length = l + v.length; }
+  splice(s, d, ...v) { if (s < 0) s += this.length; if (d !== v.length) throw new Error('Buf.splice: 길이가 같아야 합니다'); this.a.set(v, s); }
+  *[Symbol.iterator]() { for (let k = 0; k < this.length; k++) yield this.a[k]; }
+}
+const _nm = new THREE.Matrix3();
 export class Geo {
-  constructor(extra = {}) { this.p = []; this.n = []; this.uv = []; this.i = []; this.extra = extra; this.x = {}; for (const k in extra) this.x[k] = []; }
+  constructor(extra = {}) { this.p = new Buf(Float32Array); this.n = new Buf(Float32Array); this.uv = new Buf(Float32Array); this.i = new Buf(Uint32Array); this.extra = extra; this.ek = Object.keys(extra); this.x = {}; for (const k in extra) this.x[k] = new Buf(Float32Array); }
   get count() { return this.p.length / 3; }
-  vert(p, n, uv, ex) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.uv.push(uv[0], uv[1]); for (const k in this.extra) this.x[k].push(...ex[k]); }
+  vert(p, n, uv, ex) {
+    const P = this.p, N = this.n, T = this.uv, l = P.length, u = T.length; if (l + 3 > P.a.length) P.need(l + 3); if (l + 3 > N.a.length) N.need(l + 3); if (u + 2 > T.a.length) T.need(u + 2);
+    let a = P.a; a[l] = p[0]; a[l + 1] = p[1]; a[l + 2] = p[2]; a = N.a; a[l] = n[0]; a[l + 1] = n[1]; a[l + 2] = n[2]; T.a[u] = uv[0]; T.a[u + 1] = uv[1]; P.length = N.length = l + 3; T.length = u + 2;
+    for (const k of this.ek) this.ext(k, ex[k]);
+  }
+  ext(k, v) { const X = this.x[k], l = X.length, m = v.length; if (l + m > X.a.length) X.need(l + m); for (let q = 0; q < m; q++) X.a[l + q] = v[q]; X.length = l + m; }
   quad(a, b, c, d, n, uvs, ex) {
     const o = this.count; const u = uvs || [[0, 0], [1, 0], [1, 1], [0, 1]];
     [a, b, c, d].forEach((p, k) => this.vert(p, n, u[k], ex)); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
   // THREE 지오메트리를 행렬로 옮겨 추가
   add(g, m, ex, uvScale) {
-    const o = this.count, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m);
-    for (let k = 0; k < P.count; k++) {
-      v.fromBufferAttribute(P, k).applyMatrix4(m); this.p.push(v.x, v.y, v.z);
-      v.fromBufferAttribute(N, k).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z);
-      this.uv.push(T ? T.getX(k) * (uvScale || 1) : 0, T ? T.getY(k) * (uvScale || 1) : 0);
-      for (const q in this.extra) this.x[q].push(...ex[q]);
+    const o = this.count, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, n = P.count, e = m.elements, q = _nm.getNormalMatrix(m).elements, s = uvScale || 1;
+    this.p.need(this.p.length + n * 3); this.n.need(this.n.length + n * 3); this.uv.need(this.uv.length + n * 2); const A = this.p.a, B = this.n.a, C = this.uv.a; let l = this.p.length, u = this.uv.length;
+    for (let k = 0; k < n; k++, l += 3, u += 2) {
+      let x = P.getX(k), y = P.getY(k), z = P.getZ(k); A[l] = e[0] * x + e[4] * y + e[8] * z + e[12]; A[l + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; A[l + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      x = N.getX(k); y = N.getY(k); z = N.getZ(k); const a = q[0] * x + q[3] * y + q[6] * z, b = q[1] * x + q[4] * y + q[7] * z, c = q[2] * x + q[5] * y + q[8] * z, h = Math.sqrt(a * a + b * b + c * c) || 1; B[l] = a / h; B[l + 1] = b / h; B[l + 2] = c / h;
+      if (T) { C[u] = T.getX(k) * s; C[u + 1] = T.getY(k) * s; } else C[u] = C[u + 1] = 0; for (const w of this.ek) this.ext(w, ex[w]);
     }
-    if (g.index) for (let k = 0; k < g.index.count; k++) this.i.push(o + g.index.getX(k)); else for (let k = 0; k < P.count; k++) this.i.push(o + k);
+    this.p.length = this.n.length = l; this.uv.length = u; const I = g.index, ni = I ? I.count : n; this.i.need(this.i.length + ni); const J = this.i.a; let w = this.i.length; for (let k = 0; k < ni; k++) J[w++] = o + (I ? I.getX(k) : k); this.i.length = w;
     return this;
   }
   box(cx, cy, cz, sx, sy, sz, ry = 0, ex, uvM = 1) {       // uv = 미터
@@ -48,10 +62,11 @@ export class Geo {
     return this;
   }
   build() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    for (const k in this.extra) g.setAttribute(k, new THREE.Float32BufferAttribute(this.x[k], this.extra[k]));
-    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); return g;
+    const g = new THREE.BufferGeometry(), n = this.count, B = (a, k) => new THREE.BufferAttribute(a, k); g.userData.own = 1;
+    // 같은 조각을 두 번 만드는 곳이 있어 원본은 처음 만든 배열을 가리키게 둔다
+    const t = b => { const a = b.a.length === b.length ? b.a : b.a.slice(0, b.length); b.a = a; return a; };
+    g.setAttribute('position', B(t(this.p), 3)); g.setAttribute('normal', B(t(this.n), 3)); g.setAttribute('uv', B(t(this.uv), 2)); for (const k in this.extra) g.setAttribute(k, B(t(this.x[k]), this.extra[k]));
+    const I = t(this.i); g.setIndex(B(n > 65535 ? I : new Uint16Array(I), 1)); g.computeBoundingSphere(); return g;
   }
 }
 // 두 점을 잇는 막대

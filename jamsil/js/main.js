@@ -30,26 +30,35 @@ import { Station } from './station.js';
 import { inWell, wellDist } from './subway.js';
 import { Adventure, RING } from './adventure.js';
 import { Physics } from './physics.js';
-import { optimize, Governor, Prefetch } from './perf.js';
+import { optimize, Governor, Prefetch, freeGeometry, slimTextures } from './perf.js';
 import { seoul, seasonOf, SEASON } from './live.js';
 
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches, reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const FILES = { meta: 8, roofs: 9, height: 700, roads: 581, rails: 16, buildings: 656, surface: 6200, water: 20, marks: 1200, trees: 684, lamps: 74, props: 38, retail: 2, lake: 10, shops: 216, plaza: 40, park: 90 };
+const PACK = 2.6e6;
 const QUAL = { low: { n: '가볍게', px: 1.25, sh: 1024, near: 34, trees: 40, cars: 12, post: false, ao: false, far: 4200 }, mid: { n: '보통', px: 1.6, sh: 2048, near: 55, trees: 90, cars: 24, post: true, ao: true, far: 6000 }, high: { n: '고화질', px: 2, sh: 4096, near: 90, trees: 220, cars: 40, post: true, ao: true, far: 9000 }, ultra: { n: '최고 (고성능 PC)', px: 2, sh: 4096, near: 170, trees: 700, cars: 50, post: true, ao: true, far: 9500 } };
 const PLACES = [['잠실역 사거리', -178, -112, .9], ['롯데백화점 앞', -262, -14, .1], ['롯데월드타워', -62, 96, 2.62], ['크리스마스 마켓', 112, 19, 3.6], ['플리마켓 자리 마켓', -66, 88, -2.7], ['롯데월드몰 앞', 60, -60, 2.2], ['석촌호수 서호 산책로', -150, 561, -2.5], ['석촌호수 동호 산책로', 77, 295, -2.5], ['롯데월드 입구', -292, 262, 3.5], ['매직아일랜드 앞', -336, 613, 2.5], ['새내역 먹자골목', -1840, 330, 1.2], ['올림픽주경기장', -2460, -210, -1.5], ['잠실야구장', -2560, 160, -2.2], ['잠실한강공원', -1450, -590, 3.0], ['잠실대교 위', -860, -1050, 2.6], ['송리단길', 330, 420, 1.2]];
 const gov = new Governor(); let shE = 3; let park, retail, petals, adv, alley, parked, station, stF; let d = {}, scene, cam, r, comp, ao, atm, tower, land, street, bld, forest, traffic, phys, Q, qk;
 const S = { mode: 'intro', pos: new THREE.Vector3(-62, 1, 96), yaw: 2.6, pitch: 0, vy: 0, car: null, carG: null, t: 0, hour: 14.2, day: seoul().day, live: false, season: null, clock: false, bob: 0, floor: 0, cam: 0 }, K = {}, In = { mx: 0, my: 0, gas: 0, steer: 0, hand: false };
 
 const say = (t, p) => { $('load-t').textContent = t; if (p !== undefined) $('load-b').style.transform = `scaleX(${p})`; };
+// 묶음 파일 하나를 받아 푼다. 압축 풀기를 못 하는 옛 브라우저만 JSON 을 따로 받는다
+async function pack() {
+  const q = await fetch('data/map.bin'); if (!q.ok) throw new Error('map.bin ' + q.status); const rd = q.body.getReader(), ch = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); got += value.length; say(`잠실 지도를 받는 중 ${(got / 1048576).toFixed(1)}MB`, Math.min(got / PACK, 1) * .6); }
+  let b = new Blob(ch); const h = new Uint8Array(await b.slice(0, 2).arrayBuffer()); if (h[0] === 31 && h[1] === 139) b = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob(); const a = await b.arrayBuffer(), n = new DataView(a).getUint32(0, true); Object.assign(d, JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n)))); let o = 4 + n;
+  for (const k of ['surface', 'marks']) for (const r of d[k]) { const nv = r[3], ni = r[4], s = new Uint16Array(a, o, nv * 4 + ni), v = new Int32Array(nv * 2), ix = new Uint16Array(ni); o += s.byteLength; for (let c = 0; c < 2; c++) for (let i = 0, x = 0, q = c * 2 * nv; i < nv; i++) v[2 * i + c] = x = x + (s[q + i] | s[q + nv + i] << 16) | 0; for (let i = 0, p = 0; i < ni; i++) ix[i] = p = p + s[4 * nv + i] & 65535; r[3] = v; r[4] = ix; }
+}
 async function load() {
+  if (window.DecompressionStream) try { return await pack(); } catch (e) { console.warn(e); d = {}; }
   const tot = Object.values(FILES).reduce((a, b) => a + b); let got = 0;
   await Promise.all(Object.keys(FILES).map(async k => { const q = await fetch(`data/${k}.json`); if (!q.ok) throw new Error(`${k}.json ${q.status}`); const rd = q.body.getReader(), ch = []; for (;;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); got += value.length / 1024; say(`잠실 지도를 받는 중 ${(got / 1024).toFixed(1)} / ${(tot / 1024).toFixed(1)}MB`, Math.min(got / tot, 1) * .6); } d[k] = JSON.parse(await new Blob(ch).text()); }));
 }
-const step = async (t, p, f) => { say(t, p); await new Promise(q => setTimeout(q, 20)); return f(); };
+const step = async (t, p, f) => { say(t, p); await new Promise(q => setTimeout(q, 20)); const o = await f(); if (touch && scene) slimTextures(scene, true); return o; };
 async function boot() {
   await load(); setMap(d.meta, d.height);
   qk = 'mid'; try { qk = localStorage.getItem('jamsil-q') || (touch ? 'low' : 'mid'); } catch { qk = touch ? 'low' : 'mid'; } if (!QUAL[qk]) qk = 'mid'; Q = QUAL[qk];
   r = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !Q.post, powerPreference: 'high-performance', logarithmicDepthBuffer: false }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .72; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); $('load').hidden = false; say('기기 메모리가 부족해 화면이 멈췄어요. 여기를 누르면 다시 불러옵니다.'); $('load').onclick = () => location.reload(); });
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, .25, Q.far); atm = new Atmosphere(scene, r); atm.shadow(Q.sh); atm.setHour(S.hour, S.day); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
   await step('도로와 지형을 까는 중', .64, () => { buildGround(scene, d); buildWater(scene, d); });
   await step('롯데월드타워 123층을 올리는 중', .70, () => { tower = new Tower(scene); land = buildLandmarks(scene); retail = new Retail(scene, d.retail); adv = new Adventure(scene); });
@@ -58,16 +67,18 @@ async function boot() {
   await step('지하철역을 짓는 중', .88, () => { station = new Station(scene); stF = station.enter(0); station.leave(); });
   await step('나무 2만 3천 그루를 심는 중', .88, async () => { forest = new Forest(scene, r, d.trees); await Promise.all(texJobs); forest.setSeason(S.season = seasonOf(S.day)); forest.init(Q.trees); forest.setSeason(S.season); });
   await step('물리엔진을 켜는 중', .94, async () => { phys = new Physics(); land.col.push(...retail.colliders(), ...adv.colliders(), ...street.col, ...alley.cols); await phys.init(street, bld, land); phys.onHit = v => { shake = Math.min(1, v / 25); thud(v); }; traffic = new Traffic(scene, d.roads, phys); });
-  optimize(scene); scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.matrixAutoUpdate && !o.parent?.userData?.wheels) { o.updateMatrixWorld(); } if (o.userData.lod) lods.push([o, o.userData.lod, o.castShadow]); });
-  d.surface = d.marks = d.height = d.buildings = null; makeMap(); setupUI(); resize(); await step('첫 화면을 준비하는 중', .97, warm); say('', 1); $('load').hidden = true; $('intro').hidden = false; last = performance.now(); requestAnimationFrame(frame);
+  optimize(scene); slimTextures(scene, touch); freeGeometry(scene, touch); scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.matrixAutoUpdate && !o.parent?.userData?.wheels) { o.updateMatrixWorld(); } if (o.userData.lod) lods.push([o, o.userData.lod, o.castShadow]); });
+  d.surface = d.marks = d.height = d.buildings = null; makeMap(); setupUI(); resize(); await step('첫 화면을 준비하는 중', .97, warm); say('', 1); $('load').hidden = true; $('intro').hidden = false; last = performance.now(); requestAnimationFrame(frame); setTimeout(() => look4(new THREE.Vector3(-178, 1.4, -112), 1, 4), 500);
 }
 // 셰이더와 역 둘레 모형을 시작 화면 뒤에서 미리 준비한다
 async function warm() {
-  atm.setHour(S.hour, S.day); const P0 = new THREE.Vector3(-178, 1.4, -112); atm.inside(true); atm.inside(false); adv.enter(); adv.leave(); const St = retail.s; tower.enter(1); St.forEach(s => s.enter(1)); forest.update(P0, Q.near); for (let k = 0; k < 4; k++) traffic.update(1 / 60, k, P0, null, Q.cars); parked = new Parked(scene, alley.cars, phys); parked.update(P0, false); pre = new Prefetch(r, scene); r.setRenderTarget(comp ? comp.renderTarget1 : null); try { await Promise.race([r.compileAsync(scene, cam), new Promise(q => setTimeout(q, 6000))]); } catch (e) { console.warn(e); } r.setRenderTarget(null);
-  const t = performance.now(), p = { x: -190, z: -77 }; while (performance.now() - t < 2500 && pre.step(p, 260, 2e6, 40));
-  // 실제로 보게 될 화면을 네 방향으로 한 번씩 그려 그림자용 셰이더까지 만든다
-  cam.fov = 68; cam.updateProjectionMatrix(); cam.position.copy(P0); for (let k = 0; k < 4; k++) { const a = .9 + k * Math.PI / 2; cam.lookAt(P0.x + Math.sin(a), P0.y, P0.z + Math.cos(a)); atm.follow(cam, P0, 90); r.shadowMap.needsUpdate = true; comp ? comp.render() : r.render(scene, cam); await new Promise(q => setTimeout(q)); }
-  tower.leave(); St.forEach(s => s.leave());
+  atm.setHour(S.hour, S.day); const P0 = new THREE.Vector3(-178, 1.4, -112); atm.inside(true); atm.inside(false); adv.enter(); adv.leave(); const St = touch ? [] : retail.s; if (!touch) tower.enter(1); St.forEach(s => s.enter(1)); forest.update(P0, Q.near); for (let k = 0; k < 4; k++) traffic.update(1 / 60, k, P0, null, Q.cars); parked = new Parked(scene, alley.cars, phys); parked.update(P0, false); pre = new Prefetch(r, scene); r.setRenderTarget(comp ? comp.renderTarget1 : null); r.compileAsync(scene, cam).catch(e => console.warn(e)); r.setRenderTarget(null); if (!touch) tower.leave(); St.forEach(s => s.leave());
+  const t = performance.now(), p = { x: -190, z: -77 }; while (performance.now() - t < 500 && pre.step(p, touch ? 90 : 160, 3e5, 8));
+  await look4(P0, 0, 1);
+}
+// 실제로 보게 될 화면을 네 방향으로 한 번씩 그려 그림자용 셰이더까지 만든다. 첫 방향만 기다리고 나머지는 시작 화면이 떠 있는 동안 그린다
+async function look4(P0, k0, k1) {
+  for (let k = k0; k < k1 && S.mode === 'intro'; k++) { cam.fov = 68; cam.updateProjectionMatrix(); cam.position.copy(P0); const a = .9 + k * Math.PI / 2; cam.lookAt(P0.x + Math.sin(a), P0.y, P0.z + Math.cos(a)); atm.follow(cam, P0, 90); r.shadowMap.needsUpdate = true; comp ? comp.render() : r.render(scene, cam); await new Promise(q => setTimeout(q, k ? 350 : 0)); }
 }
 let pre, lodI = 0; let spots, garden, island; const lods = []; let shake = 0, last = 0, acc = 0, dpr = 1;
 function resize() {

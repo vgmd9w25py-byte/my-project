@@ -43,10 +43,10 @@ export function buildGround(scene, d) {
     const n = v.length / 2, p = new Float32Array(n * 3), up = kind === 'walk' ? LIFT : kind === 'grass' || kind === 'pave' || kind === 'pitch' || kind === 'path' ? LIFT * .85 : 0;
     for (let k = 0; k < n; k++) { const x = tx + v[2 * k] / 100, z = tz + v[2 * k + 1] / 100; p[3 * k] = x; p[3 * k + 1] = hgt(x, z) + up; p[3 * k + 2] = z; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-    g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere();
+    g.userData.own = 1; g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mats[kind]); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
     if (kind === 'road') {                            // 연석: 도로 경계의 수직면
-      const e = new Map(), key = (a, b) => v[2 * a] + ',' + v[2 * a + 1] + '|' + v[2 * b] + ',' + v[2 * b + 1];
+      const e = new Map(), ids = new Map(), id = new Uint32Array(n); for (let k = 0; k < n; k++) { const q = v[2 * k] * 65536 + v[2 * k + 1]; let w = ids.get(q); if (w === undefined) ids.set(q, w = ids.size); id[k] = w; } const key = (a, b) => id[a] * 65536 + id[b];
       for (let k = 0; k < idx.length; k += 3) for (let q = 0; q < 3; q++) e.set(key(idx[k + q], idx[k + (q + 1) % 3]), [idx[k + q], idx[k + (q + 1) % 3]]);
       const G = new Geo(), C = M.cell * 100;
       for (const [k, [a, b]] of e) {
@@ -63,7 +63,7 @@ export function buildGround(scene, d) {
   for (const k in mm) mm[k] = new THREE.MeshStandardMaterial({ color: mm[k], roughness: .7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
   for (const [col, tx, tz, v, idx] of d.marks) {
     const n = v.length / 2, p = new Float32Array(n * 3), nn = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const x = tx + v[2 * k] / 100, z = tz + v[2 * k + 1] / 100; p.set([x, hgt(x, z) + .022, z], 3 * k); nn[3 * k + 1] = 1; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(idx); g.computeBoundingSphere();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(new THREE.BufferAttribute(idx instanceof Uint16Array ? idx : new Uint16Array(idx), 1)); g.userData.own = 1; g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mm[col]); m.receiveShadow = true; m.userData.lod = 1100; scene.add(m);
   }
 }
