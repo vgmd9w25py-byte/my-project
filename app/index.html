@@ -90,7 +90,27 @@ td.dim{color:var(--mute)}
  background:var(--sunk);color:var(--mute);font-family:var(--sans);vertical-align:2px}
 .chip.c{background:color-mix(in oklab,var(--call) 16%,transparent);color:var(--call)}
 .chip.p{background:color-mix(in oklab,var(--put) 16%,transparent);color:var(--put)}
-.reason{font-size:13px;color:var(--mute);text-align:left;white-space:normal;max-width:52ch}
+.reason{text-align:left;white-space:normal;font-family:var(--sans);padding:0}
+details.why{font-size:14px}
+details.why>summary{cursor:pointer;padding:8px 10px;color:var(--edge);font-size:13px;list-style:none}
+details.why>summary::-webkit-details-marker{display:none}
+details.why>summary::before{content:"▸ ";font-size:11px}
+details.why[open]>summary::before{content:"▾ "}
+details.why .body{padding:2px 14px 14px;max-width:64ch}
+details.why p{white-space:pre-line;margin:0 0 10px;color:var(--ink);font-size:14px;line-height:1.65}
+details.why ul{margin:0;padding-left:18px;font-size:13px;color:var(--mute)}
+details.why li{margin:2px 0}
+.marks{display:flex;flex-wrap:wrap;gap:10px 24px;margin:0 0 12px;padding:12px 16px;
+ background:var(--panel);border:1px solid var(--line);border-radius:3px}
+.marks div{min-width:118px}
+.marks span{display:block;font-size:11px;letter-spacing:.05em;color:var(--mute)}
+.marks b{font-family:var(--mono);font-size:17px;font-weight:600}
+tr.em td.k{box-shadow:inset 3px 0 var(--edge),inset -3px 0 var(--edge)}
+td.oi{position:relative}
+td.oi i{position:absolute;top:3px;bottom:3px;display:block;border-radius:2px;opacity:.26}
+td.oi.c i{background:var(--call);left:3px}
+td.oi.p i{background:var(--put);right:3px}
+td.oi s{position:relative;text-decoration:none}
 
 dialog{border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);padding:20px;max-width:390px;width:92vw}
 dialog::backdrop{background:#0b0e1199}
@@ -125,6 +145,7 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
   <h2>옵션 체인</h2>
   <p class="s" id="asOf"></p>
   <div class="pills" id="exps" role="group" aria-label="만기"></div>
+  <div class="marks" id="marks"></div>
   <div class="scroll"><table id="chain">
    <thead>
     <tr><th class="cside" colspan="6">콜 — 오르면 이익</th><th class="k">행사가</th><th class="pside" colspan="6">풋 — 내리면 이익</th></tr>
@@ -196,6 +217,14 @@ const parseKey=k=>{const p=String(k).split(' ');
 
 let st={last:null,lastAt:'',quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
  trades:[],cash:START,duet:{cash:START,trades:[]}};
+const why=t=>{
+ if(!t||!t.reason)return '';
+ const src=(Array.isArray(t.sources)?t.sources:[]).filter(x=>x&&/^https:\/\//.test(x.url||''));
+ const head=[t.chance?`본 확률 ${esc(t.chance)}%`:'',t.model?esc(t.model):''].filter(Boolean).join(' · ');
+ return `<details class="why"><summary>왜 이 거래를 했는지${head?' — '+head:''}</summary><div class="body">
+  <p>${esc(t.reason)}</p>
+  ${src.length?`<ul>${src.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title||x.url)}</a></li>`).join('')}</ul>`:''}
+ </div></details>`};
 let db=null,ready=false,sample=null,web=false,tab='chain',view='mine',
  pick={exp:null},pending=null;
 
@@ -267,6 +296,26 @@ function show(t){tab=TABS.some(x=>x[0]===t)?t:'chain';
  for(const[i]of TABS){$(i+'Pane').hidden=i!==tab;$('t-'+i).setAttribute('aria-selected',i===tab)}}
 for(const[i]of TABS)$('t-'+i).onclick=()=>{show(i);scrollTo(0,0)};
 
+/* 그 만기의 등가격 IV로 본 1표준편차 변동폭. 계산값입니다. */
+function expMove(exp,ks,s){
+ const near=ks.reduce((a,b)=>Math.abs(b-s)<Math.abs(a-s)?b:a,ks[0]);
+ const c=quote({exp,k:near,type:'call'}),p=quote({exp,k:near,type:'put'});
+ const ivs=[c&&c.iv,p&&p.iv].filter(v=>v>0);
+ if(!ivs.length)return null;
+ const iv=ivs.reduce((a,b)=>a+b,0)/ivs.length,t=Math.max(years(exp),0);
+ return{iv,move:s*iv*Math.sqrt(t),lo:s-s*iv*Math.sqrt(t),hi:s+s*iv*Math.sqrt(t)}}
+
+/* 최대고통: 미결제가 가장 많은 행사가가 아니라, 만기에 옵션 보유자에게 나갈 돈이 가장 적은 행사가. */
+function maxPain(exp,ks){
+ let best=null;
+ for(const K of ks){let pay=0,any=false;
+  for(const k of ks){
+   const c=quote({exp,k,type:'call'}),p=quote({exp,k,type:'put'});
+   if(c&&c.oi>0){pay+=c.oi*Math.max(K-k,0);any=true}
+   if(p&&p.oi>0){pay+=p.oi*Math.max(k-K,0);any=true}}
+  if(any&&(!best||pay<best.pay))best={k:K,pay}}
+ return best}
+
 function drawChain(){
  const U=universe(),E=[...U.keys()].sort();
  if(!pick.exp||!U.has(pick.exp))pick.exp=E[0];
@@ -274,6 +323,16 @@ function drawChain(){
   return `<button data-e="${e}" aria-pressed="${e===pick.exp}">${e.slice(5).replace('-','/')}<i>${d<0?'마감':d+'일'}</i></button>`}).join('');
  const s=refSpot(),t=years(pick.exp),ks=[...U.get(pick.exp)].sort((a,b)=>a-b);
  const near=ks.reduce((a,b)=>Math.abs(b-s)<Math.abs(a-s)?b:a,ks[0]);
+ let oiMax=1,coi=0,poi=0;
+ for(const k of ks){const C=quote({exp:pick.exp,k,type:'call'}),P=quote({exp:pick.exp,k,type:'put'});
+  if(C){oiMax=Math.max(oiMax,C.oi);coi+=C.oi}if(P){oiMax=Math.max(oiMax,P.oi);poi+=P.oi}}
+ const em=expMove(pick.exp,ks,s),mp=maxPain(pick.exp,ks);
+ $('marks').innerHTML=
+  `<div><span>등가격 IV</span><b>${em?f(em.iv*100,0)+'%':'—'}</b></div>`+
+  `<div><span>예상 변동폭 (계산값)</span><b>${em?'±'+f(em.move):'—'}</b></div>`+
+  `<div><span>그 범위</span><b>${em?f(em.lo)+'–'+f(em.hi):'—'}</b></div>`+
+  `<div><span>최대고통 행사가</span><b>${mp?'$'+f(mp.k,mp.k%1?1:0):'—'}</b></div>`+
+  `<div><span>풋/콜 미결제</span><b>${coi>0?f(poi/coi,2):'—'}</b></div>`;
  const cell=(c,q)=>{
   if(!q)return '<td class="dim">—</td><td class="dim">—</td>';
   const g=greeks(c.type,s,c.k,t,q.iv);
@@ -284,8 +343,12 @@ function drawChain(){
   const ci=k<s?' itm':'',pi=k>s?' itm':'';
   const bid=(q,cl)=>q?`<td class="${cl}${q.bid>0?'':' dim'}">${f(q.bid)}</td>`:`<td class="dim">—</td>`;
   const ask=(q,ty,cl)=>q?`<td class="buy ${cl}${ty==='call'?ci:pi}"><button data-k="${k}" data-ty="${ty}">${f(q.ask)}</button></td>`:'<td class="dim">—</td>';
-  return `<tr class="${k===near?'near':''}">
-   <td class="hide-sm${ci}">${C?C.oi.toLocaleString('ko-KR'):'—'}</td>
+  const bar=q=>q&&q.oi>0
+   ?`<i style="width:${(q.oi/oiMax*86).toFixed(1)}%"></i><s>${q.oi.toLocaleString('ko-KR')}</s>`
+   :(q?'0':'—');
+  const inEm=em&&k>=em.lo&&k<=em.hi;
+  return `<tr class="${k===near?'near ':''}${inEm?'em':''}">
+   <td class="hide-sm oi c${ci}">${bar(C)}</td>
    <td class="hide-sm${ci}">${C?C.vol.toLocaleString('ko-KR'):'—'}</td>
    ${cell({k,type:'call',exp:pick.exp},C)}
    ${bid(C,'')}${ask(C,'call','c')}
@@ -293,11 +356,13 @@ function drawChain(){
    ${ask(P,'put','p')}${bid(P,'')}
    ${cell({k,type:'put',exp:pick.exp},P)}
    <td class="hide-sm${pi}">${P?P.vol.toLocaleString('ko-KR'):'—'}</td>
-   <td class="hide-sm${pi}">${P?P.oi.toLocaleString('ko-KR'):'—'}</td></tr>`}).join('');
+   <td class="hide-sm oi p${pi}">${bar(P)}</td></tr>`}).join('');
  const d=days(pick.exp);
  $('chainNote').innerHTML=(d<0?'<b>이 만기는 이미 지났어요.</b> ':`만기까지 <b>${d}일</b>. `)+
   `<b>살때</b> 칸을 누르면 그 계약을 삽니다. 색칠된 칸은 지금 가격 기준으로 내가격이에요. `+
-  `IV와 델타 중 <b>IV는 공시된 값</b>, <b>델타는 그 IV로 계산한 값</b>입니다. 1계약 100주, 수수료 계약당 $${FEE}.`+
+  `IV와 미결제·거래량은 <b>공시된 값</b>, 델타와 예상 변동폭·최대고통은 <b>그 값으로 계산한 값</b>입니다. `+
+  `미결제 칸의 막대는 그 만기에서 제일 많은 행사가 대비 크기예요. 초록 테두리는 예상 변동폭 안쪽이고, `+
+  `최대고통은 미결제가 제일 많은 자리가 아니라 만기에 옵션 보유자에게 나갈 돈이 가장 적은 자리입니다. 1계약 100주, 수수료 계약당 $${FEE}.`+
   (st.last>0&&Math.abs(st.last-refSpot())>0.05
    ?`<br>지금 주가 ${f(st.last)}달러는 호가 시점 ${f(refSpot())}달러와 달라요. 표의 내가격과 델타는 호가 시점 기준이에요.`:'');
  $('asOf').innerHTML=`호가 <b>${esc(refAt())}</b> 기준 · 출처 ${esc(st.quoteSrc||SEED_SRC)} · 그때 주가 ${f(refSpot())}달러`;
@@ -330,6 +395,7 @@ function drawPos(){
    <div class="kv"><span>하루 시간가치 (계산값)</span><span>${usd(g.theta*p.qty*MULT)}</span></div>
    <div class="kv"><span>만기까지</span><span>${d<0?'지남':d+'일'}</span></div>
    ${view==='duet'?'':`<p style="margin:10px 0 0"><button class="btn ghost" data-sell="${esc(p.key)}">팔기</button></p>`}
+   ${(w.trades.filter(t=>t.key===p.key&&t.side==='buy'&&t.reason).map(why).join('')||'')}
   </div>`}).join('')
   :`<div class="panel"><p style="margin:0">${view==='duet'?'듀엣이 아직 들어간 포지션이 없어요.':'아직 포지션이 없어요. 체인 화면에서 살때 칸을 눌러 보세요.'}</p></div>`;
  drawPayoff(open);
@@ -373,7 +439,7 @@ function drawLog(){
   `<tr><td>${esc(String(t.at).slice(5,16).replace('T',' '))}</td><td>${esc(label(t))}</td>
    <td class="${t.side==='buy'?'up':'down'}">${t.side==='buy'?'매수':esc(t.why||'매도')}</td>
    <td>${t.qty}</td><td>${f(t.price)}</td><td class="${sign(t.cash)}">${usd(t.cash)}</td></tr>`+
-  (t.reason?`<tr><td colspan="6" class="reason">${esc(t.reason)}${t.chance?` · 본 확률 ${esc(t.chance)}%`:''}</td></tr>`:'')
+  (t.reason?`<tr><td colspan="6" class="reason">${why(t)}</td></tr>`:'')
  ).join('')||'<tr><td colspan="6" class="dim">아직 거래가 없어요.</td></tr>';
  $('closed').innerHTML=`<div class="panel"><div class="kv"><span>실현 손익</span>
   <b class="num ${sign(realized)}">${realized>=0?'+':''}${usd(realized)}</b></div>`+
