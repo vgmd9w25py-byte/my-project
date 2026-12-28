@@ -99,6 +99,10 @@ for (const o of orders) {
         continue;
       }
       fill = previewOpen(q, o.side, o.budget);
+      if (fill && o.limit !== undefined && !(fill.price <= o.limit)) {
+        no(`단가 ${fill.price}¢가 limit ${o.limit}¢보다 비쌈`);
+        continue;
+      }
       about = {
         event: found.e.id,
         title: found.e.t,
