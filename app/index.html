@@ -6,6 +6,80 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
+/* 거래 데스크: 위에 시세, 가운데 행사가를 축으로 콜과 풋, 아래에 손익. 콜은 빨강, 풋은 파랑. */
+:root{
+ --paper:#eceef1; --panel:#fff; --sunk:#e3e6ea; --ink:#11161c; --mute:#5c6671; --line:#cdd3d9;
+ --call:#c2362a; --put:#1f5fa8; --edge:#0e5c54;
+ --mono:"IBM Plex Mono",ui-monospace,monospace;
+ --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+ color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+ --paper:#12161a; --panel:#1b2026; --sunk:#232931; --ink:#e9edf1; --mute:#98a3ae; --line:#333b44;
+ --call:#f06a5a; --put:#74aae8; --edge:#4fbfb2; color-scheme:dark}}
+:root[data-theme=dark]{
+ --paper:#12161a; --panel:#1b2026; --sunk:#232931; --ink:#e9edf1; --mute:#98a3ae; --line:#333b44;
+ --call:#f06a5a; --put:#74aae8; --edge:#4fbfb2; color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;word-break:keep-all}
+.wrap{max-width:1040px;margin:auto;padding:0 16px}
+h1{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:0;font-weight:500}
+h2{font-size:20px;margin:0 0 4px;text-wrap:balance;font-weight:700}
+h3{font-size:16px;margin:0;font-weight:700}
+p{margin:0 0 12px;max-width:64ch}
+small,.s{font-size:13px;color:var(--mute);line-height:1.5}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+a{color:var(--edge)}
+
+/* 시세 머리 */
+.tape{border-bottom:1px solid var(--line);background:var(--panel)}
+.tape .wrap{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:flex-end;padding-top:14px;padding-bottom:14px}
+.last{display:flex;align-items:baseline;gap:10px}
+.last b{font-family:var(--mono);font-size:38px;line-height:1;font-weight:600;letter-spacing:-.02em}
+.tiles{display:flex;gap:24px;margin-left:auto;flex-wrap:wrap}
+.tiles div{min-width:92px}
+.tiles span{display:block;font-size:12px;color:var(--mute);letter-spacing:.04em}
+.tiles b{font-family:var(--mono);font-size:19px;font-weight:600}
+
+nav{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:2px;padding:0 12px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);
+ min-height:46px;padding:0 14px;font:500 15px/1 var(--sans);cursor:pointer}
+nav [aria-selected=true]{color:var(--ink);border-bottom-color:var(--edge);font-weight:700}
+main{padding-top:22px;padding-bottom:48px}
+section{margin-bottom:34px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:16px}
+button{font:inherit;cursor:pointer}
+.btn{min-height:40px;padding:0 16px;border:1px solid var(--ink);border-radius:3px;background:var(--ink);color:var(--panel);font-weight:500}
+.btn.ghost{background:none;color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
+
+.pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.pills button{flex:none;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:3px;
+ background:var(--panel);color:var(--ink);font-size:14px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.pills button i{font-style:normal;font-size:11px;color:var(--mute);font-family:var(--mono)}
+.pills [aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.pills [aria-pressed=true] i{color:var(--panel);opacity:.75}
+
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:3px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--panel);font-size:11px;letter-spacing:.05em;color:var(--mute);
+ font-weight:400;font-family:var(--sans);z-index:1}
+thead tr:first-child th{font-size:12px;font-weight:700;letter-spacing:.08em;text-align:center}
+th.cside{color:var(--call)}th.pside{color:var(--put)}
+td.k,th.k{text-align:center;font-weight:600;background:var(--sunk);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+tr.near td.k{background:var(--ink);color:var(--panel)}
+td.itm{background:color-mix(in oklab,var(--sunk) 65%,var(--panel))}
+td.buy{padding:3px}
+td.buy button{width:100%;min-height:30px;border:1px solid transparent;border-radius:2px;background:none;
+ font-family:var(--mono);font-size:14px;color:var(--ink);text-align:right;padding:0 6px}
+td.buy button:hover,td.buy button:focus-visible{border-color:var(--edge);background:var(--sunk)}
+td.buy.c button{color:var(--call)}td.buy.p button{color:var(--put)}
+td.dim{color:var(--mute)}
+
+
 .cal{display:grid;gap:8px}
 .cal .e{display:grid;grid-template-columns:auto 1fr;gap:4px 13px;border:1px solid var(--line);
  border-radius:12px;padding:11px 14px;background:var(--card)}
