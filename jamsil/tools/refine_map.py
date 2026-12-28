@@ -275,10 +275,15 @@ for name, sx, sz, ln, num in ST:                                   # 다른 역:
         if len(got) < num and all(math.dist((x, z), g[:2]) > 26 for g in got):
             got.append((x, z)); PR.append(['subway', round(x, 2), round(hg(x, z), 2), round(z, 2), round(r_ + (math.pi if (math.sin(r_) * (sx - x) + math.cos(r_) * (sz - z)) < 0 else 0), 3), name, ln])
     T = [t for t in T if all(math.dist((t[1], t[3]), g) > 5 for g in got)]; LP = [l for l in LP if all(math.dist((l[0], l[2]), g) > 5 for g in got)]; print(name, len(got), end='; ')
-for f in src('infrastructure'):                                    # 지도에 있는데 빠졌던 버스 정류장. 차도 위에 찍힌 점은 보도로 옮긴다
-    if f['properties'].get('class') != 'bus_stop': continue
-    q = world(f['geometry']).centroid; nm = (f['properties'].get('names') or {}).get('primary')
-    if not (-3380 < q.x < 1160 and -1800 < q.y < 1150) or any(p[0] == 'bus_stop' and math.dist((p[1], p[3]), (q.x, q.y)) < 16 for p in PR): continue
+# 2026년 12월 28일 지도 목록에서 확인한 정류장 (참고 페이지 33·35번). 롯데월드몰 앞은 지붕 네 개가 한 줄
+BUS = [('잠실역7번출구', 37.514656, 127.099492), ('석촌역(한솔병원)', 37.505082, 127.106862), ('석촌호수로', 37.510748, 127.106776), ('잠실역2번출구', 37.512211, 127.101444), ('잠실역', 37.512691, 127.096971)]
+for k in range(4):
+    x, z = 36.8 + k * 7.33, -148.2 - k * 3.18; PR.append(['bus_stop', round(x, 1), round(hg(x, z), 2), round(z, 1), -2.73, '잠실역1번.11번출구']); T = [t for t in T if math.dist((t[1], t[3]), (x, z)) > 3.4]; plaza = [p for p in plaza if math.dist((p[1], p[2]), (x, z)) > (4 if p[0] != 'rail' else 2.4)]
+for f in src('infrastructure') + BUS:                              # 지도에 있는데 빠졌던 버스 정류장. 차도 위에 찍힌 점은 보도로 옮긴다
+    own = isinstance(f, tuple)
+    if not own and f['properties'].get('class') != 'bus_stop': continue
+    q = Point((f[2] - 127.1025) * 88300, (37.5126 - f[1]) * 111000) if own else world(f['geometry']).centroid; nm = f[0] if own else (f['properties'].get('names') or {}).get('primary')
+    if not (-3380 < q.x < 1160 and -1800 < q.y < 1150) or any(p[0] == 'bus_stop' and math.dist((p[1], p[3]), (q.x, q.y)) < (5.5 if own else 16) for p in PR): continue
     j = min(rtree.query(q.buffer(40)), key=lambda k: rl[k].distance(q) - RD[k][4] / 2, default=None)
     if j is None: continue
     m_ = rl[j].interpolate(rl[j].project(q)); dd = m_.distance(q) or .1; w = max(dd, RD[j][4] / 2 + 2.4); ok = None
