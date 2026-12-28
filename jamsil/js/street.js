@@ -15,6 +15,7 @@ export const AX = new Map(), sigNodes = new Set();
 // 폭과 지붕 유무는 서울교통공사 캐노피 표(2026-08-31): 4번은 폭 6.5m에 지붕 미설치. 5~8번은 js/gate.js
 function exitRoof(st, gl, w, bx, x, z, dk) {
   const well = findWell(x, z), no = well?.no, HW = well ? well.hw : 1.8, R4 = HW + .12, R10 = HW + .2; if (no === '4') { for (const s of [-1, 1]) { for (const h of [1.35, 1.75, 2.1]) bar(st, w(s * R4, h, -4.8), w(s * R4, h, 6), .035, undefined, 6); for (let q = -4.8; q <= 6; q += 1.8) bar(st, w(s * R4, 1, q), w(s * R4, 2.1, q), .04, undefined, 6); } for (const h of [1.35, 1.75, 2.1]) bar(st, w(-R4, h, 6), w(R4, h, 6), .035, undefined, 6); return; }
+  if (no === '9') return;   // 역 건물 2층이 지붕 노릇을 한다 (js/spots.js)
   if (no === '10' || no === '11') {   // 회색 납작 지붕을 얹은 낮은 유리 상자, 양 끝이 열림
     for (const s of [-1, 1]) { for (let q = -5.4; q <= 6.1; q += 1.9) bar(st, w(s * R10, .9, q), w(s * R10, 3.05, q), .06, undefined, 6); for (const h of [1.05, 3]) bar(st, w(s * R10, h, -6.2), w(s * R10, h, 6.2), .05, undefined, 6); bx(gl, s * R10, 2.02, .3, .04, 1.9, 11.4); } bx(st, 0, 3.22, 0, HW * 2 + 1.4, .34, 13.8); bx(dk, 0, 3.03, 0, HW * 2 + 1.1, .05, 13.4); return; }
   if (no === '1') {   // 흰 철골이 엇갈리는 기운 유리 지붕, 낮은 쪽 끝에 네모난 밝은 지붕
