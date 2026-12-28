@@ -6,6 +6,22 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
+.hero{text-align:center;padding:22px 16px}
+.hero-n{font:600 44px/1 var(--mono);letter-spacing:-.02em;margin:6px 0 4px}
+.cards3{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.cards3 .b{border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:var(--card)}
+.cards3 .b span{display:block;font-size:12px;color:var(--dim);margin-bottom:5px}
+.cards3 .b b{font:600 21px/1.15 var(--mono);display:block;letter-spacing:-.01em}
+.cards3 .b em{font-style:normal;font-size:12px;color:var(--dim);display:block;margin-top:4px}
+.todo{display:grid;gap:9px}
+.todo .r{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);
+ border-radius:12px;padding:12px 14px;background:var(--card)}
+.todo .r i{font-style:normal;font:600 12px/19px var(--mono);min-width:19px;height:19px;text-align:center;
+ border-radius:50%;background:var(--line);color:var(--dim);flex:none}
+.todo .r.on i{background:var(--call);color:#fff}
+.todo .r p{margin:0;font-size:13px}
+.todo .r p b{display:block;margin-bottom:2px;font-size:14px}
+
 /* 거래 데스크: 위에 시세, 가운데 행사가를 축으로 콜과 풋, 아래에 손익. 콜은 빨강, 풋은 파랑. */
 :root{
  --paper:#eceef1; --panel:#fff; --sunk:#e3e6ea; --ink:#11161c; --mute:#5c6671; --line:#cdd3d9;
@@ -157,6 +173,51 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  </section>
 </div>
 
+<div id="escPane" hidden>
+ <section class="hero" id="heroBox">
+  <p class="s" id="heroLbl">USAR 현재가</p>
+  <p class="hero-n" id="heroPx">—</p>
+  <p class="s" id="heroSub"></p>
+ </section>
+ <section><h2>내 돈 (한화)</h2>
+  <div class="cards3" id="krw"></div>
+  <p class="s" id="krwNote"></p>
+ </section>
+ <section><h2>어디서 나오면 얼마인가</h2>
+  <div class="scroll"><table id="exit"><thead><tr>
+   <th>탈출가</th><th>지금 평단으로</th><th>1월까지 물타면</th><th>닿을 확률</th><th>닿고 한 달 뒤에도 위</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="exitNote" style="margin-top:10px"></p>
+ </section>
+ <section><h2>다음에 할 일</h2>
+  <div class="todo" id="todo"></div>
+ </section>
+</div>
+
+<div id="planPane" hidden>
+ <section><h2>탈출 기한</h2>
+  <div class="marks" id="clock"></div>
+  <p class="s" id="clockNote"></p>
+ </section>
+ <section><h2>내 주식</h2>
+  <div class="marks" id="mine"></div>
+  <p class="s" id="mineNote"></p>
+ </section>
+ <section><h2>다음 총알을 어디에 쏘나</h2>
+  <p class="s" id="zoneNote"></p>
+  <div class="cards" id="zones"></div>
+ </section>
+ <section><h2>계속 넣으면 평단이 어디까지 내려가나</h2>
+  <div class="scroll"><table id="dca"><thead><tr>
+   <th>시점</th><th>넣은 돈</th><th>총 주식</th><th>새 평단</th><th>총 원금</th><th>그 평단 닿을 확률</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="dcaNote" style="margin-top:10px"></p>
+ </section>
+ <section><h2>지금 평단 $13으로 돌아갈 확률</h2>
+  <div class="scroll"><table id="back"><thead><tr>
+   <th>목표</th><th>2월 19일</th><th>6월 17일</th><th>28년 1월</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="backNote" style="margin-top:10px"></p>
+ </section>
+</div>
+
 <div id="roofPane" hidden>
  <section><h2>지금 천장은 어디인가</h2>
   <p class="s" id="roofAs"></p>
@@ -215,6 +276,7 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const f=(n,d=2)=>Number(n).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const usd=n=>(n<0?'-$':'$')+f(Math.abs(n),2);
+const eok=n=>f(n/1e8,1)+'억 달러';
 const sign=n=>n>0?'up':n<0?'down':'';
 const MULT=100,FEE=0.65,RATE=0.04,START=10000;
 
@@ -228,6 +290,16 @@ const seedOf=(exp,k)=>CHAIN.find(r=>r.exp===exp&&r.k===k);
 
 /* SEC 공시 기준 매물. shares=주식수, mark=장부상 기준가, cash=실제 투입 현금(알 때), free=지금 팔 수 있는지 */
 const SHARES_OUT=430_670_000;
+/* 실제 보유분과 매달 들어오는 돈은 코드에 담지 않습니다. 이 저장소는 공개라서요.
+   비공개 db 문서 usar/me 에서만 읽고, 없으면 이 화면은 비워 둡니다. */
+const MINE_FIELDS=['shares','avg','monthlyKRW','readyKRW','nextPay','deadline'];
+/* 10-Q로 확인한 현금과 소진 속도. 증자가 다시 오면 그 전에 나와야 한다는 것이 이용자의 조건입니다. */
+const CASHQ={at:'2026-09-30',cash:1_090_877_000,
+ q3drop:431_000_000,q3deal:190_000_000,      // 3분기 감소분에 섞인 인수 대금
+ recentDays:65,recentDrop:266_000_000,       // 10월~12월 초, 내역 비공개
+ raise:300_000_000,raiseAt:'2026-12-14',
+ plan2027:650_000_000};
+const FX_FALLBACK=1470;
 const SUPPLY=[
  {who:'12월 증자 매수자',shares:55_350_552,freeNow:55_350_552,mark:5.42,cash:5.42,free:'2026-12-14',
   note:'현금으로 샀고 제한이 없어요. 지금 가장 먼저 팔 수 있는 쪽입니다.'},
@@ -245,7 +317,7 @@ const parseKey=k=>{const p=String(k).split(' ');
  return p.length===4&&p[0]==='USAR'&&/^\d{4}-\d\d-\d\d$/.test(p[1])&&+p[2]>0&&(p[3]==='call'||p[3]==='put')
   ?{exp:p[1],k:+p[2],type:p[3]}:null};
 
-let st={last:null,lastAt:'',quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
+let st={last:null,lastAt:'',fx:0,fxAt:'',mine:null,quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
  trades:[],cash:START,duet:{cash:START,trades:[]}};
 const why=t=>{
  if(!t||!t.reason)return '';
@@ -325,10 +397,10 @@ const say=t=>{const e=$('chainNote');if(e&&t)e.dataset.msg=t};
 function save(next,ok){
  Object.assign(st,next);draw();
  if(!db||!ready)return Promise.resolve(false);
- return db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,trades:st.trades,cash:st.cash})
+ return db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,fx:st.fx,fxAt:st.fxAt,trades:st.trades,cash:st.cash})
   .then(()=>true,()=>false)}
 
-const TABS=[['chain','체인'],['roof','천장'],['pos','포지션'],['log','내역'],['info','정보']];
+const TABS=[['esc','탈출'],['chain','체인'],['roof','천장'],['plan','물타기'],['pos','포지션'],['log','내역'],['info','정보']];
 document.querySelector('nav .wrap').innerHTML=TABS.map(([i,n])=>
  `<button role="tab" id="t-${i}" aria-controls="${i}Pane">${n}</button>`).join('');
 function show(t){tab=TABS.some(x=>x[0]===t)?t:'chain';
@@ -408,8 +480,149 @@ function drawChain(){
  $('asOf').innerHTML=`호가 <b>${esc(refAt())}</b> 기준 · 출처 ${esc(st.quoteSrc||SEED_SRC)} · 그때 주가 ${f(refSpot())}달러`;
 }
 
+const krw=n=>{const a=Math.abs(n),g=n<0?'-':'';
+ return a>=1e8?g+f(a/1e8,2)+'억원':a>=1e4?g+f(a/1e4,0)+'만원':g+Math.round(a).toLocaleString('ko-KR')+'원'};
+
+function drawEsc(){
+ const MINE=st.mine,s=shown(),fx=st.fx>0?st.fx:FX_FALLBACK;
+ $('heroPx').textContent=usd(s);
+ $('heroSub').innerHTML=`${esc(refAt())} · 환율 ${f(fx,0)}원`;
+ if(!MINE){
+  $('krw').innerHTML='';$('todo').innerHTML='';$('exit').tBodies[0].innerHTML='';
+  $('exitNote').innerHTML='';
+  $('krwNote').innerHTML='보유분이 아직 없어요.';return}
+
+ const cost=MINE.shares*MINE.avg,now=MINE.shares*s,pl=now-cost;
+ $('krw').innerHTML=
+  `<div class="b"><span>원금</span><b>${krw(cost*fx)}</b><em>${usd(cost)} · ${MINE.shares.toLocaleString('ko-KR')}주 × ${usd(MINE.avg)}</em></div>`+
+  `<div class="b"><span>지금 가치</span><b>${krw(now*fx)}</b><em>${usd(now)}</em></div>`+
+  `<div class="b"><span>손익</span><b class="${sign(pl)}">${pl>=0?'+':''}${krw(pl*fx)}</b>`+
+   `<em class="${sign(pl)}">${pl>=0?'+':''}${usd(pl)} · ${f(s/MINE.avg*100-100,1)}%</em></div>`;
+ $('krwNote').innerHTML=`환율 ${f(fx,0)}원으로 바꾼 금액이에요. `+
+  `본전까지 주가가 <b>${f(MINE.avg/s*100-100,0)}% 올라야</b> 합니다.`;
+
+ // 1월분까지 넣었을 때의 평단
+ const bullet=MINE.monthlyKRW/fx,ready=MINE.readyKRW/fx;
+ const sh2=MINE.shares+(ready+bullet)/s,cost2=cost+ready+bullet,avg2=cost2/sh2;
+ const iv=1.05,tJun=(Date.parse('2027-06-17')-Date.now())/(365*864e5);
+ const HOLD=47;  // 과거를 돌려 보니, 어떤 가격에 닿은 뒤 20거래일이 지나도 그 위인 경우가 절반이 안 됐어요.
+ $('exit').tBodies[0].innerHTML=[8,9,10,11,13].map(H=>{
+  const a=(H-MINE.avg)*MINE.shares*fx,b=(H-avg2)*sh2*fx;
+  return `<tr><td class="k">$${H}</td>
+   <td class="${sign(a)}">${a>=0?'+':''}${krw(a)}</td>
+   <td class="${sign(b)}">${b>=0?'+':''}${krw(b)}</td>
+   <td>${f(touchP(H,s,iv,tJun)*100,0)}%</td><td>${HOLD}%</td></tr>`}).join('');
+ $('exitNote').innerHTML=`"1월까지 물타면"은 지금 쥔 ${krw(MINE.readyKRW)}과 1월 월급 ${krw(MINE.monthlyKRW)}을 `+
+  `${usd(s)}에 넣어 평단이 <b>${usd(avg2)}</b>, ${Math.round(sh2).toLocaleString('ko-KR')}주가 된 경우예요. `+
+  `확률은 2027년 6월 17일까지 그 가격에 한 번이라도 닿을 위험중립 확률이고, 실제 확률이 아닙니다. `+
+  `<b>닿는 것과 거기서 파는 것은 다릅니다.</b> 과거를 돌려 보면 어떤 가격에 닿은 뒤 `+
+  `20거래일이 지나도 그 위에 있는 경우가 ${HOLD}%였어요. 절반이 안 됩니다. `+
+  `<b>목표가에 닿으면 그 자리에서 파는 편이 낫다는 뜻</b>이에요. 기다리면 절반 넘게 되돌립니다.`;
+
+ const z=s<5.42?['2회분',bullet*2]:s<7?['1회분',bullet]:s<8?['0.5회분',bullet/2]:['쉼',0];
+ const dl=Math.round((Date.parse(MINE.deadline)-Date.now())/864e5);
+ $('todo').innerHTML=
+  `<div class="r ${z[1]?'on':''}"><i>1</i><p><b>지금 ${esc(z[0])}${z[1]?` — ${krw(z[1]*fx)}`:''}</b>`+
+   `${z[1]?`${usd(s)}이면 ${Math.floor(z[1]/s).toLocaleString('ko-KR')}주. 넣으면 평단이 `+
+    `${usd((cost+z[1])/(MINE.shares+z[1]/s))}로 내려가요.`:'옵션 벽 위예요. 사지 말고 총알로 쌓아 둡니다.'}</p></div>`+
+  `<div class="r"><i>2</i><p><b>${esc(MINE.nextPay.slice(5).replace('-','/'))} 월급 ${krw(MINE.monthlyKRW)}</b>`+
+   `그때 가격이 어느 구간인지 보고 같은 규칙으로 쏩니다.</p></div>`+
+  `<div class="r"><i>3</i><p><b>$8을 거래량과 함께 뚫는지</b>`+
+   `근월 미결제가 가장 두꺼운 자리예요. 여기서 막히면 매물이 이긴 겁니다.</p></div>`+
+  `<div class="r"><i>4</i><p><b>다음 증자 공시</b>`+
+   `현금 바닥이 2027년 6월~2028년 4월이에요. 증자는 그 전에, 시세보다 싸게 나옵니다. `+
+   `나오면 탈출 계획을 다시 짜야 해요.</p></div>`+
+  `<div class="r"><i>5</i><p><b>기한까지 ${dl}일</b>${esc(MINE.deadline)}까지 나오기로 하셨어요.</p></div>`;
+}
+
+function drawPlan(){
+ const MINE=st.mine;
+ if(!MINE){
+  for(const id of ['clock','mine','zones'])$(id).innerHTML='';
+  for(const id of ['clockNote','zoneNote','dcaNote','backNote'])$(id).innerHTML='';
+  for(const id of ['dca','back'])$(id).tBodies[0].innerHTML='';
+  $('mineNote').innerHTML='실제 보유분이 아직 없어요. 이 화면은 비공개 문서 <code>usar/me</code>에 '+
+   '보유 주식수·평단·매달 넣을 돈이 들어오면 채워집니다. 이 저장소는 공개라서 개인 숫자를 코드에 담지 않아요.';
+  return}
+ const s=shown(),fx=st.fx>0?st.fx:FX_FALLBACK,bullet=MINE.monthlyKRW/fx;
+ // 증자 시계. 3분기 감소분에서 인수 대금을 빼면 영업 소진이 나옵니다.
+ const oper=CASHQ.q3drop-CASHQ.q3deal;                       // 분기 영업 소진
+ const fast=CASHQ.recentDrop*(91/CASHQ.recentDays);           // 최근 속도를 분기로 환산
+ const have=CASHQ.cash-CASHQ.recentDrop+CASHQ.raise;          // 지금 남은 현금 추정
+ const mLow=Math.round(have/fast*3),mHigh=Math.round(have/oper*3);
+ const endAt=d=>{const x=new Date();x.setMonth(x.getMonth()+d);return x.toISOString().slice(0,7)};
+ const left=Math.round((Date.parse(MINE.deadline)-Date.now())/864e5);
+ $('clock').innerHTML=
+  `<div><span>지금 현금 (추정)</span><b>${f(have/1e8,1)}억</b></div>`+
+  `<div><span>영업 소진 (분기)</span><b>${f(oper/1e8,1)}억</b></div>`+
+  `<div><span>최근 속도 (분기 환산)</span><b>${f(fast/1e8,1)}억</b></div>`+
+  `<div><span>현금 바닥</span><b>${endAt(mLow)}~${endAt(mHigh)}</b></div>`+
+  `<div><span>내 기한까지</span><b>${left}일</b></div>`;
+ $('clockNote').innerHTML=
+  `3분기에 현금이 ${eok(CASHQ.q3drop)} 줄었지만 그중 ${eok(CASHQ.q3deal)}는 인수 대금이라, `+
+  `영업으로 쓴 돈은 분기 ${eok(oper)}예요. 10월부터 12월 초까지 ${CASHQ.recentDays}일 동안 `+
+  `${eok(CASHQ.recentDrop)}가 줄었는데 내역은 공개되지 않았습니다 — 분기로 환산하면 ${eok(fast)}고요. `+
+  `9월 말 ${eok(CASHQ.cash)}에서 그만큼 빼고 12월 증자 ${eok(CASHQ.raise)}를 더하면 지금 ${eok(have)} 정도예요. `+
+  `두 속도로 나누면 바닥이 <b>${endAt(mLow)}에서 ${endAt(mHigh)} 사이</b>입니다. `+
+  `<b>증자는 확정이 아니에요.</b> 회사가 밝힌 2027년 계획은 ${eok(CASHQ.plan2027)}인데, `+
+  `여기에는 상무부 자금과 추가 증자가 빠져 있습니다. 다만 12월 증자가 $5.42였던 것처럼 `+
+  `증자는 시세보다 싸게 나오니, 나오면 탈출 계획을 다시 짜야 합니다.`;
+ const cost=MINE.shares*MINE.avg,now=MINE.shares*s,pl=now-cost;
+ $('mine').innerHTML=
+  `<div><span>보유</span><b>${MINE.shares.toLocaleString('ko-KR')}주</b></div>`+
+  `<div><span>평단</span><b>${usd(MINE.avg)}</b></div>`+
+  `<div><span>원금</span><b>${usd(cost)}</b></div>`+
+  `<div><span>평가액</span><b>${usd(now)}</b></div>`+
+  `<div><span>평가손익</span><b class="${sign(pl)}">${pl>=0?'+':''}${usd(pl)} (${f(s/MINE.avg*100-100,0)}%)</b></div>`+
+  `<div><span>한 번 쏠 돈</span><b>${usd(bullet)}</b></div>`+
+  `<div><span>지금 쥔 총알</span><b>${usd(MINE.readyKRW/fx)}</b></div>`+
+  `<div><span>다음 월급</span><b>${esc(MINE.nextPay.slice(5).replace('-','/'))}</b></div>`;
+ $('mineNote').innerHTML=`월 ${(MINE.monthlyKRW/1e4).toLocaleString('ko-KR')}만원을 환율 ${f(fx,0)}원으로 바꾼 금액이에요`+
+  `${st.fx>0?` (${esc(st.fxAt||'')} 기준)`:' (환율을 못 받아 가정값을 씁니다)'}. `+
+  `지금 가격이면 한 번에 <b>${Math.floor(bullet/s).toLocaleString('ko-KR')}주</b> 삽니다.`;
+
+ /* 구간은 공시와 체인에서 나온 가격이에요. 12월 기관 매입가 5.42, 매물이 수익으로 도는 7.00, 옵션 벽 8.00. */
+ const Z=[
+  {hi:5.42,w:2,n:'12월 증자가 아래',d:'12월에 기관이 55.4M주를 $5.42에 샀어요. 그보다 싸면 2주 전 기관보다 싸게 사는 셈입니다.'},
+  {lo:5.42,hi:7.00,w:1,n:'보통 구간',d:'위로는 매물, 아래로는 기관 매입가가 받치는 구간이에요.'},
+  {lo:7.00,hi:8.00,w:0.5,n:'매물이 깨어나는 구간',d:'$7을 넘으면 지금 팔 수 있는 145.2M주가 전부 수익으로 돌아섭니다. 여기서 사면 그 매물을 받아 주는 쪽이 돼요.'},
+  {lo:8.00,w:0,n:'옵션 벽 위',d:'근월 미결제가 가장 두꺼운 자리예요. 여기서는 사지 않고 다음 달 총알로 쌓아 둡니다.'}];
+ const cur=Z.find(z=>(z.lo==null||s>=z.lo)&&(z.hi==null||s<z.hi));
+ $('zoneNote').innerHTML=`지금 ${f(s)}달러는 <b>${esc(cur?cur.n:'—')}</b>이에요.`;
+ $('zones').innerHTML=Z.map(z=>{
+  const on=z===cur,amt=bullet*z.w;
+  return `<div class="pos ${on?'c':''}"><div class="top">
+   <h3>${z.lo==null?'':'$'+f(z.lo)+' ~ '}${z.hi==null?'위':'$'+f(z.hi)}${on?' <span class="chip c">지금</span>':''}</h3>
+   <b class="num">${z.w?f(z.w,z.w%1?1:0)+'회분':'쉼'}</b></div>
+   <div class="kv"><span>${esc(z.n)}</span><span>${z.w?usd(amt):'—'}</span></div>
+   <p class="s" style="margin:8px 0 0">${esc(z.d)}</p></div>`}).join('');
+
+ const iv13=1.08,t13=(Date.parse('2028-01-21')-Date.now())/(365*864e5);
+ let sh=MINE.shares,put=cost;const out=[];
+ for(let m=0;m<=12;m++){
+  if(m){sh+=bullet/s;put+=bullet}
+  if(m===0||m===1||m===3||m===6||m===12)
+   out.push(`<tr${m===0?'':''}><td>${m?m+'개월 뒤':'지금'}</td><td>${usd(put-cost)}</td>
+    <td>${Math.round(sh).toLocaleString('ko-KR')}</td><td><b>${usd(put/sh)}</b></td><td>${usd(put)}</td>
+    <td>${f(touchP(put/sh,s,iv13,t13)*100,0)}%</td></tr>`)}
+ $('dca').tBodies[0].innerHTML=out.join('');
+ $('dcaNote').innerHTML=`지금 가격 ${f(s)}달러에 매달 같은 금액을 넣는다고 가정했어요. 실제로는 가격이 바뀌니 달라집니다. `+
+  `맨 오른쪽은 2028년 1월까지 그 평단에 한 번이라도 닿을 위험중립 확률이에요. `+
+  `<b>평단이 내려가는 만큼 걸린 돈도 커집니다.</b> 12개월을 다 넣으면 원금이 ${f((put/cost),1)}배가 돼요. `+
+  `0이 되는 경우의 손실도 그만큼 커집니다.`;
+
+ $('back').tBodies[0].innerHTML=[7,8,9,10,11,13,15].map(H=>{
+  const c=[['2027-02-19',1.02],['2027-06-17',1.05],['2028-01-21',1.08]].map(([e,iv])=>{
+   const t=(Date.parse(e)-Date.now())/(365*864e5);
+   return `<td>${f(touchP(H,s,iv,t)*100,0)}% <span class="s">/ ${f(aboveP(H,s,iv,t)*100,1)}%</span></td>`}).join('');
+  return `<tr><td class="k">$${H}${H===13?' (내 평단)':''}</td>${c}</tr>`}).join('');
+ $('backNote').innerHTML=`앞은 그 가격에 <b>한 번이라도 닿을</b> 확률, 뒤는 그날 <b>그 위에서 끝날</b> 확률이에요. `+
+  `지금 평단 $13으로 돌아가는 건 2월까지 4%, 13개월 뒤까지 33%입니다. `+
+  `모두 옵션 가격에서 역산한 위험중립 확률이라 실제 확률이 아니고, 투자 권유가 아니에요.`;
+}
+
 function drawRoof(){
- const U=universe(),E=[...U.keys()].sort(),s=refSpot();
+ const U=universe(),E=[...U.keys()].sort(),s=shown();  // 앞을 보는 계산이라 지금 가격을 씁니다
  const iv=e=>{const ks=[...U.get(e)].sort((a,b)=>a-b);
   const n=ks.reduce((a,b)=>Math.abs(b-s)<Math.abs(a-s)?b:a,ks[0]);
   const c=quote({exp:e,k:n,type:'call'}),p=quote({exp:e,k:n,type:'put'});
@@ -442,13 +655,16 @@ function drawRoof(){
    <td>${f(touchP(k,s,rv,rt)*100,0)}%</td></tr>`}).join('');
  $('ladderNote').innerHTML=`근월 미결제는 두 달 안에 만기가 오는 계약을 모두 더한 값이에요. `+
   `"풀린 매물"은 지금 팔 수 있고 그 가격이면 본전을 넘는 주식 수, 옆은 전체 주식 대비 비율입니다. `+
+  `<b>이 숫자는 상한으로 보세요.</b> 단가가 공시로 확인된 건 12월 증자 55.4M주($5.42)뿐이고, `+
+  `세 펀드 70.5M주는 추정 원가예요. 지금도 들고 있는지는 알 수 없고, CEO 보유분 1.4M주는 매도 제한 중이라 `+
+  `빠집니다. <b>수익 구간이라고 바로 판다는 근거도 없어요.</b> `+
   `맨 오른쪽은 <b>${esc(ref.slice(2).replace(/-/g,'/'))}</b>까지 그 가격에 한 번이라도 닿을 위험중립 확률이고, 실제 확률이 아니에요.`;
 
  const wall=[...agg.entries()].sort((a,b)=>b[1]-a[1])[0];
  const two=E.filter(e=>days(e)>0&&days(e)<=70).pop();
  const tv=two?iv(two):0,tt=two?Math.max(years(two),0):0;
  $('roofTop').innerHTML=
-  `<div><span>가장 두꺼운 벽</span><b>${wall?'$'+f(wall[0],wall[0]%1?1:0):'—'}</b></div>`+
+  `<div><span>미결제가 가장 두꺼운 자리</span><b>${wall?'$'+f(wall[0],wall[0]%1?1:0):'—'}</b></div>`+
   `<div><span>그 자리 미결제</span><b>${wall?wall[1].toLocaleString('ko-KR'):'—'}</b></div>`+
   `<div><span>${two?esc(two.slice(2).replace(/-/g,'/')):''} 1시그마 상단</span><b>${tv?f(s*Math.exp(tv*Math.sqrt(tt))):'—'}</b></div>`+
   `<div><span>$15 닿을 확률 (2개월)</span><b>${tv?f(touchP(15,s,tv,tt)*100,0)+'%':'—'}</b></div>`+
@@ -456,7 +672,10 @@ function drawRoof(){
  $('roofAs').innerHTML=`호가 ${esc(refAt())} 기준, 주가 ${f(s)}달러로 계산했어요. 확률은 옵션 가격에서 역산한 <b>위험중립 확률</b>이라 실제 확률이 아닙니다.`;
  $('reachNote').innerHTML=`1시그마 상단은 그 만기까지 주가가 올라갈 수 있는 보통 범위의 위쪽 끝이에요. `+
   `6번에 1번쯤 그 위로 갑니다. 2시그마는 40번에 1번쯤이고요. `+
-  `<b>$15는 가까운 만기에서는 2시그마 밖</b>이라, 몇 주 단위로는 사실상 닫혀 있는 가격입니다.`;
+  `<b>$15는 가까운 만기에서는 2시그마 밖</b>이라, 몇 주 단위로는 사실상 닫혀 있는 가격입니다.<br><br>`+
+  `<b>미결제가 두꺼운 자리가 주가를 막는다는 증거는 없습니다.</b> 과거를 돌려 보면 그 가격에 닿은 비율이 `+
+  `48%로, 아무 가격이나 골랐을 때의 53%보다 오히려 낮았어요(t −0.7). 통계로는 차이가 없다는 뜻입니다. `+
+  `미결제가 두꺼운 자리는 사람들이 많이 걸어 둔 가격일 뿐, 벽이 아니라 참고선으로 보세요.`;
 
  $('supply').innerHTML=SUPPLY.map(h=>{
   const c=Array.isArray(h.cash)?`${f(h.cash[0],1)}~${f(h.cash[1],1)}`:(h.cash!=null?f(h.cash):'—');
@@ -587,7 +806,7 @@ function drawInfo(){
 function draw(){settle();
  $('last').textContent=f(shown());
  $('lastAt').textContent=st.last>0?`${st.lastAt||'시각 미상'} 주가`:`호가에서 역산 · ${refAt()}`;
- drawChain();drawRoof();drawPos();drawLog();drawInfo()}
+ drawEsc();drawChain();drawRoof();drawPlan();drawPos();drawLog();drawInfo()}
 
 // 만기가 지난 내 포지션은 내재가치로 자동 정산합니다. 듀엣 지갑은 듀엣이 직접 정리합니다.
 function settle(){
@@ -597,7 +816,7 @@ function settle(){
   add.push({at:p.exp+'T21:00',key:p.key,exp:p.exp,k:p.k,type:p.type,side:'sell',
    qty:p.qty,price:+v.toFixed(2),cash:got,why:'만기정산'});c+=got}
  if(add.length){st.trades=[...st.trades,...add];st.cash+=c;
-  if(db&&ready)db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,trades:st.trades,cash:st.cash}).catch(()=>{})}}
+  if(db&&ready)db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,fx:st.fx,fxAt:st.fxAt,trades:st.trades,cash:st.cash}).catch(()=>{})}}
 
 $('exps').onclick=e=>{const b=e.target.closest('[data-e]');if(b){pick.exp=b.dataset.e;drawChain()}};
 $('chain').onclick=e=>{const b=e.target.closest('[data-k]');
@@ -641,10 +860,13 @@ $('dlg').addEventListener('close',()=>{
 async function market(){
  if(!sample||!web)return;
  try{
-  const r=await sample.json(`웹에서 나스닥 USAR(USA Rare Earth) 주가를 찾아라. 찾지 못하면 null로 두고 추측하지 마라. JSON만 답하라.
-{"price":최근 종가 또는 시간외 가격 숫자,"at":"YYYY-MM-DD HH:MM 또는 날짜 한 줄"}`,{webSearch:true,cache:false});
-  const p=parseFloat(r&&r.price);
-  if(p>0.2&&p<200)await save({last:p,lastAt:String((r&&r.at)||today()).slice(0,20)});
+  const r=await sample.json(`웹에서 두 가지를 찾아라. 찾지 못한 값은 null로 두고 추측하지 마라. JSON만 답하라.
+{"price":나스닥 USAR(USA Rare Earth) 최근 주가 숫자,"at":"그 가격의 시각 한 줄",
+ "usdkrw":미국 달러당 원화 환율 숫자,"fxAt":"그 환율의 시각 한 줄"}`,{webSearch:true,cache:false});
+  const p=parseFloat(r&&r.price),x=parseFloat(r&&r.usdkrw),n={};
+  if(p>0.2&&p<200){n.last=p;n.lastAt=String((r&&r.at)||today()).slice(0,20)}
+  if(x>500&&x<3000){n.fx=x;n.fxAt=String((r&&r.fxAt)||today()).slice(0,20)}
+  if(Object.keys(n).length)await save(n);
  }catch(e){}}
 
 draw();show('chain');
@@ -667,10 +889,22 @@ draw();show('chain');
    st.duet={cash:isFinite(d.cash)?+d.cash:START,
     trades:(Array.isArray(d.trades)?d.trades:[]).filter(t=>parseKey(t&&t.key))};
    draw()},()=>{});
+  /* 실제 보유분. 비공개 문서이고 앱은 읽기만 합니다. */
+  db.doc('usar/me').onSnapshot(s=>{
+   if(!s.exists){st.mine=null;draw();return}
+   const d=s.data(),m={};
+   for(const k of MINE_FIELDS)m[k]=d[k];
+   m.shares=Math.max(0,Math.floor(+m.shares)||0);
+   m.avg=+m.avg;m.monthlyKRW=Math.max(0,+m.monthlyKRW||0);
+   m.readyKRW=Math.max(0,+m.readyKRW||0);
+   m.nextPay=String(m.nextPay||'');m.deadline=String(m.deadline||'');
+   st.mine=m.shares>0&&m.avg>0?m:null;
+   draw()},()=>{});
   db.doc('usar/desk').onSnapshot(s=>{
    if(!s.metadata?.fromCache)ready=true;
    if(s.exists){const d=s.data();
     st.last=parseFloat(d.last)||st.last;st.lastAt=String(d.lastAt||st.lastAt);
+    st.fx=parseFloat(d.fx)||st.fx;st.fxAt=String(d.fxAt||st.fxAt);
     st.trades=Array.isArray(d.trades)?d.trades:[];st.cash=isFinite(d.cash)?d.cash:START;
     draw()}},()=>{})}
  market()})();
