@@ -112,7 +112,7 @@ export function PriceChart({ rows, now }: { rows: Row[]; now: (number | null)[] 
             <tr key={row.q[0]}>
               <th>{name(row)}</th>
               {values.map((v, i) => (
-                <td key={i}>{v === null ? '–' : `${v}%`}</td>
+                <td key={i}>{v === null ? '–' : `${Math.round(v * 10) / 10}%`}</td>
               ))}
             </tr>
           ))}
