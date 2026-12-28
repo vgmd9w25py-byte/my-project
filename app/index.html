@@ -6,6 +6,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
+.cal{display:grid;gap:8px}
+.cal .e{display:grid;grid-template-columns:auto 1fr;gap:4px 13px;border:1px solid var(--line);
+ border-radius:12px;padding:11px 14px;background:var(--card)}
+.cal .e.soon{border-color:var(--call)}
+.cal .e b{font:600 13px/1.3 var(--mono);white-space:nowrap}
+.cal .e strong{font-size:14px}
+.cal .e span{grid-column:1;font-size:11px;color:var(--dim);text-align:right;white-space:nowrap}
+.cal .e p{grid-column:2;margin:0;font-size:12.5px;color:var(--dim)}
+@media(max-width:420px){.cal .e{grid-template-columns:1fr}
+ .cal .e span,.cal .e p{grid-column:1;text-align:left}}
 .cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
 .pos{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:3px;padding:14px 16px}
 .pos.c{border-left-color:var(--call)}.pos.p{border-left-color:var(--put)}
@@ -120,6 +130,10 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
    <th>가격</th><th>근월 미결제</th><th>풀린 매물</th><th>그들의 수익</th><th>2월까지 닿을 확률</th></tr></thead><tbody></tbody></table></div>
   <p class="s" id="ladderNote" style="margin-top:10px"></p>
  </section>
+ <section><h2>날짜가 박힌 사건</h2>
+  <div class="cal" id="cal"></div>
+  <p class="s" id="calNote"></p>
+ </section>
  <section><h2>머리 위의 주식</h2><div class="cards" id="supply"></div></section>
 </div>
 
@@ -183,17 +197,41 @@ const SHARES_OUT=430_670_000,ADV=22_800_000;
 const MINE_FIELDS=['shares','avg','monthlyKRW','readyKRW','nextPay','deadline'];
 /* 10-Q로 확인한 현금과 소진 속도. 증자가 다시 오면 그 전에 나와야 한다는 것이 이용자의 조건입니다. */
 const FX_FALLBACK=1470;
+/* 원가 사다리. 듀엣이 Form 3·4·144, 13F, 13D·13G, 8-K에서 뽑아 준 값이에요.
+   mark는 공시에 적힌 기준가, cash는 실제 들어간 돈, freeNow는 지금 팔 수 있는 양.
+   명목 $19.95로 다시 세지 않습니다 — 그건 합병 기준가일 뿐이에요. */
 const SUPPLY=[
- {who:'12월 증자 매수자',shares:55_350_552,freeNow:55_350_552,mark:5.42,cash:5.42,free:'2026-12-14',
-  note:'현금으로 샀고 제한이 없어요. 지금 가장 먼저 팔 수 있는 쪽입니다.'},
- {who:'합병 대가 (Denham·Vision Blue·EMG·Orion)',shares:106_949_494,freeNow:89_813_931,mark:19.95,cash:[4.6,6.8],free:'일부 해제',
-  note:'장부상 19.95지만 실제 넣은 현금은 주당 4.6~6.8달러로 추정돼요. 지금 가격에서 이미 본전이거나 수익입니다. 53,150,925주는 처음부터 자유, 36,663,006주는 2026-12-02 해제, 36,663,019주는 2027-03-02 해제.'},
- {who:'1월 사모 (확인된 12곳)',shares:10_138_543,freeNow:10_138_543,mark:21.50,cash:21.50,free:'제한 없음',
-  note:'현금 21.50달러에 들어왔고 아직 들고 있는 것이 13F로 확인된 물량이에요. 70% 손실 구간입니다.'},
- {who:'1월 사모 (등록만 확인, 15곳)',shares:10_837_587,freeNow:10_837_587,mark:21.50,cash:21.50,free:'제한 없음',
-  note:'등록은 돼 있는데 지금도 들고 있는지 확인되지 않았어요. 이미 판 물량일 수 있습니다.'},
+ {who:'회장·CFO 장내 매수',shares:1_055_000,freeNow:450_000,mark:5.67,cash:[4.40,6.72],free:'일부 2/13까지 제한',
+  note:'12/17 Blitzer 600,000주 $4.66, 11/18 Blitzer 450,000주 $6.64~6.72, 12/17 Steele(CFO) 5,000주 $4.40. '+
+   '약 583만 달러를 현금으로 샀어요. 7~12월 내부자 시장 매도는 Humpton 88,391주와 Bushi 1,295주뿐이고 둘 다 세금용입니다.'},
+ {who:'EMG · Vision Blue (합병 대가)',shares:58_770_000,freeNow:44_000_000,mark:19.95,cash:4.59,free:'일부 해제',
+  note:'원가 추정 $4.59예요. 공시의 $19.95는 합병 기준가라 실제 들어간 돈이 아닙니다.'},
+ {who:'Denham (합병 대가)',shares:46_960_000,freeNow:35_000_000,mark:19.95,cash:6.79,free:'일부 해제',
+  note:'원가 상한 추정 $6.79. 락업은 53,150,925주가 처음부터 자유, 36,663,006주가 2026-12-02 해제, '+
+   '36,663,019주가 2027-03-02 해제입니다.'},
+ {who:'12월 증자 매수자',shares:55_350_552,freeNow:55_350_552,mark:5.42,cash:5.42,free:'제한 없음',
+  note:'발행은 확인됐지만 지금도 들고 있는지는 모릅니다. 워런트는 딸려 나가지 않았어요.'},
+ {who:'LCM',shares:6_540_000,freeNow:6_540_000,mark:14.46,cash:14.46,free:'제한 없음',
+  note:'6월에 확인된 보유분이에요.'},
+ {who:'작년 9월 사모',shares:8_330_000,freeNow:8_330_000,mark:15.00,cash:15.00,free:'제한 없음',
+  note:'현 보유 여부는 확인되지 않았습니다.'},
  {who:'미 상무부',shares:16_132_790,freeNow:0,mark:17.17,cash:null,free:'2027-06-03',
-  note:'2027년 6월 3일까지 처분이 막혀 있어요. 정책 지분이라 수익을 노리고 파는 쪽이 아닙니다. 워런트 17,600,584주가 별도로 있어요.'}];
+  note:'정책 지분이라 수익을 노리고 파는 쪽이 아니에요. 워런트 17,600,584주가 따로 있는데 $17.17, '+
+   '2027-06-03 이후 행사, 만기 2036-06-03, 무현금 행사 가능, 저가 발행 조정 없음입니다.'},
+ {who:'TMRC · DFC · Orion · 직원 · CEO',shares:22_430_000,freeNow:0,mark:19.95,cash:null,free:'미확인',
+  note:'TMRC 382만 $19.33, DFC 1,522만, Orion 122만, 직원 223만, CEO 164만이 $19.95예요. 실제 투입 현금은 알 수 없습니다.'},
+ {who:'1월 사모 $21.50',shares:14_140_000,freeNow:150_421,mark:21.50,cash:21.50,free:'제한 없음',
+  note:'15곳 중 12곳이 9월 말 13F에 없어요(0주 증명은 아닙니다). 확인되는 건 Soros 19,574주와 '+
+   'Hudson Bay 130,847주뿐이라, 대부분 이미 나간 것으로 보입니다.'}];
+/* 날짜가 박힌 사건들. 공시와 규정에서 나온 것만 담았어요. */
+const CAL=[
+ {d:'2027-01-10',t:'중국 수출 제한 기한',n:'연장 88%, 불확실 7%, 종료 5%로 추정됩니다. 지난 다섯 번은 날짜만으로 이익 난 방법이 없었어요.'},
+ {d:'2027-01-12',t:'공매도 잔고 공표 (12/31자)',n:'11/30 69,745,510주 → 12/15 101,303,683주로 2주 만에 3,160만 주 늘었어요. 전체 주식의 23.5%입니다.'},
+ {d:'2027-02-13',t:'임원 매도 제한과 추가 발행 금지 해제',n:'이날까지는 회사가 새 주식을 낼 수 없어요. 정부 거래와 인수는 예외입니다.'},
+ {d:'2027-03-02',t:'36,663,019주 락업 해제',n:'합병 대가의 마지막 묶음이에요.'},
+ {d:'2027-03-31',t:'상무부 계약상 조달 기한',n:'12월 증자를 넣고도 3.3~4.7억 달러가 남았습니다. 주식과 전환사채만 인정되고 일반 차입은 빠져요. '+
+  '못 지키면 30일 뒤 위반 사건이 되어 지원이 중단되거나 끝날 수 있습니다.'},
+ {d:'2027-06-03',t:'상무부 16,132,790주 해제',n:'워런트 17,600,584주도 이날부터 행사할 수 있어요.'}];
 const key=c=>`USAR ${c.exp} ${c.k} ${c.type}`;
 const label=c=>`${c.exp.slice(2).replace(/-/g,'/')} $${f(c.k,c.k%1?1:0)} ${c.type==='call'?'콜':'풋'}`;
 const parseKey=k=>{const p=String(k).split(' ');
@@ -492,6 +530,15 @@ function drawRoof(){
   `<b>미결제가 두꺼운 자리가 주가를 막는다는 증거는 없습니다.</b> 과거를 돌려 보면 그 가격에 닿은 비율이 `+
   `48%로, 아무 가격이나 골랐을 때의 53%보다 오히려 낮았어요(t −0.7). 통계로는 차이가 없다는 뜻입니다. `+
   `미결제가 두꺼운 자리는 사람들이 많이 걸어 둔 가격일 뿐, 벽이 아니라 참고선으로 보세요.`;
+
+ const now=Date.now();
+ $('cal').innerHTML=CAL.map(c=>{
+  const left=Math.round((Date.parse(c.d)-now)/864e5);
+  return `<div class="e${left>=0&&left<=21?' soon':''}">
+   <b>${esc(c.d.slice(2).replace(/-/g,'/'))}</b><strong>${esc(c.t)}</strong>
+   <span>${left<0?'지남':left===0?'오늘':left+'일 뒤'}</span><p>${esc(c.n)}</p></div>`}).join('');
+ $('calNote').innerHTML=`2월 13일에 발행 금지가 풀리고, 3월 2일에 3,666만 주가 풀리고, 3월 31일이 조달 기한이에요. `+
+  `<b>공급 쪽 사건 셋이 7주 안에 겹칩니다.</b> 그 앞까지는 날짜가 박힌 공급 사건이 없어요.`;
 
  $('supply').innerHTML=SUPPLY.map(h=>{
   const c=Array.isArray(h.cash)?`${f(h.cash[0],1)}~${f(h.cash[1],1)}`:(h.cash!=null?f(h.cash):'—');
