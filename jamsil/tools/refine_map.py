@@ -53,7 +53,7 @@ HOTEL = curve([(-214, 79), (-203, 80.5), (-192, 88), (-184, 101), (-178, 118), (
 EXTRA = [
     [14, 27, '+캐슬플라자', CASTLE],
     [14, 18, '+롯데호텔월드 연회동', HOTEL],
-    [13, 22, '+샤롯데씨어터', [(-258, 197), (-214, 194), (-212, 226), (-234, 239), (-257, 228)]],
+    [14, 22, '+샤롯데씨어터', [(-259.1, 214), (-195.6, 184.1), (-205, 164.2), (-268.5, 194.1)]]  # 거리뷰 두 장(37.51045,127.09960 / 37.51066,127.10018)의 각도로 어림,
 ]
 for st, h, n, p in EXTRA: B.append([st, h, 0, 0, n, [[round(v * 100) for q in p for v in q]]])
 WING = [(-336.4, 13.2), (-493, 60.3), (-487, 118.5), (-319.3, 66)]            # 롯데월드 앞 쇼핑동 (js/adventure.js 의 외곽선과 같은 자리)
@@ -144,8 +144,8 @@ for b in B:
 for i in real: B[i].append(1)                                    # 실제 간판이 있는 건물: 임의 간판을 그리지 않는다
 # ---------- 잠실역 광장과 넓은 보도: 화단, 벤치, 말뚝, 팝업 매장 (자리는 추정) ----------
 ring = json.loads('[' + open(__file__.replace('tools/refine_map.py', 'js/adventure.js')).read().split('export const RING = [')[1].split(']];')[0] + ']]'); tick('shops'); solid = [Polygon(ring)] + [s.buffer(-2) for s in shut]
-# 2026 롯데타운 크리스마스 마켓: 월드파크 잔디광장 약 800평(기사). 가로세로 배치와 방향은 추정. 둘째는 에비뉴엘 남쪽 작은 마켓(추정)
-MK = [[101, -6, .505, 32, 21], [-72, 76, .505, 15, 8]]
+# 2026 롯데타운 크리스마스 마켓: 몰 남쪽 벽과 나란한 월드파크 큰 잔디밭. 자리는 기사 사진의 각도로 어림했고, 위성지도의 회전목마(37.51283,127.10414)와 2m 안에서 맞는다. 둘째는 에비뉴엘 남쪽 작은 마켓(추정)
+MK = [[168, -31.5, .37, 32, 21], [-72, 76, .505, 15, 8]]
 def rect(x, z, a, hu, hv): c, s2 = math.cos(a), math.sin(a); return Polygon([(x + u * c + v * s2, z - u * s2 + v * c) for u, v in ((-hu, -hv), (hu, -hv), (hu, hv), (-hu, hv))])
 MP = [rect(*m) for m in MK]; solid += MP; T = [t for t in T if not any(m.buffer(3).contains(Point(t[1], t[3])) for m in MP)]
 trees = STRtree([Point(t[1], t[3]) for t in T]); things = STRtree([Point(l[0], l[2]) for l in LP] + [Point(p[1], p[3]) for p in PR])
