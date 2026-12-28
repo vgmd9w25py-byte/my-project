@@ -28,6 +28,7 @@ import { buildAlley, Parked } from './alley.js';
 import { buildFill } from './fill.js';
 import { Station } from './station.js';
 import { inWell, wellDist } from './subway.js';
+import { ENDS } from './links.js';
 import { Adventure, RING } from './adventure.js';
 import { Physics } from './physics.js';
 import { Lift } from './lift.js';
@@ -175,14 +176,24 @@ function tick(dt) {
 }
 // 역: 출입구 근처나 지하에 있을 때만 켠다. 계단은 땅이 실제로 뚫려 있어 그대로 걸어 오르내린다
 function subStep() {
-  const w = S.mode === 'walk' && !S.store && S.floor < 2, dw = w ? wellDist(S.pos.x, S.pos.z) : 999; S.sub = w && S.stOn && S.pos.y < -.6 && (S.sub || !!inWell(S.pos.x, S.pos.z, .3)); const on = w && (S.sub || dw < 30);
-  if (on !== !!S.stOn) { S.stOn = on; if (on) { station.enter(0); phys.interior('sub', stF); } else { station.leave(); phys.dropFloor('sub'); } } if (on) station.tick(S.t, 1 / 60, S.pos);
+  if (S.store && S.sf === 0 && S.pos.y > -2.6 && !S.ride && !sl.busy && !retail.inside(S.store, S.pos.x, S.pos.z)) leaveStore();        // 매장을 띄운 채 계단으로 올라갈 때
+  const b1 = !!S.store && S.sf === 0, w = S.mode === 'walk' && (!S.store || b1) && S.floor < 2, dw = w ? wellDist(S.pos.x, S.pos.z) : 999; S.sub = w && S.stOn && S.pos.y < -.6 && (S.sub || b1 || !!inWell(S.pos.x, S.pos.z, .3)); const on = w && (S.sub || b1 || dw < 30);
+  if (on !== !!S.stOn) { S.stOn = on; if (on) { station.enter(0); phys.interior('sub', stF); } else { station.leave(); phys.dropFloor('sub'); } } if (on) { station.tick(S.t, 1 / 60, S.pos); if (S.sub) linkStep(); }
   const deep = S.sub && S.pos.y < -3.2 && !(dw < 13 && S.pos.y > -9); if (deep !== !!S.deep) { S.deep = deep; deep ? cam.layers.set(1) : (cam.layers.set(0), cam.layers.enable(1)); }
+}
+// 지하 통로 끝에 있는 매장의 지하 1층을 미리 띄워 문으로 갈아타지 않고 걸어서 들어가게 한다
+function linkStep() {
+  const x = S.pos.x, z = S.pos.z, in0 = S.store && retail.inside(S.store, x, z); let e = null, m = 1e9, cur = 1e9; for (const q of ENDS) { const d = Math.hypot(q.x - x, q.z - z); if (S.store?.kind === q.kind) cur = Math.min(cur, d); if (d < m) { m = d; e = q; } }
+  if (!in0 && !S.ride && !sl.busy && S.pos.y > -9) { if (S.store ? S.store.kind !== e.kind && m < cur - 3 : m < 46) { if (S.store) leaveStore(); enterStore(retail.s.find(s => s.kind === e.kind), 0); } else if (S.store && cur > 60) leaveStore(); }
+  const far = in0 && cur > 48; station.grp.visible = !far; station.bd.forEach((b, i) => b.visible = S.store?.kind !== ENDS[i].kind);
+  if (!!in0 !== !!S.b1in) { S.b1in = !!in0; if (in0 && !S.ride && !sl.busy) { const D = S.store.D.floors[0]; title(D.n, S.store.D.name + ' · ' + D.t); } }
 }
 function advStep() { const on = !S.sub && S.mode !== 'intro' && !S.store && S.floor < 2 && S.pos.y > -14 && S.pos.y < 60 && (S.mode === 'walk' ? adv.near(S.pos) : S.mode === 'drone' && adv.dist(S.pos.x, S.pos.z) < 140); if (on && !S.adv) { const f = adv.enter(); phys.interior('adv', f); S.adv = true; } else if (!on && S.adv) { adv.leave(); phys.dropFloor('adv'); S.adv = false; } }
 function storeStep() {
-  if (S.ride || S.sub || sl.busy) return; const x = S.pos.x, z = S.pos.z; if (wellDist(x, z) < 10) { if (S.store && S.sf === 1) leaveStore(); return; } if (!S.store && S.floor < 2 && S.pos.y < 6) { const s = retail.at(x, z, 13); if (s) enterStore(s, 1); } else if (S.store && S.sf === 1) { const s = retail.at(x, z, 4); if (s && s !== S.store) { leaveStore(); enterStore(s, 1); } else if (!retail.inside(S.store, x, z, 24)) leaveStore(); }
+  if (S.ride || sl.busy) return; const x = S.pos.x, z = S.pos.z; if (!S.sub && wellDist(x, z) < 10) { if (S.store && S.sf === 1) leaveStore(); return; } if (S.sub) { } else if (!S.store && S.floor < 2 && S.pos.y < 6) { const s = retail.at(x, z, 13); if (s) enterStore(s, 1); } else if (S.store && S.sf === 1) { const s = retail.at(x, z, 4); if (s && s !== S.store) { leaveStore(); enterStore(s, 1); } else if (!retail.inside(S.store, x, z, 24)) leaveStore(); }
   let e = null; if (S.store) for (const q of S.store.escs) if (Math.hypot(q.a[0] - x, q.a[2] - z) < 2.4) e = q; if (e !== nearEsc) { nearEsc = e; prompt(); }
+  // 에스컬레이터: 그쪽으로 걸어 들어가면 저절로 탄다
+  const vx = x - (S.lx ?? x), vz = z - (S.lz ?? z), v = Math.hypot(vx, vz); S.lx = x; S.lz = z; if (e && v > .004 && v < .5) { const dx = e.b[0] - e.a[0], dz = e.b[2] - e.a[2], l = Math.hypot(dx, dz), al = ((x - e.a[0]) * dx + (z - e.a[2]) * dz) / l, sd = Math.abs((x - e.a[0]) * dz - (z - e.a[2]) * dx) / l; if (sd < .75 && al > -.35 && al < 1.6 && (vx * dx + vz * dz) / (v * l) > .75) startRide(e); }
 }
 function bump() { const b = S.car.body, v = b.linvel(), p = b.translation(); for (const c of traffic.cars) if (!c.wreck && c.body) { const dx = c.x - p.x, dz = c.z - p.z, D = Math.hypot(dx, dz); if (D > c.T.L / 2 + 3.4 || Math.abs(c.y - p.y) > 2.5) continue; const rv = Math.hypot(v.x - Math.sin(c.h) * c.v, v.z - Math.cos(c.h) * c.v), ap = (v.x * dx + v.z * dz) / D; if (rv > 4 && ap > 2 && D < c.T.L / 2 * Math.abs((dx * Math.sin(c.h) + dz * Math.cos(c.h)) / D) + 3.1) { c.body.setBodyType(phys.R.RigidBodyType.Dynamic, true); c.body.setLinvel({ x: Math.sin(c.h) * c.v, y: 0, z: Math.cos(c.h) * c.v }, true); c.wreck = 14; shake = Math.min(1, rv / 20); thud(rv); } } }
 let hl; function headlight() { if (!hl) { hl = new THREE.SpotLight(0xfff3dc, 0, 90, .5, .6, 1.4); scene.add(hl, hl.target); } const on = S.mode === 'car' && U.uNight.value > .3; hl.intensity = on ? 420 : 0; hl.visible = on || U.uNight.value > .3; if (on) { const q = S.car.body.rotation(), p = S.car.body.translation(); hl.position.set(0, .1, 2.3).applyQuaternion(q).add(p); hl.target.position.set(0, -1.1, 20).applyQuaternion(q).add(p); } }
@@ -203,7 +214,7 @@ let mapC; const MS = .5; function makeMap() {
 }
 let hudT = 0; function hud() {
   if (S.mode === 'intro' || ++hudT % 4) return; const m = $('mini'), g = m.getContext('2d'), w = m.width, z = S.mode === 'car' ? 1.0 : S.mode === 'drone' ? .55 : 1.7; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2b3136'; g.fillRect(0, 0, w, w); g.translate(w / 2, w * .6); g.rotate(S.yaw + Math.PI); g.scale(z / MS, z / MS); g.drawImage(mapC, -(S.pos.x - M.x0) * MS, -(S.pos.z - M.z0) * MS); g.setTransform(1, 0, 0, 1, w / 2, w * .6); g.fillStyle = '#fff'; g.strokeStyle = '#14181b'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.stroke(); g.fill();
-  if (S.mode === 'car') $('spd').textContent = Math.round(Math.abs(S.car.speed) * 3.6); if (hudT % 24 === 0) { const n = traffic.nearest(S.pos.x, S.pos.z, 7), b = S.mode !== 'drone' && inBldNear(); $('road').textContent = S.sub ? '잠실역 ' + (S.pos.y < -15 ? '8호선 승강장' : S.pos.y < -8 ? '2호선 승강장' : '지하 대합실') : S.adv && adv.inside(S.pos) ? '롯데월드 어드벤처' : S.store && (S.sf !== 1 || retail.inside(S.store, S.pos.x, S.pos.z)) ? `${S.store.D.sign} ${S.store.D.floors[S.sf].n} ${S.store.D.floors[S.sf].t}` : S.floor > 1 ? `롯데월드타워 ${S.floor}층` : S.floor === 1 && tower.near(S.pos) < 42 ? '롯데월드타워 로비' : (n && n[2] < 45 && n[0].name) || b || area(); prompt(); }
+  if (S.mode === 'car') $('spd').textContent = Math.round(Math.abs(S.car.speed) * 3.6); if (hudT % 24 === 0) { const n = traffic.nearest(S.pos.x, S.pos.z, 7), b = S.mode !== 'drone' && inBldNear(); $('road').textContent = S.sub && !(S.store && retail.inside(S.store, S.pos.x, S.pos.z)) ? '잠실역 ' + (S.pos.y < -15 ? '8호선 승강장' : S.pos.y < -8 ? '2호선 승강장' : '지하 대합실') : S.adv && adv.inside(S.pos) ? '롯데월드 어드벤처' : S.store && (S.sf !== 1 || retail.inside(S.store, S.pos.x, S.pos.z)) ? `${S.store.D.sign} ${S.store.D.floors[S.sf].n} ${S.store.D.floors[S.sf].t}` : S.floor > 1 ? `롯데월드타워 ${S.floor}층` : S.floor === 1 && tower.near(S.pos) < 42 ? '롯데월드타워 로비' : (n && n[2] < 45 && n[0].name) || b || area(); prompt(); }
 }
 const inBldNear = () => { for (const b of bld.chunks.get(Math.floor(S.pos.x / 52) + ',' + Math.floor(S.pos.z / 52)) || []) if (b.name) return b.name; }; const area = () => { let q = '잠실', m = 420; for (const p of d.meta.places) { const k = Math.hypot(p[1] - S.pos.x, p[2] - S.pos.z); if (k < m) { m = k; q = p[0]; } } return q; };
 function prompt() { let t = ''; if (S.mode === 'walk') { if (S.ride) t = ''; else if (nearEsc) t = `에스컬레이터 ${nearEsc.d > 0 ? '올라가기' : '내려가기'} (${S.store.D.floors[nearEsc.to].n})`; else if (S.lk) t = { call: '승강기 부르기', pick: '층 고르기', wait: '' }[S.lk]; else if (!S.floor || S.floor === 1) { const own = S.car && Math.hypot(S.car.body.translation().x - S.pos.x, S.car.body.translation().z - S.pos.z) < 4.2; if (own || traffic.cars.some(c => Math.hypot(c.x - S.pos.x, c.z - S.pos.z) < 4.2)) t = '차 타기'; } } $('act').hidden = !t; $('act').textContent = t ? (touch ? t : 'E  ' + t) : ''; }

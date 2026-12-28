@@ -35,7 +35,7 @@ export class Lift {
   out(u, w, h = 0) { const s = this.site, c = Math.cos(s.a), n = Math.sin(s.a); return [s.x + u * c + w * n, s.y + h, s.z - u * n + w * c]; }
   // keep: 타고 있는 동안 층이 바뀔 때, 승강기 안의 같은 자리로 사람을 옮긴다
   place(site, keep) {
-    if (!this.g) this.build(); let q; if (keep && this.site) q = this.loc(keep); const a0 = this.site?.a ?? site.a; this.drop(); this.site = site; this.g.position.set(site.x, site.y, site.z); this.g.rotation.y = site.a; this.scene.add(this.g); this.S.visible = !!site.sky;
+    if (!this.g) { this.build(); this.g.traverse(o => o.layers.enable(1)); } let q; if (keep && this.site) q = this.loc(keep); const a0 = this.site?.a ?? site.a; this.drop(); this.site = site; this.g.position.set(site.x, site.y, site.z); this.g.rotation.y = site.a; this.scene.add(this.g); this.S.visible = !!site.sky;
     const lh = Math.max(.05, site.H - DH); this.lintel.scale.y = lh; this.lintel.position.y = DH + lh / 2;
     for (const [u, w, h, su, sw, sh] of [[-HW - .12, 1.2, 1.4, .12, 1.25, 1.4], [HW + .12, 1.2, 1.4, .12, 1.25, 1.4], [0, D1 + .1, 1.4, 1.3, .1, 1.4], [-1.05, .1, 1.4, .3, .1, 1.4], [1.05, .1, 1.4, .3, .1, 1.4], [0, 1.2, 2.75, 1.3, 1.3, .1]]) this.cols.push(this.col(u, w, h, su, sw, sh));
     if (q) { const p = this.out(q[0], q[1], q[2]); keep.x = p[0]; keep.y = p[1]; keep.z = p[2]; return site.a - a0; }

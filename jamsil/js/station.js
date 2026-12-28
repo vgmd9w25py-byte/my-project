@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WELLS, TOP, END, slots } from './subway.js';
+import { bookAtlas, ENDS, HW as LHW } from './links.js';
 import { arcadeAtlas, buildArcade, NG, SG } from './arcade.js';
 import { U, Geo, bar, tex, rng, hash, lerp, clamp, smooth } from './util.js';
 
@@ -74,7 +75,7 @@ function adAtlas() {
   return canvas(2048, 2048, g => { g.fillStyle = '#222'; g.fillRect(0, 0, 2048, 2048); K.draw(g); }, true, false);
 }
 function goodsAtlas() {
-  const K = packer(2048, 1792), R = rng(21), rc = a => a[R() * a.length | 0];
+  const K = packer(2048, 2304), R = rng(21), rc = a => a[R() * a.length | 0];
   const shelf = (k, rows, bg, item) => K.put(k, 506, 506, (g, w, h) => { fill(g, bg, 0, 0, w, h); const rh = h / rows; for (let r = 0; r < rows; r++) { const q = g.createLinearGradient(0, r * rh, 0, r * rh + rh); q.addColorStop(0, 'rgba(0,0,0,.45)'); q.addColorStop(.35, 'rgba(0,0,0,.05)'); g.fillStyle = q; g.fillRect(0, r * rh, w, rh); let x = 4; while (x < w - 14) x += item(g, x, (r + 1) * rh - 12, rh - 26); fill(g, '#e9e6df', 0, (r + 1) * rh - 12, w, 12); for (let t = 6; t < w; t += 46) fill(g, '#fff7b0', t, (r + 1) * rh - 10, 26, 8); } });
   const box = (a, w0, w1, h0) => (g, x, y, H) => { const w = w0 + R() * w1, h = H * (h0 + R() * (1 - h0)), c = rc(a), n = 1 + (R() * 3 | 0); for (let k = 0; k < n; k++) { fill(g, c, x + k * (w + 1), y - h, w, h, 3); fill(g, 'rgba(255,255,255,.75)', x + k * (w + 1) + w * .15, y - h * .68, w * .7, h * .22); fill(g, 'rgba(0,0,0,.22)', x + k * (w + 1) + w * .84, y - h, w * .16, h); } return n * (w + 1) + 3; };
   shelf('conv', 5, '#d9dcdc', box(['#d2342c', '#2e7d3b', '#1d4e9b', '#f0b429', '#e8762c', '#8d3a86', '#e9e2cf'], 16, 26, .5)); shelf('drink', 5, '#c9d2d6', box(['#6b3d1e', '#d2342c', '#2e7d3b', '#e9e2cf', '#1d4e9b'], 14, 5, .8)); shelf('cosm', 6, '#f3eeea', box(['#efc7d2', '#e9e2d6', '#c9dcd4', '#d8b98a', '#f7f4f0', '#8d5a6b'], 10, 14, .4)); shelf('phone', 4, '#eef2f5', box(['#1a1c20', '#e8e8ea', '#3a5f8a', '#c9b6a6'], 28, 6, .7));
@@ -86,7 +87,7 @@ function goodsAtlas() {
   K.put('bars', 200, 200, (g, w, h) => { fill(g, '#e5b008', 0, 0, w, h); g.strokeStyle = '#a87f05'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); for (let j = 0; j < 4; j++) { fill(g, '#a57a04', 12, 17 + j * 49, 180, 24, 10); fill(g, '#ffd42e', 10, 14 + j * 49, 180, 22, 10); } });
   K.put('lock', 400, 200, (g, w, h) => { fill(g, '#5c6166', 0, 0, w, h); for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { fill(g, j === 1 ? '#e8b532' : '#e4e6e6', 4 + i * 66, 4 + j * 65, 60, 59, 4); fill(g, '#3a3d40', 52 + i * 66, 26 + j * 65, 7, 14, 2); txt(g, String(i * 3 + j + 1), 14 + i * 66, 16 + j * 65, 14, '#333'); } });
   K.put('arrow', 200, 100, (g, w, h) => { fill(g, '#8f9292', 0, 0, w, h); arrow(g, 60, 50, 32, 3, '#f7f7f7'); arrow(g, 140, 50, 32, 3, '#f7f7f7'); }); K.put('dw', 16, 16, (g, w, h) => fill(g, '#fff', 0, 0, w, h));
-  RC.snack = RC.conv; return canvas(2048, 1792, g => { g.fillStyle = '#888'; g.fillRect(0, 0, 2048, 1792); K.draw(g); }, true, false);
+  bookAtlas(K, fill, rng(88)); RC.snack = RC.conv; return canvas(2048, 2304, g => { g.fillStyle = '#888'; g.fillRect(0, 0, 2048, 2304); K.draw(g); }, true, false);
 }
 
 // ---------- 재질 ----------
@@ -276,6 +277,8 @@ export class Station {
     this.lf = [I(leafGeo(-1), A.leaf, nC * 2, 2), I(leafGeo(1), A.leaf, nC * 2, 2)]; this.pl = I(leafGeo(-1, 1), A.leaf, nC * 2, 5); this.col = { 2: C(G2, .95), 8: C(P8, .95) };
     // 개찰구 날개문
     const fk = new Kit(); fk.q('leaf', [[0, .38, .0], [.36, .46, 0], [.36, .9, 0], [0, .95, 0]], [.9, .25, .12, .85]); fk.q('leaf', [[.36, .46, -.02], [0, .38, -.02], [0, .95, -.02], [.36, .9, -.02]], [.9, .25, .12, .85]); this.fl = I(fk.G.leaf.build(), A.leaf, this.lanes.length * 2, 2); this.fl.count = this.lanes.length * 2; this.flo = new Float32Array(this.lanes.length).fill(-1); this.lanes.forEach((l, i) => this.flap(i, 0));
+    // 매장이 아직 없을 때 통로 끝에 보이는 밝은 안쪽
+    this.bd = ENDS.map(e => { const m = new THREE.Mesh(new THREE.PlaneGeometry(LHW * 2, 3), new THREE.MeshBasicMaterial({ color: 0xcfc3ae, fog: false })); m.position.set(e.at[0], Y1 + 1.5, e.at[1]); m.rotation.y = e.r; g.add(m); return m; });
     this.scene.add(g); g.updateMatrixWorld(true); g.traverse(o => { o.layers.enable(1); o.userData.under = 1; }); this.k = null;
   }
   flap(i, o) { this.flo[i] = o; const [x, z, r, w] = this.lanes[i], a = this.fl.instanceMatrix.array; for (let s = 0; s < 2; s++) { const c = Math.cos(r + s * Math.PI), n = Math.sin(r + s * Math.PI), e = w / 2 + .3 * o; setM(a, i * 2 + s, c, n, x - c * e, Y1, z + n * e); } this.fl.instanceMatrix.needsUpdate = true; }
