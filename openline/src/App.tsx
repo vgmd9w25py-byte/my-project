@@ -155,7 +155,7 @@ export function App({ saved }: { saved: Saved }) {
                       ? id === 'home'
                       : duet
                         ? id === 'portfolio'
-                        : page === id
+                        : page.split('/')[0] === id
                 )
                   ? 'page'
                   : undefined
@@ -261,8 +261,12 @@ export function App({ saved }: { saved: Saved }) {
         <Portfolio account={account} />
       ) : duet ? (
         <DuetPage trade={page.slice(5) || null} />
-      ) : page === 'wallet' ? (
-        <WalletPage account={account} />
+      ) : page.split('/')[0] === 'wallet' ? (
+        <WalletPage
+          key={page}
+          account={account}
+          view={page === 'wallet/duet' ? 'duet' : page === 'wallet/mine' ? 'mine' : 'all'}
+        />
       ) : (
         <Markets
           listing={listing}

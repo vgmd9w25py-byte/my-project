@@ -1,7 +1,6 @@
 import { useDuet } from '../account';
 import { ago, cent, count, percent, signedUsd, tone, usd, when } from '../format';
 import { t } from '../i18n';
-import { quoteKey } from '../market';
 import { keyOf, START } from '../trade';
 import { DuetTrade, Sources } from './DuetTrade';
 import { Spark } from './Icon';
@@ -20,10 +19,7 @@ export function DuetPage({ trade }: { trade: string | null }) {
   const put = opens.reduce((sum, f) => sum + (f.shares * f.price) / 100 + f.fee, 0);
   const curve = [START, ...marks.map((m) => m.total), w.total];
   const whyOf = (key: string) => opens.filter((f) => keyOf(f) === key);
-  const priced = w.holdings
-    .map((h) => w.quotes[quoteKey(h.venue, h.market)]?.at)
-    .filter(Boolean)
-    .sort()[0];
+  const { priced } = w;
 
   if (trade && fills.length)
     return (

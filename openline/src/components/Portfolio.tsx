@@ -26,6 +26,11 @@ export function useWalletValue(fills: Fill[], extra: Quotes = {}) {
   const cost = wallet.holdings.reduce((sum, h) => sum + h.cost, 0);
   return {
     ...wallet,
+    /** 평가에 쓴 시세 가운데 가장 오래된 시각 */
+    priced: wallet.holdings
+      .map((h) => quotes[quoteKey(h.venue, h.market)]?.at)
+      .filter(Boolean)
+      .sort()[0],
     quotes,
     connected,
     values,
@@ -330,13 +335,24 @@ export function Storage({ account }: { account: Account }) {
 /** 내 투자와 듀엣의 투자를 오갑니다. 지갑은 서로 다릅니다. */
 export function Whose({ duet = false }: { duet?: boolean }) {
   return (
+    <Switch
+      now={duet ? 'duet' : 'portfolio'}
+      places={[
+        ['portfolio', t('Mine', '내 투자')],
+        ['duet', t('Duet’s', '듀엣 투자')],
+      ]}
+    />
+  );
+}
+
+export function Switch({ now, places }: { now: string; places: [string, string][] }) {
+  return (
     <nav className="whose">
-      <a href="#portfolio" aria-current={duet ? undefined : 'page'}>
-        {t('Mine', '내 투자')}
-      </a>
-      <a href="#duet" aria-current={duet ? 'page' : undefined}>
-        {t('Duet’s', '듀엣 투자')}
-      </a>
+      {places.map(([id, label]) => (
+        <a key={id} href={`#${id}`} aria-current={id === now ? 'page' : undefined}>
+          {label}
+        </a>
+      ))}
     </nav>
   );
 }

@@ -1,32 +1,76 @@
 import { useState } from 'react';
-import type { Account } from '../account';
-import { percent, signedUsd, tone, usd, when } from '../format';
+import { useDuet, type Account } from '../account';
+import { ago, percent, signedUsd, tone, usd, when } from '../format';
 import { t } from '../i18n';
 import { START } from '../trade';
-import { venueName } from '../venues';
-import { Storage, useWalletValue } from './Portfolio';
+import { kindName, Storage, Switch, useWalletValue } from './Portfolio';
 
-export function WalletPage({ account }: { account: Account }) {
-  const w = useWalletValue(account.fills);
+/** 내 지갑과 듀엣 지갑. 돈은 따로 두고, '전체'에서는 둘을 더해 한꺼번에 보여 줍니다. */
+export function WalletPage({ account, view }: { account: Account; view: 'all' | 'mine' | 'duet' }) {
+  const duet = useDuet();
+  const mine = useWalletValue(account.fills);
+  const his = useWalletValue(duet.fills, duet.marks.at(-1)?.quotes);
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState(30);
-  const newest = [...account.fills].sort((a, b) => b.at.localeCompare(a.at));
-  const share = Math.max(0, Math.min(1, w.cash / Math.max(w.total, 1)));
+  // 이 페이지에 데이터베이스가 없으면(PC 서버) 듀엣 지갑은 없습니다.
+  const noDuet = duet.state === 'none' || duet.state === 'failed';
+  const wallets = [
+    { id: 'mine', name: t('Mine', '내 지갑'), w: mine, fills: account.fills, href: '#portfolio' },
+    { id: 'duet', name: t('Duet', '듀엣 지갑'), w: his, fills: duet.fills, href: '#duet' },
+  ].filter((x) => (view === 'all' ? x.id === 'mine' || !noDuet : x.id === view));
+  const sum = (pick: (w: typeof mine) => number) => wallets.reduce((n, x) => n + pick(x.w), 0);
+  const total = sum((w) => w.total);
+  const profit = sum((w) => w.profit);
+  const cash = sum((w) => w.cash);
+  const unpriced = sum((w) => w.unpriced);
+  const start = START * wallets.length;
+  const share = Math.max(0, Math.min(1, cash / Math.max(total, 1)));
+  const priced = wallets
+    .map((x) => x.w.priced)
+    .filter(Boolean)
+    .sort()[0];
+  const held = wallets.flatMap((x) => x.w.holdings.map((h) => ({ ...x, h })));
+  const flows = wallets
+    .flatMap((x) => x.fills.map((f) => ({ ...x, f })))
+    .sort((a, b) => b.f.at.localeCompare(a.f.at));
+  const loading =
+    (view !== 'duet' && !account.place) || (view !== 'mine' && duet.state === 'loading');
 
   return (
     <main className="home wallet">
       <h1>{t('Wallet', '지갑')}</h1>
-      <Storage account={account} />
-      {!account.place ? (
-        <p className="empty">{t('Loading your wallet…', '지갑을 불러오는 중이에요…')}</p>
-      ) : (
+      <Switch
+        now={view === 'all' ? 'wallet' : `wallet/${view}`}
+        places={[
+          ['wallet', t('All', '전체')],
+          ['wallet/mine', t('Mine', '내 지갑')],
+          ['wallet/duet', t('Duet', '듀엣 지갑')],
+        ]}
+      />
+      {view !== 'duet' && <Storage account={account} />}
+      {view !== 'mine' && noDuet && (
+        <p className="fine">
+          {duet.state === 'none'
+            ? t(
+                'Duet’s wallet is only on the claude.ai page.',
+                '듀엣 지갑은 claude.ai 페이지에서만 볼 수 있어요.',
+              )
+            : t(
+                'Can’t load Duet’s wallet. Reload to try again.',
+                '듀엣 지갑을 불러오지 못했어요. 새로고침해 주세요.',
+              )}
+        </p>
+      )}
+      {loading ? (
+        <p className="empty">{t('Loading…', '지갑을 불러오는 중이에요…')}</p>
+      ) : view === 'duet' && noDuet ? null : (
         <>
           <section className="balance">
             <span>{t('Total assets (play money)', '총 자산 (가상 자금)')}</span>
-            <strong>{usd(w.total)}</strong>
-            <span className={tone(w.profit)}>
-              {signedUsd(w.profit)} ({percent(w.profit / START)})
+            <strong>{usd(total)}</strong>
+            <span className={tone(profit)}>
+              {signedUsd(profit)} ({percent(profit / start)})
             </span>
             <div className="split-bar" aria-hidden="true">
               <i style={{ width: `${share * 100}%` }} />
@@ -34,45 +78,102 @@ export function WalletPage({ account }: { account: Account }) {
             <dl>
               <div>
                 <dt>{t('Cash', '쓸 수 있는 현금')}</dt>
-                <dd>{usd(w.cash)}</dd>
+                <dd>{usd(cash)}</dd>
               </div>
               <div>
                 <dt>{t('In investments', '투자 중인 평가금액')}</dt>
-                <dd>{usd(w.invested)}</dd>
+                <dd>{usd(sum((w) => w.invested))}</dd>
               </div>
             </dl>
-            {w.unpriced > 0 && (
+            {priced && !wallets.some((x) => x.w.connected) && (
               <p className="fine">
                 {t(
-                  `${w.unpriced} holding(s) have no price now and are counted at what you put in.`,
-                  `지금 시세가 없는 ${w.unpriced}건은 넣은 금액으로 계산했어요.`,
+                  `Valued at prices from ${ago(priced)}. They change only when new prices are saved.`,
+                  `${ago(priced)} 시세로 계산했어요. 새 시세를 저장할 때만 바뀌어요.`,
+                )}
+              </p>
+            )}
+            {unpriced > 0 && (
+              <p className="fine">
+                {t(
+                  `${unpriced} holding(s) have no price now and are counted at what you put in.`,
+                  `지금 시세가 없는 ${unpriced}건은 넣은 금액으로 계산했어요.`,
                 )}
               </p>
             )}
           </section>
+          {wallets.length > 1 && (
+            <section>
+              <h2>{t('By wallet', '지갑별')}</h2>
+              <ul className="history">
+                {wallets.map(({ id, name, w }) => (
+                  <li key={id}>
+                    <a className="grow" href={`#wallet/${id}`}>
+                      <strong>{name}</strong>
+                      <small>
+                        {t(
+                          `Cash ${usd(w.cash)}, invested ${usd(w.invested)}`,
+                          `현금 ${usd(w.cash)}, 투자 중 ${usd(w.invested)}`,
+                        )}
+                      </small>
+                    </a>
+                    <span className="result">
+                      <b>{usd(w.total)}</b>
+                      <small className={tone(w.profit)}>{signedUsd(w.profit)}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section>
+            <h2>{t(`Invested now ${held.length}`, `투자 중 ${held.length}`)}</h2>
+            {held.length === 0 && (
+              <p className="empty">{t('Nothing held.', '보유 중인 투자가 없어요.')}</p>
+            )}
+            <ul className="history">
+              {held.map(({ id, name, w, h, href }) => {
+                const value = w.values.get(h.key) ?? null;
+                return (
+                  <li key={id + h.key}>
+                    <a className="grow" href={href}>
+                      <small>
+                        {[wallets.length > 1 && name, h.title].filter(Boolean).join(' · ')}
+                      </small>
+                      <strong>{h.name}</strong>
+                      <small>{t(`Put in ${usd(h.cost)}`, `넣은 금액 ${usd(h.cost)}`)}</small>
+                    </a>
+                    <span className="result">
+                      <b>{value === null ? t('No price', '시세 없음') : usd(value)}</b>
+                      {value !== null && (
+                        <small className={tone(value - h.cost)}>
+                          {signedUsd(value - h.cost)} ({percent((value - h.cost) / h.cost)})
+                        </small>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
           <section>
             <h2>{t('Money in and out', '자금 흐름')}</h2>
             <ul className="history">
-              {newest.slice(0, shown).map((f) => {
-                const flow =
-                  f.kind === 'open'
-                    ? -((f.shares * f.price) / 100 + f.fee)
-                    : (f.shares * f.price) / 100 - f.fee;
+              {flows.slice(0, shown).map(({ id, name, w, f }) => {
+                const gross = (f.shares * f.price) / 100;
                 return (
-                  <li key={f.id}>
+                  <li key={id + f.id}>
                     <span className="grow">
                       <strong>{f.name}</strong>
+                      <small>{f.title}</small>
                       <small>
-                        {f.kind === 'open'
-                          ? t('Invested', '투자')
-                          : f.kind === 'close'
-                            ? t('Closed', '정리')
-                            : t('Settled', '결과 확정')}{' '}
-                        · {venueName[f.venue]} · {when(f.at)}
+                        {[wallets.length > 1 && name, kindName(f.kind), when(f.at)]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </small>
                     </span>
                     <span className="result">
-                      <b>{signedUsd(flow)}</b>
+                      <b>{signedUsd(f.kind === 'open' ? -(gross + f.fee) : gross - f.fee)}</b>
                       <small>
                         {t(
                           `Cash ${usd(w.balance.get(f.id)!)}`,
@@ -83,22 +184,25 @@ export function WalletPage({ account }: { account: Account }) {
                   </li>
                 );
               })}
-              <li>
-                <span className="grow">
-                  <strong>{t('Starting money', '시작 자금')}</strong>
-                </span>
-                <span className="result">
-                  <b>{signedUsd(START)}</b>
-                </span>
-              </li>
+              {wallets.map(({ id, name }) => (
+                <li key={id}>
+                  <span className="grow">
+                    <strong>{t('Starting money', '시작 자금')}</strong>
+                    {wallets.length > 1 && <small>{name}</small>}
+                  </span>
+                  <span className="result">
+                    <b>{signedUsd(START)}</b>
+                  </span>
+                </li>
+              ))}
             </ul>
-            {newest.length > shown && (
+            {flows.length > shown && (
               <button className="more" onClick={() => setShown(shown + 30)}>
                 {t('Show more', '더 보기')}
               </button>
             )}
           </section>
-          {account.fills.length > 0 && (
+          {view === 'mine' && account.fills.length > 0 && (
             <section>
               {asking ? (
                 <div className="confirm">
