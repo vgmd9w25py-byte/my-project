@@ -8,7 +8,7 @@ export class Physics {
     // 지형 높이격자 (열 우선)
     const hs = new Float32Array(M.nx * M.nz); for (let i = 0; i < M.nx; i++) for (let j = 0; j < M.nz; j++) hs[i * M.nz + j] = H[j * M.nx + i];
     const sx = (M.nx - 1) * M.cell, sz = (M.nz - 1) * M.cell; this.ground = w.createCollider(RAPIER.ColliderDesc.heightfield(M.nz - 1, M.nx - 1, hs, { x: sx, y: 1, z: sz }).setTranslation(M.x0 + sx / 2, 0, M.z0 + sz / 2).setFriction(1));
-    w.createCollider(RAPIER.ColliderDesc.trimesh(street.tri, street.idx).setFriction(1)); land.col.forEach(c => this.box(c));
+    w.createCollider(RAPIER.ColliderDesc.trimesh(street.tri, street.idx).setFriction(1)); this.grid(land.col);
     for (const [x, z, hx, hz] of [[M.x0 + 12, (M.z0 + M.z1) / 2, 1, sz / 2], [M.x1 - 12, (M.z0 + M.z1) / 2, 1, sz / 2], [(M.x0 + M.x1) / 2, M.z0 + 12, sx / 2, 1], [(M.x0 + M.x1) / 2, M.z1 - 12, sx / 2, 1]]) w.createCollider(RAPIER.ColliderDesc.cuboid(hx, 60, hz).setTranslation(x, 0, z));
     this.cc = w.createCharacterController(.04); this.cc.enableAutostep(.42, .2, true); this.cc.enableSnapToGround(.4); this.cc.setMaxSlopeClimbAngle(.95); this.cc.setApplyImpulsesToDynamicBodies(true);
     this.walker = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 900, 0)); this.wc = w.createCollider(RAPIER.ColliderDesc.capsule(.55, .32), this.walker); this.acc = 0;
@@ -17,8 +17,16 @@ export class Physics {
   removeBody(b) { this.w.removeRigidBody(b); }
   carBody(c) { const b = this.w.createRigidBody(this.R.RigidBodyDesc.kinematicPositionBased().setTranslation(c.x, c.y + .75, c.z)); this.w.createCollider(this.R.ColliderDesc.cuboid(c.T.W / 2, c.T.L > 6 ? 1.3 : .5, c.T.L / 2).setTranslation(0, c.T.L > 6 ? .9 : 0, 0).setDensity(120).setFriction(.5), b); return b; }
   moveKin(b, x, y, z, q) { b.setNextKinematicTranslation({ x, y, z }); b.setNextKinematicRotation(q); }
+  // 고정 상자도 가까운 것만 올린다. 전부 올려 두면 물리엔진이 매 프레임 수천 개를 훑는다
+  grid(L) { this.gc = new Map(); this.gl = new Map(); this.gk = null; const C = 32; for (const c of L) { const s = Math.abs(Math.sin(c[6] || 0)), k = Math.abs(Math.cos(c[6] || 0)), ex = c[3] * k + c[5] * s, ez = c[3] * s + c[5] * k; for (let i = Math.floor((c[0] - ex) / C); i <= Math.floor((c[0] + ex) / C); i++) for (let j = Math.floor((c[2] - ez) / C); j <= Math.floor((c[2] + ez) / C); j++) { const q = i + ',' + j; let l = this.gc.get(q); if (!l) this.gc.set(q, l = []); l.push(c); } } }
+  streamBox(p) {
+    const C = 32, a = Math.floor(p.x / C), b = Math.floor(p.z / C), k = a + ',' + b; if (k !== this.gk) { const far = !this.gk || Math.abs(a - this.ga) > 1 || Math.abs(b - this.gb) > 1; this.gk = k; this.ga = a; this.gb = b; const w = new Set(); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const c of this.gc.get((a + i) + ',' + (b + j)) || []) w.add(c); this.gq = [...w].filter(c => !this.gl.has(c)).sort((u, v) => Math.hypot(u[0] - p.x, u[2] - p.z) - Math.hypot(v[0] - p.x, v[2] - p.z)); this.gd = [...this.gl.keys()].filter(c => !w.has(c)); if (far) { while (this.gq.length) this.boxOn(this.gq.pop()); } }
+    for (let n = 0; n < 12 && this.gq.length; n++) this.boxOn(this.gq.shift()); for (let n = 0; n < 12 && this.gd.length; n++) { const c = this.gd.pop(), o = this.gl.get(c); if (o) { this.w.removeCollider(o, false); this.gl.delete(c); } }
+  }
+  boxOn(c) { if (!this.gl.has(c)) this.gl.set(c, this.box(c)); }
   // 주변 건물만 충돌체로 올렸다 내린다
   stream(p) {
+    this.streamBox(p);
     const C = 52, a = Math.floor(p.x / C), b = Math.floor(p.z / C), k0 = a + ',' + b; if (k0 === this.lk) return; this.lk = k0; const want = new Set(); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const r of this.bld.chunks.get((a + i) + ',' + (b + j)) || []) want.add(r);
     for (const [r, c] of this.live) if (!want.has(r)) { this.w.removeCollider(c, false); this.live.delete(r); }
     for (const r of want) if (!this.live.has(r)) { const v = [], ix = []; r.R.forEach(q => { const o = v.length / 3, n = q.length; q.forEach(p2 => v.push(p2[0], r.y0, p2[1], p2[0], r.y1, p2[1])); for (let k = 0; k < n; k++) { const m = (k + 1) % n; ix.push(o + 2 * k, o + 2 * m, o + 2 * m + 1, o + 2 * k, o + 2 * m + 1, o + 2 * k + 1); } }); const vv = r.R.map(q => q.map(p2 => new THREE.Vector2(...p2))); if (!THREE.ShapeUtils.isClockWise(vv[0])) vv[0].reverse(); vv.slice(1).forEach(o => { if (THREE.ShapeUtils.isClockWise(o)) o.reverse(); }); const o = v.length / 3; vv.flat().forEach(q => v.push(q.x, r.y1 - .9, q.y)); THREE.ShapeUtils.triangulateShape(vv[0], vv.slice(1)).forEach(t => ix.push(o + t[0], o + t[1], o + t[2])); this.live.set(r, this.w.createCollider(this.R.ColliderDesc.trimesh(new Float32Array(v), new Uint32Array(ix)).setFriction(.3))); }

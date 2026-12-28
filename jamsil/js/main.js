@@ -28,7 +28,7 @@ import { Station } from './station.js';
 import { inWell, wellDist } from './subway.js';
 import { Adventure, RING } from './adventure.js';
 import { Physics } from './physics.js';
-import { optimize, Governor } from './perf.js';
+import { optimize, Governor, Prefetch } from './perf.js';
 import { seoul, seasonOf, SEASON } from './live.js';
 
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches, reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -57,9 +57,17 @@ async function boot() {
   await step('나무 2만 3천 그루를 심는 중', .88, async () => { forest = new Forest(scene, r, d.trees); await Promise.all(texJobs); forest.setSeason(S.season = seasonOf(S.day)); forest.init(Q.trees); forest.setSeason(S.season); });
   await step('물리엔진을 켜는 중', .94, async () => { phys = new Physics(); land.col.push(...retail.colliders(), ...adv.colliders(), ...street.col, ...alley.cols); await phys.init(street, bld, land); phys.onHit = v => { shake = Math.min(1, v / 25); thud(v); }; traffic = new Traffic(scene, d.roads, phys); });
   optimize(scene); scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.matrixAutoUpdate && !o.parent?.userData?.wheels) { o.updateMatrixWorld(); } if (o.userData.lod) lods.push([o, o.userData.lod, o.castShadow]); });
-  d.surface = d.marks = d.height = d.buildings = null; makeMap(); setupUI(); resize(); say('', 1); $('load').hidden = true; $('intro').hidden = false; last = performance.now(); requestAnimationFrame(frame);
+  d.surface = d.marks = d.height = d.buildings = null; makeMap(); setupUI(); resize(); await step('첫 화면을 준비하는 중', .97, warm); say('', 1); $('load').hidden = true; $('intro').hidden = false; last = performance.now(); requestAnimationFrame(frame);
 }
-let spots, garden; const lods = []; let shake = 0, last = 0, acc = 0, dpr = 1;
+// 셰이더와 역 둘레 모형을 시작 화면 뒤에서 미리 준비한다
+async function warm() {
+  atm.setHour(S.hour, S.day); const P0 = new THREE.Vector3(-178, 1.4, -112); atm.inside(true); atm.inside(false); adv.enter(); adv.leave(); const St = retail.s; tower.enter(1); St.forEach(s => s.enter(1)); forest.update(P0, Q.near); for (let k = 0; k < 4; k++) traffic.update(1 / 60, k, P0, null, Q.cars); parked = new Parked(scene, alley.cars, phys); parked.update(P0, false); pre = new Prefetch(r, scene); r.setRenderTarget(comp ? comp.renderTarget1 : null); try { await Promise.race([r.compileAsync(scene, cam), new Promise(q => setTimeout(q, 6000))]); } catch (e) { console.warn(e); } r.setRenderTarget(null);
+  const t = performance.now(), p = { x: -190, z: -77 }; while (performance.now() - t < 2500 && pre.step(p, 260, 2e6, 40));
+  // 실제로 보게 될 화면을 네 방향으로 한 번씩 그려 그림자용 셰이더까지 만든다
+  cam.fov = 68; cam.updateProjectionMatrix(); cam.position.copy(P0); for (let k = 0; k < 4; k++) { const a = .9 + k * Math.PI / 2; cam.lookAt(P0.x + Math.sin(a), P0.y, P0.z + Math.cos(a)); atm.follow(cam, P0, 90); r.shadowMap.needsUpdate = true; comp ? comp.render() : r.render(scene, cam); await new Promise(q => setTimeout(q)); }
+  tower.leave(); St.forEach(s => s.leave());
+}
+let pre, lodI = 0; let spots, garden; const lods = []; let shake = 0, last = 0, acc = 0, dpr = 1;
 function resize() {
   const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio || 1, Q.px) * scaleQ; r.setPixelRatio(dpr); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   comp?.dispose?.(); comp = null; if (!Q.post) return; const rt = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType, samples: 4 }); comp = new EffectComposer(r, rt); comp.setPixelRatio(dpr); comp.setSize(w, h); comp.addPass(new RenderPass(scene, cam));
@@ -67,7 +75,7 @@ function resize() {
 }
 let bloom, lens, cp, scaleQ = 1;
 // 느린 기기에서는 화질을 한 단계씩만 낮춘다: 그림자 갱신 간격 → 접촉 그늘 → 해상도 85%. 그 아래로는 흐려지지 않게 고정
-function stage() { const k = gov.k; shE = k < .8 ? 6 : k < 1 ? 4 : 3; if (cp) cp.enabled = k > .9; const q = k < .76 ? .85 : 1; if (q !== scaleQ) { scaleQ = q; resize(); } }
+function stage() { const k = gov.k; shE = k < .8 ? 6 : k < 1 ? 4 : 3; if (cp) cp.enabled = k > .9; if (bloom) bloom.enabled = k > .6; const q = k < .46 ? .6 : k < .6 ? .7 : k < .8 ? .85 : 1; if (q !== scaleQ) { scaleQ = q; resize(); } }
 // ---------- 이동 ----------
 function setMode(m) {
   if (m !== 'walk') leaveStore(); if (S.mode === 'car' && m !== 'car') { const p = S.car.body.translation(), h = S.yaw; S.pos.set(p.x + Math.cos(h) * 2.2, p.y + .6, p.z - Math.sin(h) * 2.2); parkCar(); S.pitch = 0; }
@@ -138,7 +146,7 @@ function tick(dt) {
   if (S.mode === 'walk') { const dd = tower.near(S.pos); subStep(); if (!S.floor && !S.sub && dd < 62 && S.pos.y < 9 && !tower.xray) { doorAt(0, 0); enterFloor(1); } else if (S.floor === 1 && dd > 80) { tower.leave(); phys.dropFloor('tower'); S.floor = 0; } storeStep(); const h = [15, 13, 10.5, 8.2, 6.2][S.floor < 42 ? 0 : S.floor < 76 ? 1 : S.floor < 102 ? 2 : S.floor < 115 ? 3 : 4]; const l = S.floor > 0 && dd < h + 2.5; if (l !== S.lift) { S.lift = l; prompt(); } }
   tower.tick(); retail.tick(); if (spots.n !== U.uNight.value) { spots.night(spots.n = U.uNight.value); garden.night(spots.n); } park.tick(S.t, S.hour); advStep(); adv.tick(S.t); parked ||= new Parked(scene, alley.cars, phys); parked.update(S.pos, !!S.store && S.sf !== 1 || S.floor > 6); bld.sm.emissiveIntensity = U.uNight.value * .9; petalStep(dt); const ind = S.mode === 'walk' && (S.adv && adv.inside(S.pos) || !!S.store && (S.sf !== 1 || retail.inside(S.store, S.pos.x, S.pos.z)) || S.floor > 1 && S.floor < 117 || S.floor === 1 && tower.near(S.pos) < 38); if (ind !== !!atm.ind) atm.inside(ind); land.tick(S.t); street.ticks.forEach(f => f(S.t)); const alt = Math.max(0, cam.position.y - Math.max(0, hgt(cam.position.x, cam.position.z))); forest.update(cam.position, S.mode === 'intro' || alt > 160 ? 1 : Q.near);
   const span = clamp(90 + alt * 2.4, 90, 1000), f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize().multiplyScalar(span * .62).add(cam.position); f.y = 0; atm.follow(cam, S.mode === 'intro' ? new THREE.Vector3(-40, 0, 40) : S.floor > 1 ? cam.position : f, S.mode === 'intro' ? 700 : span);
-  if ((S.lodT = (S.lodT || 0) + 1) % 10 === 0) for (const [o, m, sh] of lods) { const g = o.boundingSphere || o.geometry.boundingSphere, e = g.center.distanceTo(cam.position) - g.radius; o.visible = e < m && g.radius > e * .0035; if (sh) o.castShadow = e < (m <= 210 ? 24 : 100); }
+  for (let n = Math.ceil(lods.length / 10); n--;) { const [o, m, sh] = lods[lodI = (lodI + 1) % lods.length]; const g = o.boundingSphere || o.geometry.boundingSphere, e = g.center.distanceTo(cam.position) - g.radius; o.visible = e < m && g.radius > e * .0035; if (sh) o.castShadow = e < (m <= 210 ? 24 : 100); }
   headlight(); hud();
 }
 // 역: 출입구 근처나 지하에 있을 때만 켠다. 계단은 땅이 실제로 뚫려 있어 그대로 걸어 오르내린다
@@ -153,9 +161,9 @@ function storeStep() {
   let e = null, l = false; if (S.store) { for (const q of S.store.escs) if (Math.hypot(q.a[0] - x, q.a[2] - z) < 2.4) e = q; l = Math.hypot(S.store.lift[0] - x, S.store.lift[1] - z) < 4.4; } if (e !== nearEsc || l !== S.slift) { nearEsc = e; S.slift = l; prompt(); }
 }
 function bump() { const b = S.car.body, v = b.linvel(), p = b.translation(); for (const c of traffic.cars) if (!c.wreck && c.body) { const dx = c.x - p.x, dz = c.z - p.z, D = Math.hypot(dx, dz); if (D > c.T.L / 2 + 3.4 || Math.abs(c.y - p.y) > 2.5) continue; const rv = Math.hypot(v.x - Math.sin(c.h) * c.v, v.z - Math.cos(c.h) * c.v), ap = (v.x * dx + v.z * dz) / D; if (rv > 4 && ap > 2 && D < c.T.L / 2 * Math.abs((dx * Math.sin(c.h) + dz * Math.cos(c.h)) / D) + 3.1) { c.body.setBodyType(phys.R.RigidBodyType.Dynamic, true); c.body.setLinvel({ x: Math.sin(c.h) * c.v, y: 0, z: Math.cos(c.h) * c.v }, true); c.wreck = 14; shake = Math.min(1, rv / 20); thud(rv); } } }
-let hl; function headlight() { if (!hl) { hl = new THREE.SpotLight(0xfff3dc, 0, 90, .5, .6, 1.4); scene.add(hl, hl.target); } const on = S.mode === 'car' && U.uNight.value > .3; hl.intensity = on ? 420 : 0; hl.visible = on; if (on) { const q = S.car.body.rotation(), p = S.car.body.translation(); hl.position.set(0, .1, 2.3).applyQuaternion(q).add(p); hl.target.position.set(0, -1.1, 20).applyQuaternion(q).add(p); } }
+let hl; function headlight() { if (!hl) { hl = new THREE.SpotLight(0xfff3dc, 0, 90, .5, .6, 1.4); scene.add(hl, hl.target); } const on = S.mode === 'car' && U.uNight.value > .3; hl.intensity = on ? 420 : 0; hl.visible = on || U.uNight.value > .3; if (on) { const q = S.car.body.rotation(), p = S.car.body.translation(); hl.position.set(0, .1, 2.3).applyQuaternion(q).add(p); hl.target.position.set(0, -1.1, 20).applyQuaternion(q).add(p); } }
 let fN = 0, pv = 0; function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; if (document.hidden) return; tick(dt); if (++fN % (S.mode === 'car' ? Math.max(2, shE - 1) : shE) === 0) r.shadowMap.needsUpdate = true; comp ? comp.render() : r.render(scene, cam); if (gov.frame(now - pv)) stage(); pv = now; if (lens) { lens.m.uniforms.t.value = S.t; lens.m.uniforms.nt.value = U.uNight.value; }
+  requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; if (document.hidden) return; tick(dt); if (++fN % (S.mode === 'car' ? Math.max(2, shE - 1) : shE) === 0) r.shadowMap.needsUpdate = true; pre?.step(S.pos); comp ? comp.render() : r.render(scene, cam); if (gov.frame(now - pv)) stage(); pv = now; if (lens) { lens.m.uniforms.t.value = S.t; lens.m.uniforms.nt.value = U.uNight.value; }
   sound();
 }
 // ---------- 소리 ----------

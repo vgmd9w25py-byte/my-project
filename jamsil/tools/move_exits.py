@@ -4,6 +4,7 @@ import json, math, re
 W = [(float(a), float(b), math.pi - float(c) * math.pi / 180) for a, b, c in re.findall(r"^  \['[\d-]+', (-?[\d.]+), (-?[\d.]+), ([\d.]+),", open('js/subway.js').read(), re.M)]
 assert len(W) == 11, len(W)
 def hit(x, z, m):
+    if math.hypot(x + 188, z - 358) < 18 or math.hypot(x + 172, z - 341) < 12: return True   # 메이플 아일랜드
     if math.hypot(x + 145, z + 65) < 5.6 + m or math.hypot(x + 279, z + 259) < 1.4 + m: return True   # 자전거 주차타워, 월드타워빌딩 앞 조형물
     for a, b, r in W:
         u, v = (x - a) * math.cos(r) - (z - b) * math.sin(r), (x - a) * math.sin(r) + (z - b) * math.cos(r)

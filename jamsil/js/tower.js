@@ -110,9 +110,10 @@ export class Tower {
   near(p) { return Math.hypot(p.x - C[0], p.z - C[1]); }
 
   // ---------- 걸어다니는 내부 ----------
-  leave() { if (this.cur) { this.scene.remove(this.cur); this.cur.traverse(o => o.geometry?.dispose()); this.cur = null; } this.floor = 0; this.skinM.side = THREE.DoubleSide; }
+  leave() { if (this.cur) { this.scene.remove(this.cur); if (this.cur !== this.c1?.G) this.cur.traverse(o => o.geometry?.dispose()); this.cur = null; } this.floor = 0; this.skinM.side = THREE.DoubleSide; }
   // 반환: 물리용 {y, boxes:[cx,cy,cz,hx,hy,hz,ry], wall:[ring...], spawn}
-  enter(n) {
+  enter(n) { if (n === 1 && this.c1) { this.leave(); this.floor = 1; this.cur = this.c1.G; this.scene.add(this.cur); return this.c1.ret; } const ret = this.make(n); if (n === 1) this.c1 = { G: this.cur, ret }; return ret; }
+  make(n) {
     this.leave(); this.floor = n; const y = floorY(n), Hh = n === 1 ? 6.6 : Math.min(floorY(n + 1) - y, 6) - .5, z = zoneOf(n), k = z.k, h = coreHalf(n), G = this.cur = new THREE.Group(), R = rng(n * 77), boxes = [];
     const A = this.im ||= this.makeMats(), B = {}, g = m => B[m] ||= new Geo(), Y = v => y + v;
     const fm = { lobby: 'marble', podium: 'marble', office: 'carpet', home: 'wood', hotel: 'marble', rooms: 'carpet2', mech: 'conc', sky: 'dark' }[k];
@@ -165,7 +166,8 @@ export class Tower {
       for (let i = 0; i < 160; i++) { const a = R() * 6.28, r = h + 1 + R() * (radius(a, y) - h - 3); g('led').add(STAR, new THREE.Matrix4().makeTranslation(C[0] + Math.cos(a) * r, Y(Hh - .02), C[1] + Math.sin(a) * r)); } }
     for (const m in B) { const o = mesh(B[m], A[m], m !== 'light' && m !== 'led' && m !== 'ceil'); G.add(o); }
     // 실내 조명 (개수 제한)
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + ROT + .4, r = Math.min(h * 1.3 + 4, radius(a, y) - 3), p = new THREE.PointLight(k === 'office' || k === 'mech' ? 0xf4f8ff : 0xffdcae, k === 'sky' ? 14 : 46, 34, 1.7); p.position.set(C[0] + Math.cos(a) * r, Y(Hh - .7), C[1] + Math.sin(a) * r); G.add(p); } const pl = new THREE.PointLight(0xffe6c4, 10, 14, 1.8); pl.position.set(C[0], Y(Hh - .6), C[1]); G.add(pl);
+    // 1층은 거리에서 바로 이어지므로 조명 개수를 바꾸지 않는다. 개수가 바뀌면 화면의 모든 셰이더를 새로 만들어 크게 끊긴다
+    if (n > 1) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + ROT + .4, r = Math.min(h * 1.3 + 4, radius(a, y) - 3), p = new THREE.PointLight(k === 'office' || k === 'mech' ? 0xf4f8ff : 0xffdcae, k === 'sky' ? 14 : 46, 34, 1.7); p.position.set(C[0] + Math.cos(a) * r, Y(Hh - .7), C[1] + Math.sin(a) * r); G.add(p); } if (n > 1) { const pl = new THREE.PointLight(0xffe6c4, 10, 14, 1.8); pl.position.set(C[0], Y(Hh - .6), C[1]); G.add(pl); }
     this.scene.add(G); const ring = []; for (let i = 0; i <= 96; i++) ring.push(pt(i / 96 * 2 * Math.PI, y, 1.0));
     return { y: n === 1 ? y + .16 : y + .02, H: Hh, boxes, ring, spawn: L(h * .55, 0), look: ROT };
   }

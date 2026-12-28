@@ -117,8 +117,10 @@ class Store {
   night(n) { this.mf?.night(n); this.ll.emissiveIntensity = n * 2.4; this.am.emissiveIntensity = .15 + n * .9; this.wm.emissiveIntensity = n * .45; this.opaque.emissiveIntensity = .22 + n * .9; this.sm.emissiveIntensity = n * 1.4; }
   // ---- 내부 ----
   esc(f) { const H = this.fy(f + 1) - this.fy(f), run = H * 1.732 + 2.4; return { H, run, hw: 2.1 }; }          // 30도 에스컬레이터
-  leave() { if (this.cur) { this.scene.remove(this.cur); this.cur.traverse(o => o.geometry?.dispose()); this.cur = null; } this.glM.material = this.opaque; this.f = null; }
-  enter(f) {
+  leave() { if (this.cur) { this.scene.remove(this.cur); if (this.cur !== this.c1?.G) this.cur.traverse(o => o.geometry?.dispose()); this.cur = null; } this.glM.material = this.opaque; this.f = null; }
+  // 거리와 이어지는 1층은 한 번 지으면 버리지 않는다. 문 앞을 지날 때마다 다시 지으면 그때마다 끊긴다
+  enter(f) { if (f === 1 && this.c1) { const c = this.c1; this.leave(); this.f = 1; this.cur = c.G; this.lift = c.lift; this.escs = c.escs; this.glM.material = mats().glass; this.scene.add(c.G); return c.ret; } const ret = this.make(f); if (f === 1) this.c1 = { G: this.cur, lift: this.lift, escs: this.escs, ret }; return ret; }
+  make(f) {
     this.leave(); this.f = f; const A = mats(), D = this.D.floors[f], y = this.fy(f), last = f === this.D.floors.length - 1, Hn = (last ? 5.2 : this.fy(f + 1) - y), Hh = Hn - .7, B = {}, g = (m, e) => B[m] ||= new Geo(m === 'vc' || m === 'cloth' ? { color: 3 } : {}), R = rng(f * 31 + this.kind.length * 7), boxes = [], ry = -this.ax; this.glM.material = A.glass;
     const col = (r2, g2, b) => ({ color: [r2, g2, b] }), hexc = h => ({ color: new THREE.Color(h).toArray() }), box = (m, u, h, v, w, hh, d, a = 0, ex) => { const p = this.loc(u, v); g(m).box(p[0], y + h, p[1], w, hh, d, ry + a, ex ?? (m === 'vc' || m === 'cloth' ? col(.9, .89, .86) : undefined), m === 'wood' || m === 'stone' ? .4 : 1); };
     const solid = (u, v, w, d, hh, a = 0) => { const p = this.loc(u, v); boxes.push([p[0], y + hh / 2, p[1], w / 2, hh / 2, d / 2, ry + a]); };

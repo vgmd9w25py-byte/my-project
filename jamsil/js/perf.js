@@ -38,6 +38,18 @@ export function optimize(scene) {
 export class Governor {
   constructor() { this.k = 1; this.cap = 1; this.n = this.sum = 0; this.good = 0; }
   frame(ms) { if (ms > 250) return false; this.sum += ms; if (++this.n < 40) return false; const a = this.sum / this.n; this.n = this.sum = 0;
-    if (a > 21 && this.k > .7) { this.cap = this.k * .97; this.k = Math.max(.7, this.k * (a > 34 ? .74 : .87)); this.good = 0; return true; }
+    if (a > 20.5 && this.k > .42) { this.cap = this.k * .97; this.k = Math.max(.42, this.k * (a > 34 ? .7 : .85)); this.good = 0; return true; }
     if (a < 17.4 && this.k < 1 && ++this.good > 12) { this.good = 0; const t = Math.min(1, this.k * 1.1); if (t < this.cap) { this.k = t; return true; } } return false; }
+}
+// 곧 보일 모형과 그림을 조금씩 미리 그래픽카드에 올린다. 처음 보이는 순간에 한꺼번에 올리느라 끊기는 것을 막는다
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap', 'metalnessMap', 'aoMap'];
+export class Prefetch {
+  constructor(r, scene) { this.r = r; this.L = []; scene.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && !o.isSkinnedMesh && o.geometry?.attributes.position && !Object.hasOwn(o, 'onBeforeRender')) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.updateWorldMatrix(true, false); const c = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); this.L.push([o, c.x, c.z, g.boundingSphere.radius, o.userData.lod || 1e9]); } });
+    this.rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }); this.sc = new THREE.Scene(); this.sc.matrixWorldAutoUpdate = false; this.sc.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false }); this.cam = new THREE.OrthographicCamera(); this.cam.layers.enableAll(); this.tx = new Set(); this.q = []; this.n = 0; }
+  step(p, R = 330, budget = 24000, tmax = 1) {
+    if (!this.q.length && (this.n++ % 30 === 0 || budget > 1e6)) { const near = []; this.L = this.L.filter(e => { const d = Math.hypot(e[1] - p.x, e[2] - p.z) - e[3]; if (d < Math.min(R, e[4] + 60)) { near.push([d, e[0]]); return false; } return true; }); near.sort((a, b) => a[0] - b[0]); this.q = near.map(e => e[1]); }
+    if (!this.q.length) return false; const r = this.r, old = r.getRenderTarget(), pick = []; let v = 0, t = 0;
+    while (this.q.length && v < budget && t < tmax) { const o = this.q[0]; let w = 0; for (const m of [].concat(o.material)) for (const k of MAPS) { const x = m[k]; if (x && x.image && x.version > 0 && !x.isRenderTargetTexture && !this.tx.has(x)) { if (t >= tmax) { w = 1; break; } this.tx.add(x); r.initTexture(x); t++; } } if (w) break; this.q.shift(); pick.push(o); v += o.geometry.attributes.position.count; }
+    if (pick.length) { const st = pick.map(o => [o.visible, o.frustumCulled, o.children]); pick.forEach(o => { o.visible = true; o.frustumCulled = false; o.children = []; }); this.sc.children = pick; r.setRenderTarget(this.rt); r.render(this.sc, this.cam); r.setRenderTarget(old); this.sc.children = []; pick.forEach((o, i) => { [o.visible, o.frustumCulled, o.children] = st[i]; }); } return true;
+  }
 }
