@@ -1,7 +1,8 @@
-// 실시간 시세와 체결 저장을 맡는 개인용 서버. 사용법: npm start  (휴대폰에서 보려면 HOST=0.0.0.0 npm start)
+// 실시간 시세와 체결 저장을 맡는 개인용 서버. 사용법: npm start  (인터넷이나 휴대폰에서 열려면 HOST=0.0.0.0 ACCESS_KEY=비밀번호 npm start)
 // 시세는 두 시장의 공개 API에서 읽기만 하고, 체결은 이 컴퓨터의 SQLite 파일에만 저장합니다. 실제 주문은 보내지 않습니다.
 import { readFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,24 @@ const HOST = process.env.HOST ?? '127.0.0.1';
 const REFRESH = 10 * 60_000;
 const FRESH = 3_000;
 const path = (p) => fileURLToPath(new URL(p, import.meta.url));
+
+const KEY = process.env.ACCESS_KEY ?? '';
+// 비밀번호 없이 이 컴퓨터 밖으로 여는 일을 막습니다.
+if (!['127.0.0.1', 'localhost', '::1'].includes(HOST) && KEY.length < 12) {
+  console.error('Set ACCESS_KEY (12+ characters) before listening outside this computer.');
+  process.exit(1);
+}
+const pass = createHmac('sha256', KEY).update('openline').digest('hex');
+const same = (a, b) =>
+  timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
+const entered = (req) =>
+  !KEY || same(/(?:^|; )pass=([0-9a-f]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '', pass);
+let misses = [];
+const loginPage = (
+  note = '',
+) => `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Openline</title>
+<style>body{font:17px system-ui;display:grid;place-items:center;min-height:90vh;margin:0 16px}form{display:grid;gap:12px;width:min(320px,100%)}input,button{font:inherit;height:48px;box-sizing:border-box;padding:0 12px;border-radius:8px;border:1px solid #888}button{background:#111517;color:#fff}</style>
+<form method="post" action="/login"><label for="key">비밀번호</label><input id="key" name="key" type="password" autocomplete="current-password" required autofocus><button>들어가기</button><p role="alert">${note}</p></form></html>`;
 
 mkdirSync(path('../data-private'), { recursive: true });
 const db = new DatabaseSync(process.env.DB ?? path('../data-private/fills.db'));
@@ -246,11 +265,34 @@ async function json(req) {
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
+    if (url.pathname === '/healthz') return send(res, 200, { ok: true });
+    if (KEY && req.method === 'POST' && url.pathname === '/login') {
+      misses = misses.filter((at) => Date.now() - at < 15 * 60_000);
+      if (misses.length >= 20)
+        return send(res, 429, loginPage('잠시 뒤 다시 해 주세요.'), types.html);
+      let raw = '';
+      for await (const part of req) if ((raw += part).length > 2_000) throw fail('invalid');
+      if (!same(new URLSearchParams(raw).get('key') ?? '', KEY)) {
+        misses.push(Date.now());
+        return send(res, 401, loginPage('비밀번호가 맞지 않아요.'), types.html);
+      }
+      const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+      res.writeHead(303, {
+        location: '/',
+        'set-cookie': `pass=${pass}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax${secure}`,
+      });
+      return res.end();
+    }
+    if (!entered(req))
+      return url.pathname === '/'
+        ? send(res, 200, loginPage(), types.html)
+        : send(res, 401, { error: 'login' });
     // 다른 사이트가 이용자 몰래 주문을 넣지 못하게 합니다.
     if (req.method !== 'GET') {
       const origin = req.headers.origin;
       if (
-        (origin && new URL(origin).host !== req.headers.host) ||
+        (origin &&
+          ![req.headers.host, req.headers['x-forwarded-host']].includes(new URL(origin).host)) ||
         req.headers['content-type'] !== 'application/json'
       )
         return send(res, 403, { error: 'invalid' });
