@@ -71,9 +71,16 @@ const problems = [
   ...audit(wallets.mine).map((p) => `내 지갑 ${p}`),
 ];
 // 지난번에 본 듀엣 기록이 그대로 있는지 봅니다. 체결은 더해질 뿐 바뀌거나 지워지지 않습니다.
+// 이용자가 지우라고 한 기록만 REMOVED=번호로 알립니다. 지운 번호는 남겨 두어 다시 들어오면 멈춥니다.
+const removed = { ...last?.data.removed };
+for (const id of (process.env.REMOVED ?? '').split(',').filter(Boolean))
+  removed[id] ??= new Date().toISOString();
 const now = new Map(duetDocs.map((d) => [d.id, mark(d.data)]));
+for (const id of Object.keys(removed))
+  if (now.has(id)) problems.push(`듀엣 ${id}: 이용자가 지운 기록이 다시 들어옴`);
 for (const [id, was] of Object.entries(last?.data.fills ?? {}))
-  if (!now.has(id)) problems.push(`듀엣 ${id}: 지난 검사 뒤에 사라짐`);
+  if (id in removed) continue;
+  else if (!now.has(id)) problems.push(`듀엣 ${id}: 지난 검사 뒤에 사라짐`);
   else if (now.get(id) !== was) problems.push(`듀엣 ${id}: 지난 검사 뒤에 값이 바뀜`);
 if (problems.length) stop(problems);
 
@@ -144,7 +151,7 @@ await add(`wallets/duet-prices/${at.replace(/[^0-9TZ]/g, '-')}`, {
 });
 await add(
   'wallets/duet-check/latest',
-  { at, count: now.size, fills: Object.fromEntries(now) },
+  { at, count: now.size, fills: Object.fromEntries(now), removed },
   last?.version,
 );
 await writeFile(`${out}/plan.json`, JSON.stringify({ files: files_ }));

@@ -36,7 +36,7 @@
 3. 나온 `files`를 한 번의 `db_write_files`로 저장합니다. `path` 앞에 `data/users/{내 id}/`를 붙이고 `ifVersion`이 있으면 그대로 넣습니다. 한 번에 저장되거나 하나도 저장되지 않습니다. 거절되면 1번부터 다시 합니다.
 4. 같은 모음과 `wallets/duet-prices`를 다시 읽어 `node scripts/keep.mjs --verify OUT duet.txt mine.txt check.txt prices.txt`로 비교합니다.
 
-`duet-check/latest`에는 듀엣 기록마다 지문이 있어, 지난 기록이 바뀌거나 사라지면 다음 저장이 멈춥니다.
+`duet-check/latest`에는 듀엣 기록마다 지문이 있어, 지난 기록이 바뀌거나 사라지면 다음 저장이 멈춥니다. 이용자가 직접 지우라고 한 기록만 `REMOVED=기록번호`를 붙여 한 번 실행합니다. 지운 번호는 `removed`에 남습니다.
 
 ## Polymarket만 씁니다
 
