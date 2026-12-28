@@ -126,7 +126,7 @@ export function chanceOf(yes: number | null, no: number | null) {
 function snapshot(event: MarketEvent, at: string): Quotes {
   const all: Quotes = {};
   // 시세를 받은 뒤에 끝난 이벤트는 저장된 단가로 체결하지 않습니다.
-  const open = !ended(event.e, event.c, false);
+  const open = !ended(event.e, at);
   for (const { q } of event.rows) {
     const [market, yes, no, rate, exponent] = q;
     all[quoteKey('p', market)] = {

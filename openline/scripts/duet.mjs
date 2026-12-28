@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises';
 import { quotes } from '../server/quotes.mjs';
 import { previewClose, previewOpen, replay, valueOf } from '../src/trade.ts';
 import { audit } from '../src/audit.ts';
-import { ended } from '../src/ended.ts';
 import { SHARDS } from './build-markets.mjs';
 
 const read = async (file) => JSON.parse(await readFile(file, 'utf8'));
@@ -86,10 +85,6 @@ for (const o of orders) {
       const sources = (o.sources ?? []).filter((s) => /^https:\/\//.test(s?.url) && s.title);
       if (!found) {
         no('목록에 없는 시장. npm run markets를 먼저 실행');
-        continue;
-      }
-      if (ended(found.e.e, found.e.c, true)) {
-        no('끝난 이벤트. 진행 중인 이벤트에만 투자할 수 있음');
         continue;
       }
       if (!(o.chance > 0 && o.chance < 100)) {

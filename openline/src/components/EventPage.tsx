@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Account, Target } from '../account';
 import { cent, chanceText, count, day, signedUsd, tone } from '../format';
-import { ended } from '../ended';
+import { late } from '../ended';
 import { t } from '../i18n';
 import { chanceOf, loadEvent, quoteKey, useQuotes, type MarketEvent, type Row } from '../market';
 import { askOf, replay, valueOf, type Side } from '../trade';
@@ -89,6 +89,8 @@ export function EventPage({
     name: [row.n, sideLabel(row, side)].filter(Boolean).join(' · '),
   });
   const chosen = pick && event.rows[pick.row];
+  const states = visible.map((row) => quotes[quoteKey('p', row.q[0])]).filter(Boolean);
+  const closed = states.length > 0 && states.every((q) => !q.open);
 
   return (
     <main className={pick ? 'event ordering' : 'event'}>
@@ -104,13 +106,22 @@ export function EventPage({
             </div>
             <Star on={watched} onClick={onWatch} />
           </header>
-          {ended(event.e, event.c, connected) && (
+          {closed ? (
             <p className="caution">
               {t(
                 'This event has ended. No new investments.',
                 '끝난 이벤트예요. 새로 투자할 수 없어요.',
               )}
             </p>
+          ) : (
+            late(event.e) && (
+              <p className="caution">
+                {t(
+                  'The listed end date has passed, but this is still trading. The outcome may already be known.',
+                  '적힌 종료일은 지났지만 아직 거래 중이에요. 결과가 이미 나왔을 수 있어요.',
+                )}
+              </p>
+            )
           )}
           {at && <Freshness at={at} live={connected && Date.now() - Date.parse(at) < 20_000} />}
 
