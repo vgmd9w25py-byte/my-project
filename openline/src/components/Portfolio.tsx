@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Account } from '../account';
+import { useDuet, type Account } from '../account';
 import { cent, count, percent, signedUsd, tone, usd, when } from '../format';
 import { t } from '../i18n';
 import { quoteKey, useQuotes, type Quotes } from '../market';
@@ -52,7 +52,7 @@ export const kindName = (kind: Fill['kind']) =>
       : t('Settled', '결과 확정');
 
 export function Portfolio({ account }: { account: Account }) {
-  const w = useWalletValue(account.fills);
+  const w = useWalletValue(account.fills, useDuet().marks.at(-1)?.quotes);
   const [tab, setTab] = useState<'open' | 'done' | 'all'>('open');
   const newest = [...account.fills].sort((a, b) => b.at.localeCompare(a.at));
   const done = newest.filter((f) => w.results.has(f.id));

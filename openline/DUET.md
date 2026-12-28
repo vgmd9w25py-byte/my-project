@@ -29,6 +29,15 @@
 5. 저장: `writes`의 문서를 바로, 모두 `data/users/{내 id}/wallets/{collection}/{id}`에 그대로 씁니다. 숫자를 고치지 않고, 결과가 나쁜 기록도 지우지 않습니다.
 6. 현재가와 결과 갱신: 주문 없이 `node scripts/duet.mjs state.json`을 실행하고 5번처럼 저장합니다. 끝난 시장은 자동으로 확정됩니다.
 
+## 매시간 시세 저장
+
+1. `db_list`(as_file, limit 1000)로 `wallets/duet`, `data/users/{내 id}`, `wallets/duet-check`를 읽습니다. `nextCursor`가 있으면 끝까지 읽어 한 파일로 합칩니다.
+2. `node scripts/keep.mjs OUT duet.txt mine.txt check.txt`. `ok: false`면 **아무것도 저장하지 않고** 이유를 이용자에게 알립니다. 기록을 고쳐서 통과시키지 않습니다.
+3. 나온 `files`를 한 번의 `db_write_files`로 저장합니다. `path` 앞에 `data/users/{내 id}/`를 붙이고 `ifVersion`이 있으면 그대로 넣습니다. 한 번에 저장되거나 하나도 저장되지 않습니다. 거절되면 1번부터 다시 합니다.
+4. 같은 모음과 `wallets/duet-prices`를 다시 읽어 `node scripts/keep.mjs --verify OUT duet.txt mine.txt check.txt prices.txt`로 비교합니다.
+
+`duet-check/latest`에는 듀엣 기록마다 지문이 있어, 지난 기록이 바뀌거나 사라지면 다음 저장이 멈춥니다.
+
 ## Polymarket만 씁니다
 
 Kalshi는 약관 때문에 API도 웹사이트 수집도 하지 않습니다. 필요한 접속은 `gamma-api.polymarket.com` 하나입니다.

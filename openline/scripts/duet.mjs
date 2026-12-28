@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { quotes } from '../server/quotes.mjs';
 import { previewClose, previewOpen, replay, valueOf } from '../src/trade.ts';
+import { audit } from '../src/audit.ts';
 import { ended } from '../src/ended.ts';
 import { SHARDS } from './build-markets.mjs';
 
@@ -10,6 +11,10 @@ const read = async (file) => JSON.parse(await readFile(file, 'utf8'));
 const [stateFile, ordersFile] = process.argv.slice(2);
 if (!stateFile) throw new Error('Usage: node scripts/duet.mjs state.json [orders.json]');
 const fills = (await read(stateFile)).map(({ id, data }) => ({ ...data, id }));
+// 기록이 이상하면 그 위에 더 쓰지 않습니다.
+const wrong = audit(fills);
+if (wrong.length)
+  throw new Error(`Records are inconsistent, nothing written:\n${wrong.join('\n')}`);
 const orders = (ordersFile ? await read(ordersFile) : []).map((o) => ({
   ...o,
   venue: 'p',
@@ -44,7 +49,7 @@ for (const h of before) {
   const { key, cost, ...rest } = h;
   save({
     ...rest,
-    id: `settle-${key.replace(/[^A-Za-z0-9_.-]/g, '-')}-${Date.now()}`,
+    id: `settle-${key.replace(/[^A-Za-z0-9_.-]/g, '-')}`,
     at: now(),
     kind: 'settle',
     price: q.result === h.side ? 100 : 0,
@@ -139,17 +144,22 @@ const wallet = replay(fills);
 const held = Object.fromEntries(
   wallet.holdings.filter((h) => live[keyOf(h)]).map((h) => [keyOf(h), live[keyOf(h)]]),
 );
+const unpriced = wallet.holdings.filter((h) => !held[keyOf(h)]);
 const total =
   wallet.cash + wallet.holdings.reduce((sum, h) => sum + (valueOf(h, held[keyOf(h)]) ?? h.cost), 0);
 const at = now();
-writes.push({
-  collection: 'duet-prices',
-  id: at.replace(/[^0-9TZ]/g, '-'),
-  data: {
-    at,
-    total: Math.round(total * 100) / 100,
-    cash: Math.round(wallet.cash * 100) / 100,
-    quotes: held,
-  },
-});
+const bad = audit(fills);
+if (bad.length) throw new Error(`Result is inconsistent, nothing written:\n${bad.join('\n')}`);
+// 시세가 하나라도 빠지면 자산을 어림해 남기지 않습니다.
+if (!unpriced.length)
+  writes.push({
+    collection: 'duet-prices',
+    id: at.replace(/[^0-9TZ]/g, '-'),
+    data: {
+      at,
+      total: Math.round(total * 100) / 100,
+      cash: Math.round(wallet.cash * 100) / 100,
+      quotes: held,
+    },
+  });
 console.log(JSON.stringify({ writes, refused, total, cash: wallet.cash }, null, 1));

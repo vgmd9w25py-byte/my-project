@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useDuet, type Account } from '../account';
+import { audit } from '../audit';
 import { ago, percent, signedUsd, tone, usd, when } from '../format';
 import { t } from '../i18n';
 import { START } from '../trade';
@@ -8,8 +9,10 @@ import { kindName, Storage, Switch, useWalletValue } from './Portfolio';
 /** 내 지갑과 듀엣 지갑. 돈은 따로 두고, '전체'에서는 둘을 더해 한꺼번에 보여 줍니다. */
 export function WalletPage({ account, view }: { account: Account; view: 'all' | 'mine' | 'duet' }) {
   const duet = useDuet();
-  const mine = useWalletValue(account.fills);
-  const his = useWalletValue(duet.fills, duet.marks.at(-1)?.quotes);
+  // 매시간 저장하는 시세에는 두 지갑의 보유분이 모두 들어 있습니다.
+  const latest = duet.marks.at(-1)?.quotes;
+  const mine = useWalletValue(account.fills, latest);
+  const his = useWalletValue(duet.fills, latest);
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState(30);
@@ -34,6 +37,7 @@ export function WalletPage({ account, view }: { account: Account; view: 'all' | 
   const flows = wallets
     .flatMap((x) => x.fills.map((f) => ({ ...x, f })))
     .sort((a, b) => b.f.at.localeCompare(a.f.at));
+  const wrong = wallets.flatMap((x) => audit(x.fills));
   const loading =
     (view !== 'duet' && !account.place) || (view !== 'mine' && duet.state === 'loading');
 
@@ -100,6 +104,23 @@ export function WalletPage({ account, view }: { account: Account; view: 'all' | 
                   `지금 시세가 없는 ${unpriced}건은 넣은 금액으로 계산했어요.`,
                 )}
               </p>
+            )}
+            {wrong.length > 0 ? (
+              <p className="caution" role="alert">
+                {t(
+                  `${wrong.length} record problem(s) found, so these totals may be wrong.`,
+                  `기록에서 이상한 점 ${wrong.length}건을 찾았어요. 위 금액이 틀릴 수 있어요.`,
+                )}
+              </p>
+            ) : (
+              flows.length > 0 && (
+                <p className="fine">
+                  {t(
+                    `Recalculated from all ${flows.length} records. No problems found.`,
+                    `기록 ${flows.length}건을 처음부터 다시 계산해 확인했고, 이상이 없어요.`,
+                  )}
+                </p>
+              )
             )}
           </section>
           {wallets.length > 1 && (
