@@ -9,12 +9,16 @@ import { Spark } from './Icon';
 import { problemText } from './Order';
 
 /** 지갑 전체를 지금 시세로 계산합니다. 시세가 없는 보유분은 들어간 금액으로 두고 따로 셉니다. */
-export function useWalletValue(fills: Fill[]) {
+export function useWalletValue(fills: Fill[], extra: Quotes = {}) {
   const wallet = replay(fills);
-  const { quotes, connected } = useQuotes(
+  const { quotes: base, connected } = useQuotes(
     wallet.holdings.map((h) => h.event),
     wallet.holdings.map((h) => quoteKey(h.venue, h.market)),
   );
+  // 같은 시장의 시세가 둘이면 더 늦게 받은 것을 씁니다.
+  const quotes = { ...base };
+  for (const [key, q] of Object.entries(extra))
+    if (!base[key] || base[key].at < q.at) quotes[key] = q;
   const values = new Map(
     wallet.holdings.map((h) => [h.key, valueOf(h, quotes[quoteKey(h.venue, h.market)])]),
   );
@@ -33,7 +37,7 @@ export function useWalletValue(fills: Fill[]) {
   };
 }
 
-const kindName = (kind: Fill['kind']) =>
+export const kindName = (kind: Fill['kind']) =>
   kind === 'open'
     ? t('Invested', '투자')
     : kind === 'close'
@@ -59,6 +63,7 @@ export function Portfolio({ account }: { account: Account }) {
   return (
     <main className="home portfolio">
       <h1>{t('Portfolio', '투자내역')}</h1>
+      <Whose />
       <Storage account={account} />
       {account.fills.length === 0 ? (
         <p className="empty">
@@ -183,7 +188,15 @@ export function Portfolio({ account }: { account: Account }) {
   );
 }
 
-const Figure = ({ name, value, tone = '' }: { name: string; value: string; tone?: string }) => (
+export const Figure = ({
+  name,
+  value,
+  tone = '',
+}: {
+  name: string;
+  value: string;
+  tone?: string;
+}) => (
   <div>
     <dt>{name}</dt>
     <dd className={tone}>{value}</dd>
@@ -363,4 +376,18 @@ export function Storage({ account }: { account: Account }) {
       </p>
     );
   return null;
+}
+
+/** 내 투자와 듀엣의 투자를 오갑니다. 지갑은 서로 다릅니다. */
+export function Whose({ duet = false }: { duet?: boolean }) {
+  return (
+    <nav className="whose">
+      <a href="#portfolio" aria-current={duet ? undefined : 'page'}>
+        {t('Mine', '내 투자')}
+      </a>
+      <a href="#duet" aria-current={duet ? 'page' : undefined}>
+        {t('Duet’s', '듀엣 투자')}
+      </a>
+    </nav>
+  );
 }

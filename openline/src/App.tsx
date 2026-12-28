@@ -17,6 +17,7 @@ import { replay } from './trade';
 import { Markets, type Scope } from './components/Markets';
 import { EventPage } from './components/EventPage';
 import { Portfolio } from './components/Portfolio';
+import { DuetPage } from './components/DuetPage';
 import { WalletPage } from './components/WalletPage';
 import { useWatched } from './watched';
 
@@ -148,7 +149,15 @@ export function App({ saved }: { saved: Saved }) {
               key={id}
               href={`#${id}`}
               aria-current={
-                (research ? id === 'research' : event ? id === 'home' : page === id)
+                (
+                  research
+                    ? id === 'research'
+                    : event
+                      ? id === 'home'
+                      : page === 'duet'
+                        ? id === 'portfolio'
+                        : page === id
+                )
                   ? 'page'
                   : undefined
               }
@@ -248,6 +257,8 @@ export function App({ saved }: { saved: Saved }) {
         />
       ) : page === 'portfolio' ? (
         <Portfolio account={account} />
+      ) : page === 'duet' ? (
+        <DuetPage />
       ) : page === 'wallet' ? (
         <WalletPage account={account} />
       ) : (

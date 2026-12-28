@@ -35,6 +35,20 @@ export interface Target {
 export type Problem =
   'no-quote' | 'closed' | 'too-small' | 'no-cash' | 'not-held' | 'no-size' | 'failed';
 
+/** 이 페이지의 데이터베이스와 이용자 번호. 없으면 null */
+let opened: Promise<{ db: Db; id: string } | null> | undefined;
+const openDb = () =>
+  (opened ??= (async () => {
+    const use = (window.claude as { use?: Use } | undefined)?.use;
+    if (!use) return null;
+    const [db, user] = await Promise.all([
+      use('db') as Promise<Db | null>,
+      use('user') as Promise<{ id: () => Promise<string | null> } | null>,
+    ]);
+    const id = await user?.id();
+    return db && id ? { db, id } : null;
+  })());
+
 const local = (): Fill[] => {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
@@ -80,21 +94,14 @@ export function useAccount() {
         if (!on) stop();
         return;
       }
-      const use = (window.claude as { use?: Use } | undefined)?.use;
-      const [db, user] = use
-        ? await Promise.all([
-            use('db') as Promise<Db | null>,
-            use('user') as Promise<{ id: () => Promise<string | null> } | null>,
-          ])
-        : [null, null];
-      const id = await user?.id();
+      const found = await openDb();
       if (!on) return;
-      if (!db || !id) {
+      if (!found) {
         show(local());
         setPlace('browser');
         return;
       }
-      const list = db.collection(`data/users/${id}`);
+      const list = found.db.collection(`data/users/${found.id}`);
       const slow = setTimeout(() => on && setTrouble(true), 10_000);
       stop = list.onSnapshot(
         (snap) => {
@@ -227,6 +234,62 @@ export function useAccount() {
   };
 
   return { fills, place, trouble, trade, settle, reset };
+}
+/** 듀엣이 남긴 체결. 왜 투자했는지와 그때 본 확률이 함께 있습니다. */
+export interface DuetFill extends Fill {
+  reason?: string;
+  chance?: number;
+  sources?: { title: string; url: string }[];
+  model?: string;
+}
+/** 듀엣이 시세를 확인할 때마다 남긴 자산 기록 */
+export interface Mark {
+  at: string;
+  total: number;
+  cash: number;
+  quotes: Quotes;
+}
+
+/** 듀엣의 투자 기록. 읽기만 합니다. */
+export function useDuet() {
+  const [fills, setFills] = useState<DuetFill[]>([]);
+  const [marks, setMarks] = useState<Mark[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'none'>('loading');
+  useEffect(() => {
+    let on = true;
+    const stops: (() => void)[] = [];
+    openDb().then(
+      (found) => {
+        if (!on) return;
+        if (!found) return setState('none');
+        const at = (name: string) => found.db.collection(`data/users/${found.id}/wallets/${name}`);
+        stops.push(
+          at('duet').onSnapshot(
+            (snap) => {
+              setFills(snap.docs.map((d) => ({ ...(d.data() as unknown as DuetFill), id: d.id })));
+              if (!snap.metadata.fromCache) setState('ready');
+            },
+            () => setState('failed'),
+          ),
+          at('duet-prices').onSnapshot(
+            (snap) =>
+              setMarks(
+                snap.docs
+                  .map((d) => d.data() as unknown as Mark)
+                  .sort((a, b) => a.at.localeCompare(b.at)),
+              ),
+            () => setState('failed'),
+          ),
+        );
+      },
+      () => on && setState('failed'),
+    );
+    return () => {
+      on = false;
+      stops.forEach((stop) => stop());
+    };
+  }, []);
+  return { fills, marks, state };
 }
 export type Account = ReturnType<typeof useAccount>;
 export type { Quotes };
