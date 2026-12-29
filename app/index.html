@@ -1260,18 +1260,25 @@ function drawFacts(){
    <div class="dt">${esc(x.free||'')}</div>
    <div>${out?`<span class="dd">${n}일 뒤</span>`:'<span class="done">이미 풀림</span>'}</div>
    <div class="sh">${sh(x.shares)}</div>
-   <div class="st">${esc(x.part||'')} 몫 · ${x.days?`${x.days}일 묶임`:'묶임 없음'}`
+   <div class="st">합병 주식의 ${esc(x.part||'')}`
    +(has(x.note)?` — ${esc(x.note)}`:'')+`</div></div>`}).join('')+'</div>';
 
  const tot=left.reduce((a,x)=>a+(+x.shares||0),0);
  const so=(d.shares||[]).slice(-1)[0];
  LN.innerHTML=(lk.closed?`<b>${esc(lk.event||'')}</b>${josa(lk.event)} ${kAuto(lk.closed)}에 끝나면서 `
-   +`${sh(lk.total)}가 나갔고, 셋으로 쪼개 묶였어요. `:'')
+   +`${sh(lk.total)}가 나갔고, 셋으로 나뉘어 묶였어요. `:'')
   +(tot>0?`아직 묶여 있는 건 <b>${sh(tot)}</b>`
     +(so&&so.n?` — 전체 주식의 <b>${f(tot/+so.n*100,1)}%</b>입니다.`:'입니다.'):'다 풀렸어요.')
   +`<br><b>풀린다고 다 파는 건 아닙니다.</b> 풀린 뒤 실제로 얼마나 나왔는지는 `
   +`따로 확인해야 해요.`
+  +(has(lk.gross)&&has(lk.withheld)?`<br><span class="dim">합병 대가 ${sh(lk.gross)} 중 `
+    +`${sh(lk.withheld)}는 세금으로 떼어 재판매 등록분은 ${sh(lk.total)}입니다.</span>`:'')
   +(has(lk.src)?`<br><span class="dim">출처 ${esc(lk.src)}</span>`:'');
+
+ const bw=d.basisWarn;
+ if(bw&&bw.on)L.insertAdjacentHTML('beforeend',
+  `<div class="bad" style="margin-top:12px"><b>${esc(bw.title||'')}</b>${esc(bw.body||'')}`
+  +(has(bw.src)?`<br><span class="dim">${esc(bw.src)}</span>`:'')+`</div>`);
 
  /* 희석 */
  const ss=Array.isArray(d.shares)?d.shares:[];
