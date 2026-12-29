@@ -401,39 +401,63 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  </details></div>
 
 <div id="bookPane" hidden>
- <div class="bad" id="iexWarn" hidden></div>
+ <section><h2>숨은 주문이 있었나</h2>
+  <div class="panel" id="rfTop"></div>
+  <p class="s" id="rfNote"></p>
+ </section>
 
- <section><h2>한 가격에 몇 번이나 다시 채웠나</h2>
+ <section><h2>어느 가격에서</h2>
+  <div class="scroll"><table id="rfPx"><thead><tr><th>가격</th><th>쪽</th><th>묶음</th><th>주식 수</th><th>그 가격 거래 중</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="rfPxNote"></p>
+ </section>
+
+ <section><h2>가장 뚜렷한 묶음</h2>
+  <div class="scroll"><table id="rfCl"><thead><tr><th>시각</th><th>가격</th><th>한 건</th><th>번</th><th>합계</th><th>걸린 시간</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="rfClNote"></p>
+ </section>
+
+ <section><h2>평소와 견주면</h2>
+  <div class="cards4" id="rfBase"></div>
+  <p class="s" id="rfBaseNote"></p>
+ </section>
+
+ <details class="fold" id="iexFold"><summary>IEX 표본 — 전체의 2~3%, 지금은 멈춤</summary>
+  <section>
+<div class="bad" id="iexWarn" hidden></div>
+
+  <section><h3>한 가격에 몇 번이나 다시 채웠나</h3>
   <div class="scroll"><table id="refT"><thead><tr><th>가격</th><th>쪽</th><th>되채움</th><th>되채운 양</th><th>체결</th></tr></thead><tbody></tbody></table></div>
   <p class="s" id="refNote"></p>
  </section>
 
- <section><h2>걸고, 거두고, 체결되고</h2>
+  <section><h3>걸고, 거두고, 체결되고</h3>
   <div class="cards4" id="flowSum"></div>
   <div class="panel" style="margin-top:10px"><div id="flowBar"></div></div>
   <p class="s" id="flowNote2"></p>
  </section>
 
- <section><h2>호가가 얼마나 두꺼웠나</h2>
+  <section><h3>호가가 얼마나 두꺼웠나</h3>
   <div class="panel"><div id="depth"></div></div>
   <p class="s" id="depthNote"></p>
  </section>
 
- <section><h2>큰 주문은 체결됐나, 거둬졌나</h2>
+  <section><h3>큰 주문은 체결됐나, 거둬졌나</h3>
   <div class="cards4" id="restSum"></div>
   <div class="scroll"><table id="restT"><thead><tr><th>시각</th><th>쪽</th><th>가격</th><th>수량</th><th>체결</th><th>끝</th></tr></thead><tbody></tbody></table></div>
   <p class="s" id="restNote"></p>
  </section>
 
- <section><h2>USAR만 그런가, 업종이 그런가</h2>
+  <section><h3>USAR만 그런가, 업종이 그런가</h3>
   <div class="scroll"><table id="peerT"><thead><tr><th>종목</th><th>종가</th><th>등락</th><th>거래량</th><th>USAR와 차이</th></tr></thead><tbody></tbody></table></div>
   <p class="s" id="peerNote"></p>
  </section>
 
- <section><h2>이 자료는 믿을 만한가</h2>
+  <section><h3>이 자료는 믿을 만한가</h3>
   <div class="scroll"><table id="chkT"><thead><tr><th>검사</th><th>결과</th><th>내용</th></tr></thead><tbody></tbody></table></div>
   <p class="s" id="chkNote"></p>
  </section>
+  </section>
+ </details>
 </div>
 
 <div id="recPane" hidden>
@@ -662,7 +686,7 @@ function save(next,ok){
  return db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,lastIso:st.lastIso,fx:st.fx,fxAt:st.fxAt,trades:st.trades,cash:st.cash})
   .then(()=>true,()=>false)}
 
-const TABS=[['tod','오늘'],['live','장중'],['map','물량'],['book','호가'],['rec','기록'],['sim','모의']];
+const TABS=[['tod','오늘'],['live','장중'],['map','물량'],['book','되채움'],['rec','기록'],['sim','모의']];
 document.querySelector('nav .wrap').innerHTML=TABS.map(([i,n])=>
  `<button role="tab" id="t-${i}" aria-controls="${i}Pane">${n}</button>`).join('');
 function show(t){tab=TABS.some(x=>x[0]===t)?t:'tod';
