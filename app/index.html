@@ -320,10 +320,29 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
 .lk .r .done{font-size:11.5px;color:var(--dim)}
 .dil{display:grid;gap:5px;margin-top:4px}
 .dil .b{display:grid;grid-template-columns:76px 1fr auto;gap:9px;align-items:center;font-size:12px}
-.dil .b i{display:block;height:13px;border-radius:0 3px 3px 0;background:var(--dim);min-width:2px}
-.dil .b.now i{background:var(--put)}
+.dil .b i{display:block;height:13px;border-radius:0 3px 3px 0;background:var(--put);
+ opacity:.42;min-width:3px}
+.dil .b.now i{opacity:1}
 .dil .b .q{font-family:var(--mono);color:var(--dim)}
 .dil .b .n{font-family:var(--mono);font-size:12px;text-align:right;white-space:nowrap}
+
+/* 유지 구간 환산 */
+.rg{display:grid;gap:4px}
+.rg .h,.rg .r{display:grid;grid-template-columns:86px 1fr 62px 62px;gap:8px;align-items:center}
+.rg .h{font-size:11px;color:var(--dim);padding-bottom:3px;border-bottom:1px solid var(--line)}
+.rg .h b{font-weight:500;text-align:right}
+.rg .h b:first-of-type{text-align:left}
+.rg .r{padding:5px 0;font-size:12.5px}
+.rg .r.now{font-weight:650}
+.rg .r .sp{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.rg .r.now .sp{color:var(--ink)}
+.rg .r .tr{height:14px;background:var(--line);border-radius:3px;overflow:hidden;position:relative}
+.rg .r .tr i{display:block;height:100%;background:var(--put);opacity:.4;border-radius:3px}
+.rg .r.now .tr i{opacity:1}
+.rg .r .tr s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);text-decoration:none}
+.rg .r .px,.rg .r .eq{font-family:var(--mono);text-align:right;font-size:12.5px}
+.rg .r .eq{font-weight:650}
+.rg .r .px{color:var(--dim)}
 </style></head><body>
 
 <div class="tape"><div class="wrap">
@@ -400,6 +419,17 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  <section><h2>주식 수가 얼마나 늘었나</h2>
   <div id="dil"></div>
   <p class="s" id="dilNote"></p>
+ </section>
+
+ <section><h2>예전 가격을 지금 주식 수로 옮기면</h2>
+  <div id="rg"></div>
+  <p class="s" id="rgNote"></p>
+ </section>
+
+ <section><h2>4분기에 빠진 건 희석 때문이 아닙니다</h2>
+  <div class="cards4" id="rr"></div>
+  <ul class="bul" id="rrWhy"></ul>
+  <p class="s" id="rrNote"></p>
  </section>
 
  <details class="fold" id="faFold"><summary>공시에서 가져온 나머지 — 증자 · 5% 주주 · 내부자</summary>
@@ -1155,8 +1185,61 @@ const DIRA={'지지':['y','✓'],'반박':['n','✗'],'모름':['q','?']};
 
 /* 공시에서 그대로 옮겨 온 값입니다. 추정이 아니라서 등급이 다릅니다. */
 const DAY=86400000;
+/* 받침이 있으면 '이', 없으면 '가'. 이름이 자료에서 오니 붙여서 씁니다. */
+function josa(w,a='이',b='가'){const t=String(w||'').trim();if(!t)return '';
+ const c=t.charCodeAt(t.length-1);
+ if(c>=0xAC00&&c<=0xD7A3)return (c-0xAC00)%28?a:b;
+ return /[0-9A-Za-z]$/.test(t)?b:a}
 function dday(ymd){const t=inst(ymd+'T00:00:00-05:00');if(!t)return null;
  return Math.ceil((t.getTime()-Date.now())/DAY)}
+
+/* 주식 수가 늘어서, 예전 주가를 그대로 견주면 오해가 생겨요.
+   회사 값(시총)으로 바꾼 뒤 지금 주식 수로 다시 나눠 같은 잣대로 놓습니다. */
+function drawRegime(){
+ const d=st.facts,R=$('rg'),RN=$('rgNote'),C=$('rr'),W=$('rrWhy'),CN=$('rrNote');
+ const rg=d&&d.regimes&&Array.isArray(d.regimes.list)?d.regimes.list:[];
+ const now=d&&+d.nowShares>0?+d.nowShares:SHARES_OUT;
+ const spot=shown();
+ if(!rg.length){R.innerHTML='<p class="nil">구간 자료가 아직 없어요.</p>';
+  RN.textContent='';C.innerHTML='';W.innerHTML='';CN.textContent='';return}
+
+ const rows=rg.map(x=>({...x,cap:(+x.px||0)*(+x.sh||0),eq:(+x.px||0)*(+x.sh||0)/now}));
+ const nowCap=isFinite(spot)&&spot>0?spot*now:null;
+ if(nowCap)rows.push({span:'지금',px:spot,sh:now,cap:nowCap,eq:spot,now:true});
+ const mx=Math.max(...rows.map(x=>x.cap),1);
+
+ R.innerHTML='<div class="rg"><div class="h"><b>구간</b><b>회사 값</b><b>당시가</b><b>환산</b></div>'
+  +rows.map(x=>`<div class="r${x.now?' now':''}">
+   <span class="sp">${esc(x.span||'')}${x.est?' *':''}</span>
+   <span class="tr"><i style="width:${x.cap/mx*100}%"></i>`
+   +(nowCap&&!x.now?`<s style="left:${Math.min(99.5,nowCap/mx*100)}%"></s>`:'')+`</span>
+   <span class="px">$${f(x.px,x.px<10?2:1)}</span>
+   <span class="eq">$${f(x.eq,2)}</span></div>`).join('')+'</div>';
+
+ const hi=rows.filter(x=>!x.now).reduce((a,b)=>b.cap>((a||{}).cap||0)?b:a,null);
+ RN.innerHTML='<b>환산</b>은 그때의 회사 값을 <b>지금 주식 수로 나눈 값</b>이에요. '
+  +'같은 잣대로 놓아야 견줄 수 있습니다.'
+  +(hi?`<br>제일 높았던 유지 구간은 <b>${esc(hi.span)}</b>, 회사 값 <b>$${f(hi.cap/1e9,2)}B</b> — `
+    +`지금 주식 수로는 <b>$${f(hi.eq,2)}</b>입니다.`:'')
+  +(nowCap?`<br>세로선이 <b>지금 회사 값 $${f(nowCap/1e9,2)}B</b>입니다.`:'')
+  +(d.regimes.note?`<br><span class="dim">${esc(d.regimes.note)}</span>`:'')
+  +'<br><b>환산가는 그 값으로 돌아간다는 뜻이 아닙니다.</b> 같은 회사 값이면 '
+  +'지금은 주가가 얼마가 되는지를 보여줄 뿐이에요.';
+
+ const rr=d.reRate;
+ if(!rr){C.innerHTML='';W.innerHTML='';CN.textContent='';return}
+ const capD=(+rr.capTo-+rr.capFrom)/+rr.capFrom*100,
+  shD=(+rr.shTo-+rr.shFrom)/+rr.shFrom*100;
+ C.innerHTML=[['회사 값',f(capD,0)+'%','down'],['주식 수','+'+f(shD,0)+'%','up'],
+  [esc(rr.from)+' 시총','$'+f(+rr.capFrom/1e9,2)+'B',''],
+  [esc(rr.to)+' 시총','$'+f(+rr.capTo/1e9,2)+'B','']]
+  .map(([k,v,c])=>`<div class="c"><h4>${k}</h4><div class="v ${c}">${v}</div></div>`).join('');
+ W.innerHTML=(Array.isArray(rr.why)?rr.why:[]).map(x=>
+  `<li><b>${esc(kAuto(x.at))}</b> — ${esc(x.what||'')}</li>`).join('');
+ CN.innerHTML=esc(rr.note||'')
+  +'<br><b>이게 중요한 이유</b>는, 희석으로 빠진 값은 주식 수가 그대로면 멈추지만 '
+  +'<b>판단이 바뀌어 빠진 값은 판단이 다시 바뀌어야 돌아오기</b> 때문이에요.';
+}
 
 function drawFacts(){
  const d=st.facts;
@@ -1182,7 +1265,7 @@ function drawFacts(){
 
  const tot=left.reduce((a,x)=>a+(+x.shares||0),0);
  const so=(d.shares||[]).slice(-1)[0];
- LN.innerHTML=(lk.closed?`<b>${esc(lk.event||'')}</b>가 ${kAuto(lk.closed)}에 끝나면서 `
+ LN.innerHTML=(lk.closed?`<b>${esc(lk.event||'')}</b>${josa(lk.event)} ${kAuto(lk.closed)}에 끝나면서 `
    +`${sh(lk.total)}가 나갔고, 셋으로 쪼개 묶였어요. `:'')
   +(tot>0?`아직 묶여 있는 건 <b>${sh(tot)}</b>`
     +(so&&so.n?` — 전체 주식의 <b>${f(tot/+so.n*100,1)}%</b>입니다.`:'입니다.'):'다 풀렸어요.')
@@ -2023,7 +2106,7 @@ function drawAuto(){
   `다른 종목을 집어 왔을 수 있습니다.`}
 
 function draw(){settle();drawTape();
- drawChart();drawNow();drawScore();drawSup();drawFacts();drawRead();drawBook();drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
+ drawChart();drawNow();drawScore();drawSup();drawFacts();drawRegime();drawRead();drawBook();drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
 
 // 만기가 지난 내 포지션은 내재가치로 자동 정산합니다. 듀엣 지갑은 듀엣이 직접 정리합니다.
 function settle(){
