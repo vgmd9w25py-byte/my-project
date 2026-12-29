@@ -269,6 +269,61 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  th,td{padding:6px 6px}
 }
 @media(prefers-reduced-motion:no-preference){.pos,.panel{transition:border-color .15s}}
+
+/* 판독 — 가정과 증거 */
+.hyp{display:grid;gap:8px;margin-top:12px}
+.hyp .h{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;
+ padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.hyp .h.win{border-color:var(--ink);background:var(--card)}
+.hyp .h .nm{font-weight:650;font-size:14px}
+.hyp .h .nm s{display:block;font-weight:400;font-size:12px;color:var(--dim);
+ text-decoration:none;margin-top:2px}
+.hyp .h .sc{font-family:var(--mono);font-size:19px;font-weight:600;text-align:right}
+.hyp .h .tr{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.hyp .h .tr i{display:block;height:100%;border-radius:3px;background:var(--dim)}
+.hyp .h.win .tr i{background:var(--ink)}
+.hyp .h .ct{grid-column:1/-1;font-size:11.5px;color:var(--dim);font-family:var(--mono)}
+
+.gr{display:inline-block;font-size:10.5px;font-weight:650;padding:1px 6px;border-radius:5px;
+ border:1px solid currentColor;white-space:nowrap}
+.gr.g1{color:var(--up)}        /* 결정적 — 이름이 나온 공시 */
+.gr.g2{color:var(--ink)}       /* 정황 — 익명이지만 전부 */
+.gr.g3{color:var(--dim)}       /* 약함 — 표본·추론 */
+
+.evg{margin-top:10px}
+.evg>h4{font-size:12.5px;color:var(--dim);font-weight:600;margin:14px 0 6px;
+ display:flex;align-items:center;gap:7px}
+.evg>h4 em{font-style:normal;font-weight:400;font-size:11.5px}
+.ev{display:grid;grid-template-columns:auto 1fr;gap:3px 9px;padding:9px 11px;margin-bottom:6px;
+ border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.ev .ar{font-family:var(--mono);font-size:14px;font-weight:700;line-height:1.3}
+.ev .ar.y{color:var(--up)}
+.ev .ar.n{color:var(--put)}
+.ev .ar.q{color:var(--dim)}
+.ev .nm{font-weight:600;font-size:13.5px}
+.ev .vl{grid-column:2;font-family:var(--mono);font-size:13px}
+.ev .vl b{font-weight:650}
+.ev .vl u{text-decoration:none;color:var(--dim);font-size:11.5px}
+.ev .nt{grid-column:2;font-size:12px;color:var(--dim);line-height:1.55}
+.ev .mt{grid-column:2;font-size:11px;color:var(--dim);font-family:var(--mono);
+ display:flex;flex-wrap:wrap;gap:4px 9px}
+
+/* 락업 달력 · 희석 */
+.lk{display:grid;gap:8px}
+.lk .r{display:grid;grid-template-columns:auto 1fr auto;gap:3px 11px;align-items:center;
+ padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.lk .r.left{border-color:var(--put);border-width:1.5px;background:var(--card)}
+.lk .r .dt{font-family:var(--mono);font-size:14px;font-weight:650}
+.lk .r .sh{font-family:var(--mono);font-size:15px;font-weight:600;text-align:right;white-space:nowrap}
+.lk .r .st{grid-column:1/-1;font-size:12px;color:var(--dim);line-height:1.55}
+.lk .r .dd{font-family:var(--mono);font-size:11.5px;font-weight:650;color:var(--put)}
+.lk .r .done{font-size:11.5px;color:var(--dim)}
+.dil{display:grid;gap:5px;margin-top:4px}
+.dil .b{display:grid;grid-template-columns:76px 1fr auto;gap:9px;align-items:center;font-size:12px}
+.dil .b i{display:block;height:13px;border-radius:0 3px 3px 0;background:var(--dim);min-width:2px}
+.dil .b.now i{background:var(--put)}
+.dil .b .q{font-family:var(--mono);color:var(--dim)}
+.dil .b .n{font-family:var(--mono);font-size:12px;text-align:right;white-space:nowrap}
 </style></head><body>
 
 <div class="tape"><div class="wrap">
@@ -337,6 +392,35 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  </section></div>
 
 <div id="mapPane" hidden>
+ <section><h2>묶여 있는 물량이 언제 풀리나</h2>
+  <div id="lk"></div>
+  <p class="s" id="lkNote"></p>
+ </section>
+
+ <section><h2>주식 수가 얼마나 늘었나</h2>
+  <div id="dil"></div>
+  <p class="s" id="dilNote"></p>
+ </section>
+
+ <details class="fold" id="faFold"><summary>공시에서 가져온 나머지 — 증자 · 5% 주주 · 내부자</summary>
+  <section><h3>12월 증자</h3>
+   <div class="cards4" id="ofr"></div>
+   <p class="s" id="ofrNote"></p>
+  </section>
+  <section><h3>5% 넘는 주주</h3>
+   <div class="scroll"><table id="hld"><thead><tr><th>누구</th><th>지분</th><th>주식 수</th><th>성격</th><th>흐름</th></tr></thead><tbody></tbody></table></div>
+   <p class="s" id="hldNote"></p>
+  </section>
+  <section><h3>내부자 매매 (Form 4)</h3>
+   <div class="scroll"><table id="ins"><thead><tr><th>날짜</th><th>누구</th><th></th><th>주식 수</th><th>가격</th></tr></thead><tbody></tbody></table></div>
+   <p class="s" id="insNote"></p>
+  </section>
+  <section><h3>현금과 소진</h3>
+   <div class="cards4" id="csh"></div>
+   <p class="s" id="cshNote"></p>
+  </section>
+ </details>
+
  <section><h2>가격대별 물량</h2>
   <div class="scroll"><table id="bands"><thead><tr>
    <th>가격대</th><th>주식 거래량</th><th>산 쪽</th><th>판 쪽</th><th>모름</th>
@@ -401,25 +485,48 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  </details></div>
 
 <div id="bookPane" hidden>
- <section><h2>숨은 주문이 있었나</h2>
+ <section><h2>지금 누가, 무엇을 하고 있나</h2>
+  <div class="panel" id="rdTop"></div>
+  <div class="hyp" id="rdHyp"></div>
+  <p class="s" id="rdNote"></p>
+ </section>
+
+ <section><h2>증거</h2>
+  <p class="s" id="rdLead"></p>
+  <div id="rdEv"></div>
+ </section>
+
+ <section><h2>이 판단을 뒤집을 것</h2>
+  <ul class="bul" id="rdFlip"></ul>
+  <p class="s" id="rdFlipNote"></p>
+ </section>
+
+ <section><h2>아직 못 구한 자료</h2>
+  <div class="scroll"><table id="rdMiss"><thead><tr><th>무엇</th><th>왜 필요한가</th><th>어디서</th></tr></thead><tbody></tbody></table></div>
+ </section>
+
+ <details class="fold" id="rfFold"><summary>증거 하나 더 — 숨은 주문 되채움</summary>
+ <section><h3>숨은 주문이 있었나</h3>
   <div class="panel" id="rfTop"></div>
   <p class="s" id="rfNote"></p>
  </section>
 
- <section><h2>어느 가격에서</h2>
+ <section><h3>어느 가격에서</h3>
   <div class="scroll"><table id="rfPx"><thead><tr><th>가격</th><th>쪽</th><th>묶음</th><th>주식 수</th><th>그 가격 거래 중</th></tr></thead><tbody></tbody></table></div>
   <p class="s" id="rfPxNote"></p>
  </section>
 
- <section><h2>가장 뚜렷한 묶음</h2>
+ <section><h3>가장 뚜렷한 묶음</h3>
   <div class="scroll"><table id="rfCl"><thead><tr><th>시각</th><th>가격</th><th>한 건</th><th>번</th><th>합계</th><th>걸린 시간</th></tr></thead><tbody></tbody></table></div>
   <p class="s" id="rfClNote"></p>
  </section>
 
- <section><h2>평소와 견주면</h2>
+ <section><h3>평소와 견주면</h3>
   <div class="cards4" id="rfBase"></div>
   <p class="s" id="rfBaseNote"></p>
  </section>
+
+ </details>
 
  <details class="fold" id="iexFold"><summary>IEX 표본 — 전체의 2~3%, 지금은 멈춤</summary>
   <section>
@@ -578,7 +685,7 @@ const parseKey=k=>{const p=String(k).split(' ');
  return p.length===4&&p[0]==='USAR'&&/^\d{4}-\d\d-\d\d$/.test(p[1])&&+p[2]>0&&(p[3]==='call'||p[3]==='put')
   ?{exp:p[1],k:+p[2],type:p[3]}:null};
 
-let st={last:null,lastAt:'',lastIso:'',fx:0,fxAt:'',mine:null,live:null,sLive:{},iex:{},score:null,reject:null,auto:true,calls:0,sup:{},supDay:'',check:{},tlI:0,quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
+let st={last:null,lastAt:'',lastIso:'',fx:0,fxAt:'',mine:null,live:null,sLive:{},read:{},facts:null,iex:{},score:null,reject:null,auto:true,calls:0,sup:{},supDay:'',check:{},tlI:0,quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
  trades:[],cash:START,duet:{cash:START,trades:[]}};
 const why=t=>{
  if(!t||!t.reason)return '';
@@ -686,7 +793,7 @@ function save(next,ok){
  return db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,lastIso:st.lastIso,fx:st.fx,fxAt:st.fxAt,trades:st.trades,cash:st.cash})
   .then(()=>true,()=>false)}
 
-const TABS=[['tod','오늘'],['live','장중'],['map','물량'],['book','되채움'],['rec','기록'],['sim','모의']];
+const TABS=[['tod','오늘'],['live','장중'],['map','물량'],['book','판독'],['rec','기록'],['sim','모의']];
 document.querySelector('nav .wrap').innerHTML=TABS.map(([i,n])=>
  `<button role="tab" id="t-${i}" aria-controls="${i}Pane">${n}</button>`).join('');
 function show(t){tab=TABS.some(x=>x[0]===t)?t:'tod';
@@ -1034,6 +1141,189 @@ const dayFlip=(tl,i)=>i===0||kDay(tl[i].t0)!==kDay(tl[i-1].t0);
 
 /* PC 수집기가 IEX 원본에서 뽑아 둔 것. 거래소 한 곳의 자료라 전체 시장이 아닙니다.
    그 점을 화면 맨 위에 늘 적습니다. 앱은 읽기만 하고 해석을 새로 만들지 않아요. */
+/* 세력이 무엇을 하는지는 체결 기록만으로는 증명되지 않아요. 이름이 나오는 건 공시뿐입니다.
+   그래서 가정을 넷으로 두고, 증거를 등급으로 나눠 어느 쪽이 더 받쳐지는지만 봅니다. */
+const HYP={acc:['모으고 있다','조용히 물량을 쌓는 쪽이 있다'],
+ dis:['넘기고 있다','들고 있던 쪽이 개인에게 넘긴다'],
+ pro:['차익 실현 중','싸게 산 쪽이 이익을 거둬들인다'],
+ beta:['업종 흐름','특정 주체 없이 희토류 전체가 움직였다']};
+const GR={'결정적':['g1','이름과 수량이 나온 공시'],
+ '정황':['g2','익명이지만 전 거래소'],
+ '약함':['g3','표본이거나 추론']};
+const grCls=v=>(GR[String(v||'')]||GR['약함'])[0];
+const DIRA={'지지':['y','✓'],'반박':['n','✗'],'모름':['q','?']};
+
+/* 공시에서 그대로 옮겨 온 값입니다. 추정이 아니라서 등급이 다릅니다. */
+const DAY=86400000;
+function dday(ymd){const t=inst(ymd+'T00:00:00-05:00');if(!t)return null;
+ return Math.ceil((t.getTime()-Date.now())/DAY)}
+
+function drawFacts(){
+ const d=st.facts;
+ const L=$('lk'),LN=$('lkNote'),D=$('dil'),DN=$('dilNote'),O=$('ofr'),ON=$('ofrNote'),
+  H=$('hld').tBodies[0],HN=$('hldNote'),I=$('ins').tBodies[0],IN=$('insNote'),
+  C=$('csh'),CN=$('cshNote');
+ if(!d){L.innerHTML='<p class="nil">공시 자료가 아직 없어요.</p>';
+  D.innerHTML='';O.innerHTML='';C.innerHTML='';LN.textContent='';DN.textContent='';
+  H.innerHTML='<tr><td colspan="5" class="nil">자료 없음</td></tr>';
+  I.innerHTML='<tr><td colspan="5" class="nil">자료 없음</td></tr>';return}
+
+ /* 락업 */
+ const lk=d.lock||{},legs=Array.isArray(lk.legs)?lk.legs:[];
+ const left=legs.filter(x=>String(x.state||'')!=='풀림');
+ L.innerHTML='<div class="lk">'+legs.map(x=>{
+  const n=dday(x.free),out=n!==null&&n>0;
+  return `<div class="r${out?' left':''}">
+   <div class="dt">${esc(x.free||'')}</div>
+   <div>${out?`<span class="dd">${n}일 뒤</span>`:'<span class="done">이미 풀림</span>'}</div>
+   <div class="sh">${sh(x.shares)}</div>
+   <div class="st">${esc(x.part||'')} 몫 · ${x.days?`${x.days}일 묶임`:'묶임 없음'}`
+   +(has(x.note)?` — ${esc(x.note)}`:'')+`</div></div>`}).join('')+'</div>';
+
+ const tot=left.reduce((a,x)=>a+(+x.shares||0),0);
+ const so=(d.shares||[]).slice(-1)[0];
+ LN.innerHTML=(lk.closed?`<b>${esc(lk.event||'')}</b>가 ${kAuto(lk.closed)}에 끝나면서 `
+   +`${sh(lk.total)}가 나갔고, 셋으로 쪼개 묶였어요. `:'')
+  +(tot>0?`아직 묶여 있는 건 <b>${sh(tot)}</b>`
+    +(so&&so.n?` — 전체 주식의 <b>${f(tot/+so.n*100,1)}%</b>입니다.`:'입니다.'):'다 풀렸어요.')
+  +`<br><b>풀린다고 다 파는 건 아닙니다.</b> 풀린 뒤 실제로 얼마나 나왔는지는 `
+  +`따로 확인해야 해요.`
+  +(has(lk.src)?`<br><span class="dim">출처 ${esc(lk.src)}</span>`:'');
+
+ /* 희석 */
+ const ss=Array.isArray(d.shares)?d.shares:[];
+ const mx=Math.max(...ss.map(x=>+x.n||0),1);
+ D.innerHTML='<div class="dil">'+ss.map((x,k)=>{
+  const prev=k>0?+ss[k-1].n:null,up=prev?(+x.n-prev)/prev*100:null;
+  return `<div class="b${k===ss.length-1?' now':''}">
+   <span class="q">${esc(String(x.at||'').slice(0,7))}${x.est?' *':''}</span>
+   <i style="width:${(+x.n||0)/mx*100}%"></i>
+   <span class="n">${f((+x.n||0)/1e6,1)}M`
+   +(up!==null?` <span class="dim">+${f(up,0)}%</span>`:'')+`</span></div>`}).join('')+'</div>';
+ if(ss.length>1){
+  const a=+ss[0].n,b=+ss[ss.length-1].n;
+  DN.innerHTML=`${esc(String(ss[0].at).slice(0,7))} ${f(a/1e6,1)}M → `
+   +`${esc(String(ss[ss.length-1].at).slice(0,7))} <b>${f(b/1e6,1)}M</b> — `
+   +`<b>${f(b/a,1)}배</b>가 됐어요. 주식 수가 늘면 같은 회사 가치라도 한 주 값은 내려갑니다. `
+   +`<span class="dim">* 표시는 12월 증자분을 더한 값입니다.</span>`}
+
+ /* 증자 */
+ const o=d.offer||{};
+ O.innerHTML=[['발행가',has(o.px)?'$'+f(o.px,2):null],['주식 수',has(o.shares)?f(o.shares/1e6,1)+'M':null],
+  ['조달액',has(o.gross)?'$'+f(o.gross/1e6,0)+'M':null],
+  ['직전 종가 대비',has(o.discPct)?'-'+f(o.discPct,0)+'%':null]]
+  .map(([k,v])=>`<div class="c"><h4>${k}</h4><div class="v">${v||'<span class="nil">—</span>'}</div></div>`).join('');
+ ON.innerHTML=(has(o.date)?`${kAuto(o.date)} · ${esc(o.kind||'')}. `:'')
+  +(has(o.prev)?`직전 종가 $${f(o.prev,2)}에서 <b>$${f(o.px,2)}</b>에 찍었어요. `:'')
+  +(has(o.net)?`수수료를 빼고 회사가 받은 돈은 <b>$${f(o.net/1e6,0)}M</b>입니다. `:'')
+  +(has(o.agent)?`<span class="dim">${esc(o.agent)}</span>`:'');
+
+ /* 5% 주주 */
+ const hl=Array.isArray(d.holders)?d.holders:[];
+ H.innerHTML=hl.length?hl.map(x=>{
+  const dn=String(x.dir||'')==='줄임';
+  return `<tr><td>${esc(x.who||'')}</td>
+   <td class="num ${dn?'down':'up'}">${nn(x.pct,1,'%')}</td>
+   <td class="num">${sh(x.sh)}</td><td class="dim">${esc(x.kind||'')}</td>
+   <td class="${dn?'down':'up'}">${esc(x.dir||'')}`
+   +(has(x.was)?` <span class="dim">${f(x.was,1)}% →</span>`:'')+`</td></tr>`}).join('')
+  :'<tr><td colspan="5" class="dim">자료 없음</td></tr>';
+ HN.innerHTML='<b>13G는 5% 아래로 내려가면 보고 의무가 없어집니다.</b> '
+  +'표에서 사라졌다고 다 판 게 아니고, 5% 밑으로 줄였다는 뜻이에요.';
+
+ /* 내부자 */
+ const ins=Array.isArray(d.insider)?d.insider:[];
+ I.innerHTML=ins.length?ins.map(x=>{
+  const buy=String(x.act||'')==='매수';
+  return `<tr><td class="num">${esc(String(x.at||'').slice(5))}</td>
+   <td>${esc(x.who||'')}<br><span class="dim" style="font-size:11px">${esc(x.rel||'')}</span></td>
+   <td class="${buy?'up':'down'}">${esc(x.act||'')}</td>
+   <td class="num ${buy?'up':'down'}">${buy?'+':'-'}${sh(x.sh).replace('주','')}</td>
+   <td class="num">${has(x.px)?'$'+f(x.px,2):'—'}</td></tr>`}).join('')
+  :'<tr><td colspan="5" class="dim">자료 없음</td></tr>';
+ IN.innerHTML='<b>이름과 수량과 가격이 적혀 나오는 유일한 자료입니다.</b> '
+  +'체결 기록은 익명이라 누가 샀는지 알 수 없지만, 이건 본인이 신고한 것이에요. '
+  +'다만 <b>내부자가 샀다고 오른다는 뜻은 아닙니다</b> — 그들도 틀립니다.';
+
+ /* 현금 */
+ const c=d.cash||{},bn=Array.isArray(c.burn)?c.burn:[];
+ const last=bn.slice(-1)[0],q=last?Math.abs((+last.op||0)+(+last.inv||0)):0;
+ C.innerHTML=[['지금 현금',has(c.now)?'$'+f(c.now/1e6,0)+'M':null],
+  ['9월 말 확정',has(c.n)?'$'+f(c.n/1e6,0)+'M':null],
+  ['증자로 더함',has(c.plusOffer)?'$'+f(c.plusOffer/1e6,0)+'M':null],
+  ['최근 분기 소진',q?'$'+f(q/1e6,0)+'M':null]]
+  .map(([k,v])=>`<div class="c"><h4>${k}</h4><div class="v">${v||'<span class="nil">—</span>'}</div></div>`).join('');
+ CN.innerHTML=bn.map(x=>`${esc(x.q)} 영업 ${f((+x.op||0)/1e6,0)}M · 투자 ${f((+x.inv||0)/1e6,0)}M`
+  +(has(x.note)?` <span class="dim">(${esc(x.note)})</span>`:'')).join('<br>')
+  +'<br><b>현금이 많으면 당장 또 증자할 이유는 줄어듭니다.</b> '
+  +'다만 12월에도 10억 달러를 들고 증자했어요 — 필요해서가 아니라 받을 수 있어서 받은 겁니다.';
+}
+
+function drawRead(){
+ const d=st.read&&st.read[st.supDay]?st.read[st.supDay]:null;
+ const T=$('rdTop'),H=$('rdHyp'),N=$('rdNote'),L=$('rdLead'),E=$('rdEv'),
+  F=$('rdFlip'),FN=$('rdFlipNote'),M=$('rdMiss').tBodies[0];
+ if(!d){T.innerHTML='<p class="nil">아직 판독할 자료가 모이지 않았어요.</p>';
+  H.innerHTML='';L.textContent='';E.innerHTML='';F.innerHTML='';FN.textContent='';
+  M.innerHTML='<tr><td colspan="3" class="nil">자료 없음</td></tr>';
+  N.textContent='';return}
+
+ const v=d.verdict||{},hs=Array.isArray(d.hyp)?d.hyp:[],ev=Array.isArray(d.ev)?d.ev:[];
+ const best=hs.reduce((a,b)=>(+b.score||0)>(+((a||{}).score)||0)?b:a,null);
+ const g1=ev.filter(x=>x.grade==='결정적').length;
+
+ T.innerHTML=`<div class="big">${esc(v.pick||'판단 보류')}</div>`
+  +(has(v.sure)?`<div style="margin-top:6px">${sureTag(v.sure)}</div>`:'')
+  +(has(v.why)?`<p class="s" style="margin-top:8px">${esc(v.why)}</p>`:'')
+  +`<p class="s" style="margin-top:8px"><b>${g1>0?`이름이 나온 공시 ${g1}건이 섞여 있어요.`
+    :'이름이 나온 공시는 아직 없어요. 아래는 전부 추론입니다.'}</b></p>`;
+
+ H.innerHTML=hs.length?hs.map(h=>{
+  const nm=HYP[h.k]||[h.k||'',''],sc=isFinite(+h.score)?+h.score:0,w=best&&best.k===h.k;
+  return `<div class="h${w?' win':''}"><div class="nm">${esc(nm[0])}<s>${esc(nm[1])}</s></div>
+   <div class="sc">${f(sc,0)}</div>
+   <div class="tr"><i style="width:${Math.max(0,Math.min(100,sc))}%"></i></div>
+   <div class="ct">받치는 증거 ${nn(h.for,0,'건')} · 반대 ${nn(h.against,0,'건')}</div></div>`
+ }).join(''):'<p class="nil">가정별 점수가 아직 없어요.</p>';
+
+ N.innerHTML='점수는 증거의 <b>개수가 아니라 등급</b>으로 매깁니다. '
+  +'공시 한 건이 정황 열 건보다 무겁습니다. '
+  +'<b>어느 쪽도 60을 넘지 못하면 판단을 보류</b>하는 게 맞아요 — '
+  +'억지로 이야기를 만들면 틀린 쪽으로 확신하게 됩니다.';
+
+ const grp=['결정적','정황','약함'];
+ L.innerHTML='증거는 <b>이름이 나오는가</b>로 등급을 나눴어요. '
+  +'공시는 누가 얼마에 팔았는지 적혀 있지만, 체결 기록은 익명입니다.';
+ E.innerHTML=ev.length?grp.map(g=>{
+  const li=ev.filter(x=>String(x.grade||'약함')===g);
+  if(!li.length)return '';
+  return `<div class="evg"><h4><span class="gr ${grCls(g)}">${g}</span>
+   <em>${GR[g][1]} · ${li.length}건</em></h4>`+li.map(x=>{
+   const a=DIRA[String(x.dir||'모름')]||DIRA['모름'];
+   const tag=(Array.isArray(x.hyp)?x.hyp:[]).map(k=>(HYP[k]||[k])[0]).join(' · ');
+   return `<div class="ev"><div class="ar ${a[0]}">${a[1]}</div>
+    <div class="nm">${esc(x.name||'')}</div>
+    <div class="vl"><b>${esc(String(has(x.value)?x.value:'자료 없음'))}</b>`
+    +(has(x.norm)?` <u>평소 ${esc(String(x.norm))}</u>`:'')
+    +(has(x.z)&&isFinite(+x.z)?` <u>${(+x.z>=0?'+':'')+f(+x.z,1)}σ</u>`:'')+`</div>`
+    +(has(x.note)?`<div class="nt">${esc(x.note)}</div>`:'')
+    +`<div class="mt">${tag?`<span>${esc(tag)}</span>`:''}`
+    +(has(x.src)?`<span>${esc(x.src)}</span>`:'')
+    +(has(x.at)?`<span>${esc(kAuto(x.at))}</span>`:'')+`</div></div>`}).join('')+'</div>'
+ }).join(''):'<p class="nil">증거가 아직 없어요.</p>';
+
+ const fl=Array.isArray(d.flip)?d.flip:[];
+ F.innerHTML=fl.length?fl.map(x=>`<li>${esc(x)}</li>`).join('')
+  :'<li class="nil">아직 적어 둔 게 없어요.</li>';
+ FN.textContent='뒤집을 조건을 미리 적어 두지 않으면, 나중에 어떤 자료가 나와도 '
+  +'처음 판단을 지키는 쪽으로 읽게 됩니다.';
+
+ const ms=Array.isArray(d.missing)?d.missing:[];
+ M.innerHTML=ms.length?ms.map(x=>`<tr><td>${esc(x.what||'')}</td>
+  <td class="dim">${esc(x.why||'')}</td><td class="dim">${esc(x.how||'')}</td></tr>`).join('')
+  :'<tr><td colspan="3" class="dim">없어요.</td></tr>';
+}
+
 function drawBook(){
  const X=st.iex[st.supDay]||null;
  const warn=$('iexWarn');
@@ -1356,7 +1646,8 @@ function drawSup(){
    <td>${has(v)?esc(String(v)):'<span class="nil">아직 없음</span>'}</td>
    <td class="dim">${note?esc(String(note)):''}</td></tr>`).join('');
 
- /* 5. 큰 체결과 호가 */
+ 
+/* 5. 큰 체결과 호가 */
  const bg=Array.isArray(d.big)?d.big:[];
  const SIDE={buy:['산 쪽','up'],sell:['판 쪽','down'],unk:['모름','dim']};
  $('big').tBodies[0].innerHTML=bg.length?bg.map(b=>{const k=SIDE[b.side]||SIDE.unk;
@@ -1732,7 +2023,7 @@ function drawAuto(){
   `다른 종목을 집어 왔을 수 있습니다.`}
 
 function draw(){settle();drawTape();
- drawChart();drawNow();drawScore();drawSup();drawBook();drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
+ drawChart();drawNow();drawScore();drawSup();drawFacts();drawRead();drawBook();drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
 
 // 만기가 지난 내 포지션은 내재가치로 자동 정산합니다. 듀엣 지갑은 듀엣이 직접 정리합니다.
 function settle(){
@@ -1830,6 +2121,10 @@ draw();show('tod');
   db.collection('iex').onSnapshot(q=>{
    const m={};for(const d of q.docs){const o=d.data()||{};o.date=o.date||d.id;m[d.id]=o}
    st.iex=m;draw()},()=>{});
+
+  db.collection('read').onSnapshot(q=>{
+   const m={};for(const d of q.docs){const o=d.data()||{};o.date=o.date||d.id;m[d.id]=o}
+   st.read=m;draw()},()=>{});
   db.collection('supply_check').onSnapshot(q=>{
    const m={};for(const d of q.docs)m[d.id]=d.data()||{};
    st.check=m;draw()},()=>{});
@@ -1844,6 +2139,8 @@ draw();show('tod');
    draw()},()=>{});
   db.doc('usar/score').onSnapshot(s=>{
    st.score=s.exists?s.data():null;draw()},()=>{});
+  db.doc('facts/usar').onSnapshot(s=>{
+   st.facts=s.exists?s.data():null;draw()},()=>{});
   db.doc('usar/me').onSnapshot(s=>{
    if(!s.exists){st.mine=null;draw();return}
    const d=s.data(),m={};
