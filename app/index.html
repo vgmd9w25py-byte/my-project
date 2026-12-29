@@ -94,6 +94,20 @@ td.dim{color:var(--mute)}
  width:100%;margin:11px 0 0;gap:2px}
 .dirbar i{display:block}.dirbar i.b{background:var(--call)}.dirbar i.s{background:var(--put)}
 .dirbar i.u{background:var(--mute);opacity:.45}
+.edge{text-align:center;padding:16px 12px 14px;border:1px solid var(--line);border-radius:3px;
+ background:var(--sunk);margin-bottom:12px}
+.edge b{display:block;font:700 42px/1 var(--mono);letter-spacing:-.02em}
+.edge b.pos{color:var(--call)}.edge b.neg{color:var(--put)}
+.edge span{display:block;font-size:12px;color:var(--mute);letter-spacing:.04em;margin-bottom:7px}
+.edge em{display:block;font-style:normal;font-size:12.5px;color:var(--dim);margin-top:8px}
+.untested{display:inline-block;font-size:11px;padding:2px 7px;border-radius:2px;margin-left:6px;
+ background:color-mix(in oklab,var(--edge) 16%,transparent);color:var(--edge);font-weight:600}
+.fake{display:inline-block;font-size:11px;padding:2px 8px;border-radius:2px;font-weight:700;
+ background:color-mix(in oklab,var(--put) 13%,transparent);color:var(--put);letter-spacing:.03em}
+.gauge{position:relative;height:9px;border-radius:2px;background:var(--sunk);margin:11px 0 5px;overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--call)}
+.gauge u{position:absolute;top:-3px;width:2px;height:15px;background:var(--ink);text-decoration:none}
+.btn.ghost.on{border-color:var(--call);color:var(--call)}
 .moved{border:1px dashed var(--edge);border-radius:3px;padding:9px 12px;margin-top:11px;
  font-size:13px;color:var(--dim);background:var(--sunk)}
 .moved b{color:var(--ink)}
@@ -283,7 +297,10 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  <section>
   <div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
    <h2 style="margin:0">장중 흐름</h2>
-   <button class="btn ghost" id="refresh" type="button">지금 다시 받기</button></div>
+   <div class="row" style="gap:7px">
+    <button class="btn ghost" id="auto" type="button" aria-pressed="true">자동 켜짐</button>
+    <button class="btn ghost" id="refresh" type="button">지금 다시 받기</button></div></div>
+  <p class="s" id="autoNote"></p>
   <div class="panel" id="chartBox" style="margin-top:10px"><div id="chart"></div></div>
   <p class="s" id="chartNote"></p>
  </section> <section><h2>의견이 바뀐 순간</h2>
@@ -380,6 +397,13 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
 </div>
 
 <div id="simPane" hidden>
+ <section><h2>듀엣이 지금 살까, 말까</h2>
+  <div class="panel" id="score"></div>
+  <div class="scroll" id="itemsWrap"><table id="items"><thead><tr><th>신호</th><th>점수</th><th>근거</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="scoreNote"></p>
+ </section>
+
+
  <section>
   <div class="pills" id="who" role="group" aria-label="지갑"></div>
   <div class="tiles panel" id="wal2" style="gap:28px"></div>
@@ -465,12 +489,13 @@ const CAL=[
   '어느 쪽일지는 듀엣이 판단값으로 "증자 없음 60%, 하반기 별도 27%, 3월 몫만 8%, 전부 5%"로 봤어요 — 계산이 아니라 판단입니다.'},
  {d:'2027-06-03',t:'상무부 16,132,790주 해제',n:'워런트 17,600,584주도 이날부터 행사할 수 있어요.'}];
 const key=c=>`USAR ${c.exp} ${c.k} ${c.type}`;
-const label=c=>`${c.exp.slice(2).replace(/-/g,'/')} $${f(c.k,c.k%1?1:0)} ${c.type==='call'?'콜':'풋'}`;
+const kindTag=t=>isStock(t)?'<span class="chip">주식</span>':'<span class="chip c">옵션</span>';
+const label=c=>isStock(c)?'USAR 주식':`${c.exp.slice(2).replace(/-/g,'/')} $${f(c.k,c.k%1?1:0)} ${c.type==='call'?'콜':'풋'}`;
 const parseKey=k=>{const p=String(k).split(' ');
  return p.length===4&&p[0]==='USAR'&&/^\d{4}-\d\d-\d\d$/.test(p[1])&&+p[2]>0&&(p[3]==='call'||p[3]==='put')
   ?{exp:p[1],k:+p[2],type:p[3]}:null};
 
-let st={last:null,lastAt:'',lastIso:'',fx:0,fxAt:'',mine:null,live:null,sLive:{},sup:{},supDay:'',check:{},tlI:0,quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
+let st={last:null,lastAt:'',lastIso:'',fx:0,fxAt:'',mine:null,live:null,sLive:{},score:null,reject:null,auto:true,calls:0,sup:{},supDay:'',check:{},tlI:0,quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
  trades:[],cash:START,duet:{cash:START,trades:[]}};
 const why=t=>{
  if(!t||!t.reason)return '';
@@ -510,9 +535,22 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 
 /* 기준 주가: 호가가 찍힌 그 순간의 주가. 남은가치와 그릭스가 호가와 어긋나지 않게 합니다. */
 const liveSpot=()=>st.live&&isFinite(st.live.price)&&+st.live.price>0?+st.live.price:null;
-/* usar/live 가 없으면 이 화면이 검색해 둔 값으로 대신합니다. 어느 쪽인지 화면에 적습니다. */
-const liveNow=()=>st.live||(st.last>0?{price:st.last,at:st.lastIso||'',src:'이 화면의 웹 검색',
- note:st.lastAt||'',bars:[]}:null);
+/* 듀엣이 쓴 값과 이 화면이 검색한 값 중 더 새로운 쪽을 보여 줍니다.
+   출처와 시각은 보여 주는 그 값의 것으로 적어요. 둘을 섞지 않습니다. */
+function liveNow(){
+ const a=st.live&&isFinite(st.live.price)?st.live:null;
+ const b=st.last>0?{price:st.last,at:st.lastIso||'',src:'이 화면의 웹 검색',
+  note:st.lastAt||'',vol:null,bars:[],web:true}:null;
+ if(!a)return b;
+ if(!b)return{...a,bars:a.bars||[]};
+ const ta=Date.parse(a.at),tb=Date.parse(b.at);
+ if(!isFinite(tb))return a;                      // 시각 없는 검색값은 순서를 못 매겨요
+ /* 듀엣 값이 10분 넘게 뒤처질 때만 검색값으로 넘어갑니다.
+    몇 분 차이로 바꾸면 거래량과 등락률만 잃고 얻는 게 없어요. */
+ if(isFinite(ta)&&tb-ta<10*60000)return a;
+ /* 넘어갈 때도 못 받은 값은 비워 둡니다. 등락률만 전일 종가로 다시 셉니다. */
+ const pc2=isFinite(+a.prevClose)&&+a.prevClose>0?(b.price-+a.prevClose)/+a.prevClose*100:null;
+ return{...b,prevClose:a.prevClose,chgPct:pc2,bars:a.bars||[]}}
 const refSpot=()=>st.quoteSpot>0?st.quoteSpot:SEED_SPOT;
 const refAt=()=>Object.keys(st.quotes).length&&st.quoteAt?st.quoteAt:SEED_AT;
 const shown=()=>liveSpot()??(st.last>0?st.last:refSpot());
@@ -533,18 +571,26 @@ function universe(){const m=new Map();
 const cash=(side,price,qty)=>side==='buy'?-(price*qty*MULT+FEE*qty):price*qty*MULT-FEE*qty;
 
 // 포지션은 거래내역에서만 만들어집니다. 평균단가는 이동평균, 실현손익은 팔 때 확정합니다.
+/* 거래 한 건이 쓸 만한지. kind 가 없으면 지금까지대로 옵션으로 봅니다. */
+const isStock=t=>String(t&&t.kind||'')==='stock';
+const ok=t=>!!t&&(isStock(t)?(+t.qty>0&&isFinite(+t.price)):!!parseKey(t.key));
+
 function book(trades=st.trades){
  const open=new Map();let realized=0;const closed=[];
  for(const t of trades){
-  const p=open.get(t.key)||{key:t.key,exp:t.exp,k:t.k,type:t.type,qty:0,avg:0};
+  const st_=isStock(t),mul=st_?1:MULT,fee=st_?0:FEE;
+  const p=open.get(t.key)||{key:t.key,exp:t.exp,k:t.k,type:t.type,kind:t.kind,qty:0,avg:0};
   if(t.side==='buy'){p.avg=(p.avg*p.qty+t.price*t.qty)/(p.qty+t.qty);p.qty+=t.qty}
-  else{const n=Math.min(t.qty,p.qty),pl=(t.price-p.avg)*n*MULT-FEE*n;realized+=pl;p.qty-=n;
-   closed.push({at:t.at,key:t.key,qty:n,buy:p.avg,sell:t.price,pl,why:t.why||'매도'})}
+  else{const n=Math.min(t.qty,p.qty),pl=(t.price-p.avg)*n*mul-fee*n;realized+=pl;p.qty-=n;
+   closed.push({at:t.at,key:t.key,kind:t.kind,qty:n,buy:p.avg,sell:t.price,pl,why:t.why||'매도'})}
   if(p.qty>0)open.set(t.key,p);else open.delete(t.key)}
  return{open:[...open.values()],realized,closed:closed.reverse()}}
 function value(trades=st.trades,money=st.cash){
  const{open,realized,closed}=book(trades);
- let v=0;for(const p of open){const q=quote(p);v+=(q?q.bid:0)*p.qty*MULT}
+ let v=0;const sp=shown();
+ for(const p of open){
+  if(isStock(p)){v+=(sp>0?sp:0)*p.qty;continue}
+  const q=quote(p);v+=(q?q.bid:0)*p.qty*MULT}
  return{open,realized,closed,positions:v,equity:money+v}}
 const wallet=()=>view==='duet'
  ?{trades:st.duet.trades||[],cash:isFinite(st.duet.cash)?st.duet.cash:START}
@@ -813,6 +859,59 @@ function moved(last){
  if(!bits.length)return '';
  return `<div class="moved"><b>마지막 의견 뒤 변동</b> · ${esc(agoTxt(m))}부터<br>${bits.join(' · ')}
   <br><span class="s">여기까지가 사실이고, 이게 무슨 뜻인지는 다음 의견을 기다려야 해요.</span></div>`}
+
+/* 신호 점수판. 듀엣이 usar/score 에 쓰고 앱은 보여 주기만 합니다.
+   가장 큰 자리는 점수 합계가 아니라 edge — 추정 확률이 손익분기 확률보다 얼마나 앞서는가. */
+function drawScore(){
+ const o=st.score;
+ if(!o){
+  $('score').innerHTML='<p class="s" style="margin:0">듀엣의 점수판이 아직 안 들어왔어요. '+
+   '<code>usar/score</code>에 쓰면 여기에 바로 뜹니다.</p>';
+  $('items').tBodies[0].innerHTML='';$('itemsWrap').hidden=true;$('scoreNote').innerHTML='';return}
+ $('itemsWrap').hidden=false;
+ const e=has(o.edge)&&isFinite(+o.edge)?+o.edge:null;
+ const tot=has(o.total)&&isFinite(+o.total)?+o.total:null;
+ const bar=has(o.bar)&&isFinite(+o.bar)?+o.bar:null;
+ const mx=Math.max(tot||0,bar||0,1);
+ const n=has(o.n)&&isFinite(+o.n)?Math.round(+o.n):null;
+ $('score').innerHTML=
+  `<div class="edge"><span>추정 확률 − 손익분기 확률</span>`+
+   `<b class="${e==null?'':e>0?'pos':'neg'}">${e==null?'—':(e>0?'+':'')+f(e,1)+'%p'}</b>`+
+   `<em>${e==null?'아직 못 냈어요'
+     :e>0?'추정이 손익분기보다 앞서요. 들어갈 이유가 되는 자리예요.'
+     :'추정이 손익분기에 못 미쳐요. 들어가지 않습니다.'}</em></div>`+
+  `<div class="kv"><span>지금 상태</span><b>${esc(String(o.state||'대기'))}</b></div>`+
+  `<div class="kv"><span>손익분기 확률</span><span>${pc(o.beProb,1)}</span></div>`+
+  `<div class="kv"><span>추정 확률</span><span>${pc(o.estProb,1)}`+
+   `<span class="untested">검증 전</span></span></div>`+
+  `<div class="kv"><span>그 추정의 표본</span><span>${n==null?'<span class="nil">자료 없음</span>'
+    :n+'번'+(n<30?' <span class="warn">(너무 적어요)</span>':'')}</span></div>`+
+  `<div class="kv"><span>비용 뺀 기대 손익</span><span>${has(o.ev)&&isFinite(+o.ev)
+    ?`<b class="${sign(+o.ev)}">${usd(+o.ev)}</b>`:'<span class="nil">자료 없음</span>'}</span></div>`+
+  (tot!=null?`<div class="kv"><span>점수 합계</span><span>${f(tot,1)}`+
+   (bar!=null?` / 기준선 ${f(bar,1)}`:'')+`</span></div>`+
+   `<div class="gauge" role="img" aria-label="점수 ${f(tot,1)}, 기준선 ${bar==null?'없음':f(bar,1)}">`+
+    `<i style="width:${Math.min(100,tot/mx*100).toFixed(1)}%"></i>`+
+    (bar!=null?`<u style="left:${Math.min(100,bar/mx*100).toFixed(1)}%"></u>`:'')+`</div>`:'')+
+  (has(o.why)?`<p class="fg ${e!=null&&e>0?'f':'g'}" style="margin-top:11px">`+
+   `<b>${e!=null&&e>0?'산 이유':'안 산 이유'}</b>${esc(String(o.why))}</p>`:'')+
+  `<div class="kv" style="margin-top:11px"><span>규칙 버전</span><span>${has(o.ver)
+    ?esc(String(o.ver)):'<span class="nil">자료 없음</span>'}</span></div>`+
+  (o.at?`<p class="s" style="margin:9px 0 0">${esc(hm(o.at))} 기준 · <span class="fake">가상 돈</span></p>`
+   :`<p class="s" style="margin:9px 0 0"><span class="fake">가상 돈</span></p>`);
+ const it=Array.isArray(o.items)?o.items:[];
+ $('items').tBodies[0].innerHTML=it.length?it.map(x=>
+  `<tr><td class="k">${esc(String(x.name||''))}</td>
+   <td class="num">${has(x.score)?f(+x.score,1):'—'}${has(x.max)?`<span class="dim"> / ${f(+x.max,1)}</span>`:''}</td>
+   <td>${esc(String(x.note||''))} ${sureTag(x.sure)}</td></tr>`).join('')
+  :'<tr><td colspan="3" class="dim">신호별 내역이 없어요.</td></tr>';
+ $('scoreNote').innerHTML=
+  '<b>추정 확률은 아직 검증되지 않았어요.</b> 지난 자료로 뒤늦게 맞춰 본 수치라, 앞으로도 맞을지는 '+
+  '실제로 쌓여 봐야 압니다. 표본이 30번도 안 되면 우연일 수 있어요.<br>'+
+  '<b>확률만으로 옵션 손익이 정해지지 않습니다.</b> 맞을 확률이 높아도 틀렸을 때 잃는 돈이 크면 '+
+  '손해예요. 그래서 비용을 뺀 기대 손익을 같이 봅니다.<br>'+
+  '<b>기준선은 먼저 정하고, 바꾸면 버전과 이유를 남깁니다.</b> 기준선을 결과에 맞춰 고치면 '+
+  '성적표가 거짓말을 해요.';}
 
 function drawSup(){
  const days=Object.keys(st.sup).sort().reverse();
@@ -1204,6 +1303,19 @@ function drawPos(){
   `<div><span>실현</span><b class="num ${sign(realized)}">${realized>=0?'+':''}${usd(realized)}</b></div>`;
  $('posT').textContent=open.length?`보유 포지션 ${open.length}개`:'보유 포지션 없음';
  $('posList').innerHTML=open.length?open.map(p=>{
+  /* 주식은 계약도 만기도 그리스도 없어요. 카드를 따로 그립니다. */
+  if(isStock(p)){
+   const sp=shown(),now=(sp>0?sp:0)*p.qty,cost=p.avg*p.qty,pl=now-cost;
+   return `<div class="pos"><div class="top">
+     <h3>USAR 주식 <span class="chip">${Math.round(p.qty).toLocaleString('ko-KR')}주</span></h3>
+     <b class="num ${sign(pl)}">${pl>=0?'+':''}${usd(pl)}</b></div>
+    <div class="kv"><span>평균 매입가</span><span>${f(p.avg)}</span></div>
+    <div class="kv"><span>지금 주가</span><span>${sp>0?f(sp):'<span class="nil">자료 없음</span>'}</span></div>
+    <div class="kv"><span>지금 팔면</span><span>${usd(now)}</span></div>
+    <div class="kv"><span>본전 주가</span><span>${f(p.avg)}달러</span></div>
+    <p class="s" style="margin:10px 0 0"><span class="fake">가상 돈</span> · 만기가 없어 저절로 정산되지 않아요.</p>
+    ${(w.trades.filter(t=>t.key===p.key&&t.side==='buy'&&t.reason).map(why).join('')||'')}
+   </div>`}
   const q=quote(p)||{bid:0,at:'호가 없음',iv:0,t:years(p.exp)};
   const now=q.bid*p.qty*MULT,cost=p.avg*p.qty*MULT,pl=now-cost,d=days(p.exp);
   const g=greeks(p.type,refSpot(),p.k,q.t,q.iv);
@@ -1315,18 +1427,41 @@ function drawTape(){
   bits.push(mins!=null?`<span class="${stale?'old':''}">${esc(agoTxt(mins))} 값</span>`
    :`<span class="old">${esc(L.note||'시각 미상')}</span>`);
   if(isFinite(L.delayMin)&&+L.delayMin>0)bits.push(`${f(L.delayMin,0)}분 지연`);
-  if(isFinite(L.vol))bits.push(`거래량 ${Math.round(L.vol).toLocaleString('ko-KR')}주`);
+  if(isFinite(L.vol)&&+L.vol>0)bits.push(`거래량 ${Math.round(L.vol).toLocaleString('ko-KR')}주`);
   if(L.src)bits.push(esc(String(L.src)));
- }else bits.push(`${esc(refAt())} 기준`,'실시간 아님');
- $('lastAt').innerHTML=bits.join('<span class="dot">·</span>');}
+  }else bits.push(`${esc(refAt())} 기준`,'실시간 아님');
+ if(st.reject)bits.push(`<span class="old">검색값 ${f(st.reject.px)} 버림</span>`);
+ $('lastAt').innerHTML=bits.join('<span class="dot">·</span>');
+ drawAuto()}
+
+/* 자동 검색은 이용자 사용량을 씁니다. 켜고 끄는 단추와 오늘 몇 번 불렀는지를 같이 보여 줘요. */
+const AK='usar.auto',CK2='usar.calls';
+function loadAuto(){
+ try{st.auto=localStorage.getItem(AK)!=='off';
+  const c=JSON.parse(localStorage.getItem(CK2)||'{}');
+  st.calls=c.d===today()?+c.n||0:0}catch(e){}}
+function bumpCall(){st.calls++;
+ try{localStorage.setItem(CK2,JSON.stringify({d:today(),n:st.calls}))}catch(e){}}
+function drawAuto(){
+ const b=$('auto');if(!b)return;
+ b.textContent=st.auto?'자동 켜짐':'자동 꺼짐';
+ b.className='btn ghost'+(st.auto?' on':'');
+ b.setAttribute('aria-pressed',String(st.auto));
+ $('autoNote').innerHTML=
+  `자동으로 받기는 <b>${st.auto?'켜져':'꺼져'}</b> 있어요. 켜져 있으면 화면이 보이고 장이 열려 있는 동안 `+
+  `3분마다 웹에서 주가를 찾습니다 — <b>이용자님 검색 사용량을 씁니다.</b> `+
+  `오늘 ${st.calls}번 불렀어요. 듀엣이 <code>usar/live</code>를 채우기 시작하면 꺼 두셔도 됩니다.`;
+ if(st.reject)$('autoNote').innerHTML+=
+  `<br><b class="warn">방금 찾은 ${f(st.reject.px)}는 직전 ${f(st.reject.was)}와 25% 넘게 달라서 버렸어요.</b> `+
+  `다른 종목을 집어 왔을 수 있습니다.`}
 
 function draw(){settle();drawTape();
- drawChart();drawNow();drawSup();drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
+ drawChart();drawNow();drawScore();drawSup();drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
 
 // 만기가 지난 내 포지션은 내재가치로 자동 정산합니다. 듀엣 지갑은 듀엣이 직접 정리합니다.
 function settle(){
  const{open}=book(st.trades),t=today(),add=[];let c=0,s=shown();
- for(const p of open)if(p.exp<t){
+ for(const p of open)if(!isStock(p)&&p.exp&&p.exp<t){
   const v=Math.max(p.type==='call'?s-p.k:p.k-s,0),got=v*p.qty*MULT;
   add.push({at:p.exp+'T21:00',key:p.key,exp:p.exp,k:p.k,type:p.type,side:'sell',
    qty:p.qty,price:+v.toFixed(2),cash:got,why:'만기정산'});c+=got}
@@ -1379,7 +1514,11 @@ async function market(){
 {"price":나스닥 USAR(USA Rare Earth) 최근 주가 숫자,"at":"그 가격의 시각 한 줄",
  "usdkrw":미국 달러당 원화 환율 숫자,"fxAt":"그 환율의 시각 한 줄"}`,{webSearch:true,cache:false});
   const p=parseFloat(r&&r.price),x=parseFloat(r&&r.usdkrw),n={};
-  if(p>0.2&&p<200){n.last=p;n.lastAt=String((r&&r.at)||today()).slice(0,20);n.lastIso=new Date().toISOString()}
+  /* 직전 값과 25% 넘게 벌어진 검색값은 버립니다. 다른 종목을 집어 왔을 수 있어요. */
+  const was=st.live&&isFinite(st.live.price)?+st.live.price:(st.last>0?st.last:0);
+  if(p>0.2&&p<200){
+   if(was>0&&Math.abs(p-was)/was>.25){st.reject={px:p,was,at:new Date().toISOString()};draw()}
+   else{st.reject=null;n.last=p;n.lastAt=String((r&&r.at)||today()).slice(0,20);n.lastIso=new Date().toISOString()}}
   if(x>500&&x<3000){n.fx=x;n.fxAt=String((r&&r.fxAt)||today()).slice(0,20)}
   if(Object.keys(n).length)await save(n);
  }catch(e){}}
@@ -1402,7 +1541,7 @@ draw();show('tod');
    draw()},()=>{});
   db.doc('usar/duet').onSnapshot(s=>{if(!s.exists)return;const d=s.data();
    st.duet={cash:isFinite(d.cash)?+d.cash:START,
-    trades:(Array.isArray(d.trades)?d.trades:[]).filter(t=>parseKey(t&&t.key))};
+    trades:(Array.isArray(d.trades)?d.trades:[]).filter(ok)};
    draw()},()=>{});
   /* 실제 보유분. 비공개 문서이고 앱은 읽기만 합니다. */
   db.collection('supply').onSnapshot(q=>{
@@ -1424,6 +1563,8 @@ draw();show('tod');
     src:String(d.src||''),delayMin:parseFloat(d.delayMin),session:String(d.session||''),
     bars:Array.isArray(d.bars)?d.bars.slice(-480):[]}:null;
    draw()},()=>{});
+  db.doc('usar/score').onSnapshot(s=>{
+   st.score=s.exists?s.data():null;draw()},()=>{});
   db.doc('usar/me').onSnapshot(s=>{
    if(!s.exists){st.mine=null;draw();return}
    const d=s.data(),m={};
@@ -1442,21 +1583,24 @@ draw();show('tod');
     st.fx=parseFloat(d.fx)||st.fx;st.fxAt=String(d.fxAt||st.fxAt);
     st.trades=Array.isArray(d.trades)?d.trades:[];st.cash=isFinite(d.cash)?d.cash:START;
     draw()}},()=>{})}
- market();
+ loadAuto();drawAuto();bumpCall();market();
  /* 자동 새로고침: 화면이 보이고 장이 열려 있을 때만 3분마다. 그 밖에는 멈춥니다. */
  let timer=null;
  const tick=()=>{
-  const live=document.visibilityState==='visible'&&nySession().k!=='closed';
+  const live=st.auto&&document.visibilityState==='visible'&&nySession().k!=='closed';
   if(live&&!timer){timer=setInterval(()=>{
     if(document.visibilityState!=='visible'||nySession().k==='closed'){clearInterval(timer);timer=null;return}
-    market()},180000)}
+    if(st.auto){bumpCall();market()}},180000)}
   else if(!live&&timer){clearInterval(timer);timer=null}};
  document.addEventListener('visibilitychange',tick);tick();
  let rt=null;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawChart,150)});
  /* "몇 분 전"이 멈춰 보이지 않게 20초마다 머리말만 다시 그립니다. */
  setInterval(()=>{if(document.visibilityState==='visible')drawTape()},20000);
  $('refresh').onclick=async()=>{const b=$('refresh');b.disabled=true;b.textContent='받는 중…';
-  await market();b.disabled=false;b.textContent='지금 다시 받기'};
+  bumpCall();await market();b.disabled=false;b.textContent='지금 다시 받기'};
+ $('auto').onclick=()=>{st.auto=!st.auto;
+  try{localStorage.setItem(AK,st.auto?'on':'off')}catch(e){}
+  drawAuto();tick()};
 })();
 }
 </script></body></html>
