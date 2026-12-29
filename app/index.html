@@ -36,6 +36,13 @@ a{color:var(--edge)}
 .tape .wrap{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:flex-end;padding-top:14px;padding-bottom:14px}
 .last{display:flex;align-items:baseline;gap:10px}
 .last b{font-family:var(--mono);font-size:38px;line-height:1;font-weight:600;letter-spacing:-.02em}
+.last{flex-wrap:wrap}
+#chg{font-size:17px;font-weight:600}
+.ses{font-size:11px;letter-spacing:.05em;padding:3px 8px;border-radius:2px;background:var(--sunk);color:var(--mute)}
+.ses.open{background:color-mix(in oklab,var(--call) 16%,transparent);color:var(--call)}
+.ses.pre,.ses.after{background:color-mix(in oklab,var(--edge) 15%,transparent);color:var(--edge)}
+#lastAt .old{color:var(--put);font-weight:700}
+#lastAt .dot{opacity:.5;padding:0 5px}
 .tiles{display:flex;gap:24px;margin-left:auto;flex-wrap:wrap}
 .tiles div{min-width:92px}
 .tiles span{display:block;font-size:12px;color:var(--mute);letter-spacing:.04em}
@@ -199,7 +206,9 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
 
 <div class="tape"><div class="wrap">
  <div><h1>USA Rare Earth · 나스닥 USAR</h1>
-  <div class="last"><b id="last">—</b><span class="s" id="lastAt"></span></div></div>
+  <div class="last"><b id="last">—</b><span class="num" id="chg"></span>
+   <span class="ses" id="ses"></span></div>
+  <div class="s" id="lastAt"></div></div>
  <div class="tiles">
   <div><span>현금</span><b class="num" id="wCash">—</b></div>
   <div><span>평가액</span><b class="num" id="wVal">—</b></div>
@@ -211,6 +220,14 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
 
 <main class="wrap">
 <div id="supPane">
+ <section>
+  <div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+   <h2 style="margin:0">장중 흐름</h2>
+   <button class="btn ghost" id="refresh" type="button">지금 다시 받기</button></div>
+  <div class="panel" id="chartBox" style="margin-top:10px"><div id="chart"></div></div>
+  <p class="s" id="chartNote"></p>
+ </section>
+
  <section>
   <div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
    <h2 style="margin:0">오늘의 결론</h2>
@@ -428,7 +445,7 @@ const parseKey=k=>{const p=String(k).split(' ');
  return p.length===4&&p[0]==='USAR'&&/^\d{4}-\d\d-\d\d$/.test(p[1])&&+p[2]>0&&(p[3]==='call'||p[3]==='put')
   ?{exp:p[1],k:+p[2],type:p[3]}:null};
 
-let st={last:null,lastAt:'',fx:0,fxAt:'',mine:null,sup:{},supDay:'',check:{},tlI:0,quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
+let st={last:null,lastAt:'',lastIso:'',fx:0,fxAt:'',mine:null,live:null,sup:{},supDay:'',check:{},tlI:0,quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
  trades:[],cash:START,duet:{cash:START,trades:[]}};
 const why=t=>{
  if(!t||!t.reason)return '';
@@ -467,9 +484,13 @@ const days=e=>Math.round(years(e)*365);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 
 /* 기준 주가: 호가가 찍힌 그 순간의 주가. 남은가치와 그릭스가 호가와 어긋나지 않게 합니다. */
+const liveSpot=()=>st.live&&isFinite(st.live.price)&&+st.live.price>0?+st.live.price:null;
+/* usar/live 가 없으면 이 화면이 검색해 둔 값으로 대신합니다. 어느 쪽인지 화면에 적습니다. */
+const liveNow=()=>st.live||(st.last>0?{price:st.last,at:st.lastIso||'',src:'이 화면의 웹 검색',
+ note:st.lastAt||'',bars:[]}:null);
 const refSpot=()=>st.quoteSpot>0?st.quoteSpot:SEED_SPOT;
 const refAt=()=>Object.keys(st.quotes).length&&st.quoteAt?st.quoteAt:SEED_AT;
-const shown=()=>st.last>0?st.last:refSpot();
+const shown=()=>liveSpot()??(st.last>0?st.last:refSpot());
 
 function quote(c){
  const over=st.quotes[key(c)],seed=seedOf(c.exp,c.k),leg=seed&&seed[c.type];
@@ -508,7 +529,7 @@ const say=t=>{const e=$('chainNote');if(e&&t)e.dataset.msg=t};
 function save(next,ok){
  Object.assign(st,next);draw();
  if(!db||!ready)return Promise.resolve(false);
- return db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,fx:st.fx,fxAt:st.fxAt,trades:st.trades,cash:st.cash})
+ return db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,lastIso:st.lastIso,fx:st.fx,fxAt:st.fxAt,trades:st.trades,cash:st.cash})
   .then(()=>true,()=>false)}
 
 const TABS=[['sup','수급'],['inv','투자'],['chain','체인'],['roof','가격대']];
@@ -597,6 +618,24 @@ const krw=n=>{const a=Math.abs(n),g=n<0?'-':'';
 
 /* 옵션 한 계약이 주식 몇 주에 해당하는지로 바꿔서 둘을 같은 자로 잽니다. */
 
+/* 미 동부 시각으로 장 구간을 가립니다. 공휴일까지는 알 수 없어서 주말만 휴장으로 봅니다. */
+function nySession(d=new Date()){
+ let wd,h,m;
+ try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',
+   hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d);
+  const g=k=>p.find(x=>x.type===k)?.value;
+  wd=g('weekday');h=+g('hour')%24;m=+g('minute')}catch(e){return{k:'unknown',n:'—'}}
+ if(wd==='Sat'||wd==='Sun')return{k:'closed',n:'주말 휴장'};
+ const t=h*60+m;
+ if(t<4*60)return{k:'closed',n:'휴장'};
+ if(t<9*60+30)return{k:'pre',n:'장 전'};
+ if(t<16*60)return{k:'open',n:'정규장'};
+ if(t<20*60)return{k:'after',n:'장 후'};
+ return{k:'closed',n:'휴장'}}
+const ago=t=>{const d=Date.parse(t);if(!isFinite(d))return null;
+ return Math.max(0,Math.round((Date.now()-d)/60000))};
+const agoTxt=m=>m==null?'':m<1?'방금':m<60?`${m}분 전`:m<1440?`${Math.floor(m/60)}시간 전`:`${Math.floor(m/1440)}일 전`;
+
 /* 수급 화면. 값은 전부 db의 supply/{뉴욕 날짜} 문서에서 읽기만 하고, 여기서 해석을 새로 만들지 않습니다.
    null은 0이 아니라 "자료 없음"이에요. 비율 옆에는 그 자료가 전체 거래의 몇 %를 본 것인지 같이 적습니다. */
 const has=v=>v!==null&&v!==undefined&&v!=='';
@@ -606,6 +645,53 @@ const sh=v=>has(v)&&isFinite(v)?Math.round(+v).toLocaleString('ko-KR')+'주':'<s
 const hm=t=>{const d=new Date(t);return isNaN(d)?esc(String(t)):
  d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'})};
 const SURE={'높음':'hi','중간':'mid','낮음':'lo'};
+
+/* 가격선과 거래량 막대를 같은 시간축에 올립니다. 값은 usar/live.bars 에서 읽기만 해요. */
+function drawChart(){
+ const L=st.live,bars=(L&&Array.isArray(L.bars)?L.bars:[]).filter(b=>isFinite(+b.c)&&isFinite(+b.t||Date.parse(b.t)));
+ const box=$('chart');
+ if(bars.length<2){
+  box.innerHTML='<p class="s" style="margin:0">장중 그래프를 그릴 자료가 아직 없어요. '+
+   '<code>usar/live.bars</code>에 분봉이 들어오면 여기에 가격선과 거래량이 같이 그려집니다.</p>';
+  $('chartNote').innerHTML='';return}
+ const ts=bars.map(b=>isFinite(+b.t)?+b.t:Date.parse(b.t));
+ const cs=bars.map(b=>+b.c),vs=bars.map(b=>+b.v||0);
+ const t0=Math.min(...ts),t1=Math.max(...ts),tr=(t1-t0)||1;
+ const lo=Math.min(...cs),hi=Math.max(...cs),pr=(hi-lo)||1;
+ const vmax=Math.max(...vs,1);
+ /* 화면 폭에 맞춰 그립니다. 고정 폭이면 휴대폰에서 위아래가 텅 비어요. */
+ const W=Math.max(260,Math.round(box.clientWidth||340)),H=W<420?210:250,VH=W<420?44:56,PH=H-VH-18,PAD=34;
+ const X=t=>PAD+(t-t0)/tr*(W-PAD-8);
+ const Y=c=>10+(hi-c)/pr*(PH-20);
+ const line=bars.map((b,i)=>`${i?'L':'M'}${X(ts[i]).toFixed(1)} ${Y(cs[i]).toFixed(1)}`).join(' ');
+ const bw=Math.max(1.5,(W-PAD-8)/bars.length-1);
+ const hhmm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
+ const prev=L&&isFinite(L.prevClose)?+L.prevClose:null;
+ // 듀엣과 내 거래를 시간축 위에 표시합니다.
+ const marks=[...(st.duet.trades||[]),...st.trades].map(t=>{
+   const tt=Date.parse(t.at);return isFinite(tt)&&tt>=t0&&tt<=t1?{tt,buy:t.qty>0,px:+t.px}:null}).filter(Boolean);
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block" role="img"
+   aria-label="장중 가격선과 거래량. ${esc(hhmm(t0))}부터 ${esc(hhmm(t1))}까지, 가격 ${f(lo)}에서 ${f(hi)}.">
+  ${prev!=null&&prev>=lo&&prev<=hi?`<line x1="${PAD}" x2="${W-8}" y1="${Y(prev).toFixed(1)}" y2="${Y(prev).toFixed(1)}"
+    stroke="var(--mute)" stroke-width="1" stroke-dasharray="4 4"/>
+   <text x="${W-10}" y="${(Y(prev)-7).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--mute)">전일 ${f(prev)}</text>`:''}
+  <text x="4" y="14" font-size="10" fill="var(--mute)">${f(hi)}</text>
+  <text x="4" y="${PH-4}" font-size="10" fill="var(--mute)">${f(lo)}</text>
+  <path d="${line} L${X(t1).toFixed(1)} ${PH} L${X(t0).toFixed(1)} ${PH} Z" fill="var(--call)" opacity=".07" stroke="none"/>
+  <path d="${line}" fill="none" stroke="var(--call)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  ${marks.map(m=>`<circle cx="${X(m.tt).toFixed(1)}" cy="${Y(m.px||cs[cs.length-1]).toFixed(1)}" r="4"
+    fill="var(--panel)" stroke="var(--${m.buy?'call':'put'})" stroke-width="2"/>`).join('')}
+  <g>${bars.map((b,i)=>`<rect x="${(X(ts[i])-bw/2).toFixed(1)}" y="${(H-VH+(1-vs[i]/vmax)*VH).toFixed(1)}"
+    width="${bw.toFixed(1)}" height="${(vs[i]/vmax*VH).toFixed(1)}" fill="var(--mute)" opacity=".42"/>`).join('')}</g>
+  <line x1="${PAD}" x2="${W-8}" y1="${H-VH}" y2="${H-VH}" stroke="var(--line)" stroke-width="1"/>
+  <text x="4" y="${H-VH+10}" font-size="10" fill="var(--mute)">거래량</text>
+  <text x="${PAD}" y="${H-2}" font-size="10" fill="var(--mute)">${esc(hhmm(t0))}</text>
+  <text x="${W-8}" y="${H-2}" text-anchor="end" font-size="10" fill="var(--mute)">${esc(hhmm(t1))}</text>
+ </svg>`;
+ $('chartNote').innerHTML=`위는 가격, 아래는 같은 시간축의 거래량이에요. 시각은 한국 시간입니다. `+
+  `${marks.length?`동그라미는 가상 거래가 일어난 자리고, 빨강이 산 것, 파랑이 판 것이에요. `:''}`+
+  `점선은 전일 종가고요. 분봉 ${bars.length}개로 그렸습니다.`;
+}
 
 function drawSup(){
  const days=Object.keys(st.sup).sort().reverse();
@@ -1038,10 +1124,28 @@ function drawInfo(){
    <p class="s" style="margin:12px 0 0">가상 자금만 씁니다. 실제 주문은 들어가지 않아요. 듀엣은 자기 지갑으로만 거래하고 제 현금과 거래에는 손대지 않습니다. <b>듀엣 포지션은 자동 정산되지 않아요</b> — 듀엣이 만기 당일 종가로 직접 정리합니다.</p>`;
 }
 
-function draw(){settle();
- $('last').textContent=f(shown());
- $('lastAt').textContent=st.last>0?`${st.lastAt||'시각 미상'} 주가`:`호가에서 역산 · ${refAt()}`;
- drawSup();drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
+/* 머리말은 따로 그립니다. "몇 분 전"이 멈춰 보이지 않게 혼자서도 다시 그려야 해서요. */
+function drawTape(){
+ const L=liveNow(),ss=nySession();
+ $('ses').textContent=ss.n;$('ses').className='ses '+ss.k;
+ const px=L&&isFinite(L.price)?+L.price:shown();
+ $('last').textContent=f(px);
+ const cp=L&&isFinite(L.chgPct)?+L.chgPct:null;
+ $('chg').textContent=cp==null?'':`${cp>=0?'+':''}${f(cp,2)}%`;
+ $('chg').className='num '+(cp==null?'':sign(cp));
+ const mins=L&&L.at?ago(L.at):null,stale=mins!=null&&(ss.k==='open'?mins>5:mins>60);
+ const bits=[];
+ if(L&&isFinite(L.price)){
+  bits.push(mins!=null?`<span class="${stale?'old':''}">${esc(agoTxt(mins))} 값</span>`
+   :`<span class="old">${esc(L.note||'시각 미상')}</span>`);
+  if(isFinite(L.delayMin)&&+L.delayMin>0)bits.push(`${f(L.delayMin,0)}분 지연`);
+  if(isFinite(L.vol))bits.push(`거래량 ${Math.round(L.vol).toLocaleString('ko-KR')}주`);
+  if(L.src)bits.push(esc(String(L.src)));
+ }else bits.push(`${esc(refAt())} 기준`,'실시간 아님');
+ $('lastAt').innerHTML=bits.join('<span class="dot">·</span>');}
+
+function draw(){settle();drawTape();
+ drawChart();drawSup();drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
 
 // 만기가 지난 내 포지션은 내재가치로 자동 정산합니다. 듀엣 지갑은 듀엣이 직접 정리합니다.
 function settle(){
@@ -1099,7 +1203,7 @@ async function market(){
 {"price":나스닥 USAR(USA Rare Earth) 최근 주가 숫자,"at":"그 가격의 시각 한 줄",
  "usdkrw":미국 달러당 원화 환율 숫자,"fxAt":"그 환율의 시각 한 줄"}`,{webSearch:true,cache:false});
   const p=parseFloat(r&&r.price),x=parseFloat(r&&r.usdkrw),n={};
-  if(p>0.2&&p<200){n.last=p;n.lastAt=String((r&&r.at)||today()).slice(0,20)}
+  if(p>0.2&&p<200){n.last=p;n.lastAt=String((r&&r.at)||today()).slice(0,20);n.lastIso=new Date().toISOString()}
   if(x>500&&x<3000){n.fx=x;n.fxAt=String((r&&r.fxAt)||today()).slice(0,20)}
   if(Object.keys(n).length)await save(n);
  }catch(e){}}
@@ -1132,6 +1236,15 @@ draw();show('sup');
   db.collection('supply_check').onSnapshot(q=>{
    const m={};for(const d of q.docs)m[d.id]=d.data()||{};
    st.check=m;draw()},()=>{});
+  /* 장중 시세. 듀엣이 채우고 앱은 읽기만 합니다. 이게 가장 빠른 길이에요. */
+  db.doc('usar/live').onSnapshot(s=>{
+   if(!s.exists){st.live=null;draw();return}
+   const d=s.data(),p=parseFloat(d.price);
+   st.live=p>0.2&&p<500?{price:p,chgPct:parseFloat(d.chgPct),chg:parseFloat(d.chg),
+    vol:parseFloat(d.vol),prevClose:parseFloat(d.prevClose),at:String(d.at||''),
+    src:String(d.src||''),delayMin:parseFloat(d.delayMin),session:String(d.session||''),
+    bars:Array.isArray(d.bars)?d.bars.slice(-480):[]}:null;
+   draw()},()=>{});
   db.doc('usar/me').onSnapshot(s=>{
    if(!s.exists){st.mine=null;draw();return}
    const d=s.data(),m={};
@@ -1146,9 +1259,25 @@ draw();show('sup');
    if(!s.metadata?.fromCache)ready=true;
    if(s.exists){const d=s.data();
     st.last=parseFloat(d.last)||st.last;st.lastAt=String(d.lastAt||st.lastAt);
+    st.lastIso=String(d.lastIso||st.lastIso);
     st.fx=parseFloat(d.fx)||st.fx;st.fxAt=String(d.fxAt||st.fxAt);
     st.trades=Array.isArray(d.trades)?d.trades:[];st.cash=isFinite(d.cash)?d.cash:START;
     draw()}},()=>{})}
- market()})();
+ market();
+ /* 자동 새로고침: 화면이 보이고 장이 열려 있을 때만 3분마다. 그 밖에는 멈춥니다. */
+ let timer=null;
+ const tick=()=>{
+  const live=document.visibilityState==='visible'&&nySession().k!=='closed';
+  if(live&&!timer){timer=setInterval(()=>{
+    if(document.visibilityState!=='visible'||nySession().k==='closed'){clearInterval(timer);timer=null;return}
+    market()},180000)}
+  else if(!live&&timer){clearInterval(timer);timer=null}};
+ document.addEventListener('visibilitychange',tick);tick();
+ let rt=null;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawChart,150)});
+ /* "몇 분 전"이 멈춰 보이지 않게 20초마다 머리말만 다시 그립니다. */
+ setInterval(()=>{if(document.visibilityState==='visible')drawTape()},20000);
+ $('refresh').onclick=async()=>{const b=$('refresh');b.disabled=true;b.textContent='받는 중…';
+  await market();b.disabled=false;b.textContent='지금 다시 받기'};
+})();
 }
 </script></body></html>
