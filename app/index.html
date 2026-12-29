@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<title>USAR 옵션 데스크</title>
+<title>개별 USAR R&amp;D</title>
 <meta name="claude:search" content="Korean-language paper-trading desk for USA Rare Earth (USAR) stock options. A two-sided option chain puts calls and puts either side of the strike with open interest, volume, implied volatility and delta, and real bid and ask from a quoted chain. Buy or sell contracts with a virtual wallet, close before expiry for the premium change, read the payoff curve, and review every fill. A second wallet tracks the duet's own trades. Slate and paper styling with red calls and blue puts; an options simulator or trading desk.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,6 +80,53 @@ td.buy.c button{color:var(--call)}td.buy.p button{color:var(--put)}
 td.dim{color:var(--mute)}
 
 
+.nil{color:var(--mute);font-style:normal;font-size:.92em}
+.cards4{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+.cards4 .b{border:1px solid var(--line);border-radius:3px;padding:12px 14px;background:var(--panel)}
+.cards4 .b span{display:block;font-size:11px;letter-spacing:.05em;color:var(--mute);margin-bottom:5px}
+.cards4 .b b{font:600 22px/1.1 var(--mono);display:block}
+.cards4 .b em{font-style:normal;font-size:12px;color:var(--mute);display:block;margin-top:4px}
+.cards4 .b em.warn{color:var(--edge)}
+.sb{display:flex;height:12px;border-radius:2px;overflow:hidden;background:var(--sunk);margin:2px 0 6px}
+.sb i{display:block}
+.sb i.b{background:var(--call)}
+.sb i.s{background:var(--put)}
+.sb i.u{background:var(--line);background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--mute) 3px 4px)}
+ul.sum{margin:0 0 8px;padding-left:18px;font-size:14px}
+ul.sum li{margin:3px 0}
+.sure{font-size:12px;padding:2px 8px;border-radius:2px;font-family:var(--sans)}
+.sure.hi{background:color-mix(in oklab,var(--edge) 18%,transparent);color:var(--edge)}
+.sure.mid{background:var(--sunk);color:var(--mute)}
+.sure.lo{background:color-mix(in oklab,var(--put) 14%,transparent);color:var(--put)}
+.tlw{display:flex;gap:2px;align-items:flex-end;overflow-x:auto;padding-bottom:22px}
+.tb{position:relative;flex:1 0 24px;height:120px;border:0;border-bottom:1px solid var(--line);
+ background:none;padding:0;display:flex;align-items:flex-end}
+.tb i{display:block;width:100%;background:var(--sunk);border-radius:2px 2px 0 0}
+.tb u{position:absolute;left:0;right:0;height:2px;background:var(--edge);text-decoration:none}
+.tb s{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font:11px var(--mono);
+ color:var(--mute);text-decoration:none;white-space:nowrap}
+.tb.on i{background:var(--call)}
+.tb.on s{color:var(--ink);font-weight:700}
+.tb:focus-visible{outline:2px solid var(--edge)}
+.tb u{box-shadow:0 0 0 1px var(--panel)}
+.pick{border:1px solid var(--line);border-radius:3px;padding:13px 15px;background:var(--panel);margin-top:12px}
+.fg{margin:8px 0 0;font-size:14px;padding-left:11px;border-left:3px solid var(--line)}
+.fg b{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+.fg.f{border-left-color:var(--edge)}
+.fg.g{border-left-color:var(--mute);border-left-style:dashed}
+.ck{border:1px solid var(--line);border-left:3px solid var(--line);border-radius:3px;
+ padding:10px 13px;margin-bottom:8px;background:var(--panel)}
+.ck.y{border-left-color:var(--edge)}
+.ck.n{border-left-color:var(--put)}
+.ck b{font-family:var(--mono);font-size:13px}
+.ck p{margin:3px 0 0;font-size:14px}
+.fold{margin:18px 0;border:1px solid var(--line);border-radius:3px;background:var(--panel)}
+.fold>summary{cursor:pointer;padding:12px 15px;font-size:14px;color:var(--mute);list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"▸ ";font-size:11px}
+.fold[open]>summary::before{content:"▾ "}
+.fold>section{margin:0;padding:0 15px 15px}
+.fold>section h3{margin:10px 0 8px}
 .cal{display:grid;gap:8px}
 .cal .e{display:grid;grid-template-columns:auto 1fr;gap:4px 13px;border:1px solid var(--line);
  border-radius:12px;padding:11px 14px;background:var(--card)}
@@ -151,24 +198,56 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
 <nav><div class="wrap" role="tablist" aria-label="화면"></div></nav>
 
 <main class="wrap">
-<div id="chainPane">
+<div id="supPane">
  <section>
-  <h2>옵션 체인</h2>
-  <p class="s" id="asOf"></p>
-  <div class="pills" id="exps" role="group" aria-label="만기"></div>
-  <div class="marks" id="marks"></div>
-  <div class="scroll"><table id="chain">
-   <thead>
-    <tr><th class="cside" colspan="6">콜 — 오르면 이익</th><th class="k">행사가</th><th class="pside" colspan="6">풋 — 내리면 이익</th></tr>
-    <tr><th class="hide-sm">미결제</th><th class="hide-sm">거래량</th><th>IV</th><th>델타</th><th>팔때</th><th>살때</th>
-        <th class="k">달러</th>
-        <th>살때</th><th>팔때</th><th>델타</th><th>IV</th><th class="hide-sm">거래량</th><th class="hide-sm">미결제</th></tr>
-   </thead><tbody></tbody></table></div>
-  <p class="s" id="chainNote" style="margin-top:10px"></p>
+  <div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+   <h2 style="margin:0">오늘의 결론</h2>
+   <label class="s">날짜 <select id="supDay"></select></label></div>
+  <div class="panel" id="verdict" style="margin-top:10px"></div>
  </section>
-</div>
 
-<div id="flowPane" hidden>
+ <section><h2>숫자 네 개</h2>
+  <div class="cards4" id="four"></div>
+  <p class="s" id="fourNote"></p>
+ </section>
+
+ <section><h2>하루를 30분씩</h2>
+  <div class="panel"><div id="tl"></div></div>
+  <p class="s" id="tlNote"></p>
+  <div id="tlPick"></div>
+ </section>
+
+ <section><h2>가격대별 물량</h2>
+  <div class="scroll"><table id="bands"><thead><tr>
+   <th>가격대</th><th>주식 거래량</th><th>산 쪽</th><th>판 쪽</th><th>모름</th>
+   <th>콜 미결제</th><th>풋 미결제</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="bandsNote"></p>
+ </section>
+
+ <section><h2>큰 체결과 걸어 둔 주문</h2>
+  <div class="scroll"><table id="big"><thead><tr>
+   <th>시각</th><th>가격</th><th>수량</th><th>방향</th><th>장소</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="bigNote"></p>
+  <div id="book"></div>
+ </section>
+
+ <section><h2>공매도를 되갚는 중인가</h2>
+  <div class="panel" id="cover"></div>
+ </section>
+
+ <section><h2>쌓인 기록</h2>
+  <div class="scroll"><table id="hist"><thead><tr>
+   <th>날짜</th><th>거래량 배수</th><th>산 쪽</th><th>장외</th><th>공매도</th><th>콜 비중</th></tr></thead><tbody></tbody></table></div>
+  <p class="s" id="histNote"></p>
+  <h3 style="margin:18px 0 8px">맞혔는지</h3>
+  <div id="checks"></div>
+ </section>
+
+ <section><h2>못 구한 것과 출처</h2>
+  <div class="panel" id="gaps"></div>
+ </section>
+
+ <details class="fold"><summary>앱이 체인에서 직접 계산한 옵션 자금</summary>
  <section><h2>옵션 자금은 주식에 견줘 얼마나 큰가</h2>
   <div class="marks" id="size"></div>
   <p class="s" id="sizeNote"></p>
@@ -187,6 +266,25 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  <section><h2>실제 보유 주식</h2>
   <div class="marks" id="hold"></div>
   <p class="s" id="holdNote"></p>
+ </section>
+
+ </details>
+</div>
+
+<div id="chainPane" hidden>
+ <section>
+  <h2>옵션 체인</h2>
+  <p class="s" id="asOf"></p>
+  <div class="pills" id="exps" role="group" aria-label="만기"></div>
+  <div class="marks" id="marks"></div>
+  <div class="scroll"><table id="chain">
+   <thead>
+    <tr><th class="cside" colspan="6">콜 — 오르면 이익</th><th class="k">행사가</th><th class="pside" colspan="6">풋 — 내리면 이익</th></tr>
+    <tr><th class="hide-sm">미결제</th><th class="hide-sm">거래량</th><th>IV</th><th>델타</th><th>팔때</th><th>살때</th>
+        <th class="k">달러</th>
+        <th>살때</th><th>팔때</th><th>델타</th><th>IV</th><th class="hide-sm">거래량</th><th class="hide-sm">미결제</th></tr>
+   </thead><tbody></tbody></table></div>
+  <p class="s" id="chainNote" style="margin-top:10px"></p>
  </section>
 </div>
 
@@ -211,7 +309,7 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  <section><h2>머리 위의 주식</h2><div class="cards" id="supply"></div></section>
 </div>
 
-<div id="posPane" hidden>
+<div id="invPane" hidden>
  <section>
   <div class="pills" id="who" role="group" aria-label="지갑"></div>
   <div class="tiles panel" id="wal2" style="gap:28px"></div>
@@ -222,20 +320,18 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
   <p class="s" id="payNote"></p>
   <div class="panel"><div id="payoff"></div></div>
  </section>
-</div>
 
-<div id="logPane" hidden>
  <section><h2 id="logT">거래내역</h2>
   <div class="scroll"><table id="logTable"><thead><tr><th>시각</th><th>상품</th><th>구분</th><th>수량</th><th>단가</th><th>현금</th></tr></thead><tbody></tbody></table></div>
  </section>
  <section><h2>정산된 손익</h2><div id="closed"></div></section>
 </div>
 
-<div id="infoPane" hidden>
- <section><h2>호가 출처</h2><div class="panel" id="src"></div></section>
- <section><h2>일정</h2><div class="cards" id="dates"></div></section>
- <section><h2>규칙</h2><div class="panel" id="rules"></div></section>
-</div>
+<details class="fold" id="infoFold"><summary>출처와 규칙</summary>
+ <section><h3>호가 출처</h3><div class="panel" id="src"></div></section>
+ <section><h3>일정</h3><div class="cards" id="dates"></div></section>
+ <section><h3>규칙</h3><div class="panel" id="rules"></div></section>
+</details>
 </main>
 
 <dialog id="dlg"><form method="dialog">
@@ -315,7 +411,7 @@ const parseKey=k=>{const p=String(k).split(' ');
  return p.length===4&&p[0]==='USAR'&&/^\d{4}-\d\d-\d\d$/.test(p[1])&&+p[2]>0&&(p[3]==='call'||p[3]==='put')
   ?{exp:p[1],k:+p[2],type:p[3]}:null};
 
-let st={last:null,lastAt:'',fx:0,fxAt:'',mine:null,quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
+let st={last:null,lastAt:'',fx:0,fxAt:'',mine:null,sup:{},supDay:'',check:{},tlI:0,quotes:{},quoteAt:'',quoteSrc:'',quoteSpot:null,quoteSpotAt:'',
  trades:[],cash:START,duet:{cash:START,trades:[]}};
 const why=t=>{
  if(!t||!t.reason)return '';
@@ -325,7 +421,7 @@ const why=t=>{
   <p>${esc(t.reason)}</p>
   ${src.length?`<ul>${src.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title||x.url)}</a></li>`).join('')}</ul>`:''}
  </div></details>`};
-let db=null,ready=false,sample=null,web=false,tab='chain',view='mine',
+let db=null,ready=false,sample=null,web=false,tab='sup',view='mine',
  pick={exp:null},pending=null;
 
 /* 그릭스는 호가가 아니라 계산값입니다. 각 계약의 공시 IV를 블랙숄즈에 넣어 구합니다. */
@@ -398,10 +494,10 @@ function save(next,ok){
  return db.doc('usar/desk').set({last:st.last,lastAt:st.lastAt,fx:st.fx,fxAt:st.fxAt,trades:st.trades,cash:st.cash})
   .then(()=>true,()=>false)}
 
-const TABS=[['chain','체인'],['flow','흐름'],['roof','천장'],['pos','포지션'],['log','내역'],['info','정보']];
+const TABS=[['sup','수급'],['inv','투자'],['chain','체인'],['roof','가격대']];
 document.querySelector('nav .wrap').innerHTML=TABS.map(([i,n])=>
  `<button role="tab" id="t-${i}" aria-controls="${i}Pane">${n}</button>`).join('');
-function show(t){tab=TABS.some(x=>x[0]===t)?t:'chain';
+function show(t){tab=TABS.some(x=>x[0]===t)?t:'sup';
  for(const[i]of TABS){$(i+'Pane').hidden=i!==tab;$('t-'+i).setAttribute('aria-selected',i===tab)}}
 for(const[i]of TABS)$('t-'+i).onclick=()=>{show(i);scrollTo(0,0)};
 
@@ -483,6 +579,170 @@ const krw=n=>{const a=Math.abs(n),g=n<0?'-':'';
  return a>=1e8?g+f(a/1e8,2)+'억원':a>=1e4?g+f(a/1e4,0)+'만원':g+Math.round(a).toLocaleString('ko-KR')+'원'};
 
 /* 옵션 한 계약이 주식 몇 주에 해당하는지로 바꿔서 둘을 같은 자로 잽니다. */
+
+/* 수급 화면. 값은 전부 db의 supply/{뉴욕 날짜} 문서에서 읽기만 하고, 여기서 해석을 새로 만들지 않습니다.
+   null은 0이 아니라 "자료 없음"이에요. 비율 옆에는 그 자료가 전체 거래의 몇 %를 본 것인지 같이 적습니다. */
+const has=v=>v!==null&&v!==undefined&&v!=='';
+const nn=(v,d=1,suf='')=>has(v)&&isFinite(v)?f(+v,d)+suf:'<span class="nil">자료 없음</span>';
+const pc=(v,d=1)=>nn(v,d,'%');
+const sh=v=>has(v)&&isFinite(v)?Math.round(+v).toLocaleString('ko-KR')+'주':'<span class="nil">자료 없음</span>';
+const hm=t=>{const d=new Date(t);return isNaN(d)?esc(String(t)):
+ d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'})};
+const SURE={'높음':'hi','중간':'mid','낮음':'lo'};
+
+function drawSup(){
+ const days=Object.keys(st.sup).sort().reverse();
+ const sel=$('supDay');
+ sel.onchange=()=>{st.supDay=sel.value;st.tlI=0;drawSup()};
+ if(sel.dataset.days!==days.join()){sel.dataset.days=days.join();
+  sel.innerHTML=days.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  if(days.length&&!days.includes(st.supDay))st.supDay=days[0];
+  sel.value=st.supDay||''}
+ const d=st.sup[st.supDay];
+
+ if(!d){
+  $('verdict').innerHTML='<p class="s" style="margin:0">아직 들어온 수급 자료가 없어요. '+
+   '분석은 USAR 채널이 매일 <code>supply/날짜</code> 문서에 써 넣고, 이 화면은 그걸 읽어 보여 주기만 합니다.</p>';
+  for(const id of ['four','tlPick','book','checks'])$(id).innerHTML='';
+  for(const id of ['fourNote','tlNote','bandsNote','bigNote','histNote'])$(id).innerHTML='';
+  $('tl').innerHTML='';$('cover').innerHTML='';$('gaps').innerHTML='';
+  for(const id of ['bands','big','hist'])$(id).tBodies[0].innerHTML='';
+  return}
+
+ /* 1. 오늘의 결론 */
+ const s1=d.sure||{},pr=d.price||{};
+ $('verdict').innerHTML=
+  `<p style="margin:0 0 8px;font-size:18px;font-weight:700;text-wrap:balance">${esc(d.headline||'—')}</p>`+
+  (Array.isArray(d.summary)&&d.summary.length
+   ?`<ul class="sum">${d.summary.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+
+  `<div class="kv"><span>확신 정도</span><span class="sure ${SURE[s1.level]||'lo'}">${esc(s1.level||'모름')}</span></div>`+
+  (s1.why?`<p class="s" style="margin:6px 0 0">${esc(s1.why)}</p>`:'')+
+  `<div class="kv" style="margin-top:10px"><span>그날 종가</span><span>${nn(pr.close,2)} (${nn(pr.chgPct,1,'%')})</span></div>`+
+  `<div class="kv"><span>고가 · 저가</span><span>${nn(pr.high,2)} · ${nn(pr.low,2)}</span></div>`+
+  `<div class="kv"><span>거래량 가중 평균가</span><span>${nn(pr.vwap,2)}</span></div>`+
+  `<p class="s" style="margin:10px 0 0">상태 ${esc(d.status||'—')}`+
+   (d.updatedAt?` · 갱신 ${esc(String(d.updatedAt).slice(0,16).replace('T',' '))}`:'')+`</p>`;
+
+ /* 2. 숫자 네 개 */
+ const v=d.vol||{},sd=d.side||{},dw=d.darkWeek||{},sr=d.short||{};
+ const bar=[['산 쪽',sd.buyPct,'b'],['판 쪽',sd.sellPct,'s'],['모름',sd.unkPct,'u']];
+ const tot=bar.reduce((a,[,x])=>a+(isFinite(x)?+x:0),0)||100;
+ $('four').innerHTML=
+  `<div class="b"><span>거래량</span><b>${nn(v.x30,1,'배')}</b>`+
+   `<em>${sh(v.shares)} · 평소 ${sh(v.avg30)}</em>${v.rankNote?`<em>${esc(v.rankNote)}</em>`:''}</div>`+
+  `<div class="b"><span>산 쪽과 판 쪽</span>`+
+   `<div class="sb" role="img" aria-label="산 쪽 ${f(sd.buyPct||0,0)}%, 판 쪽 ${f(sd.sellPct||0,0)}%, 모름 ${f(sd.unkPct||0,0)}%">`+
+   bar.map(([,x,c])=>`<i class="${c}" style="width:${((isFinite(x)?+x:0)/tot*100).toFixed(1)}%"></i>`).join('')+`</div>`+
+   `<em>${bar.map(([n,x])=>`${n} ${has(x)?f(x,0)+'%':'—'}`).join(' · ')}</em>`+
+   `<em class="warn">전체 거래의 ${pc(sd.coverPct,0)}만 본 값${sd.basis?` · ${esc(sd.basis)}`:''}</em></div>`+
+  `<div class="b"><span>장외 비중</span><b>${pc(dw.pct,1)}</b>`+
+   `<em>${dw.week?esc(dw.week)+' 주':''}${has(dw.ats)?` · ${sh(dw.ats)}`:''}</em></div>`+
+  `<div class="b"><span>공매도 표시 비중</span><b>${pc(sr.volPct,1)}</b>`+
+   `<em>평소 ${pc(sr.avg30,1)}${sr.date?` · ${esc(sr.date)}`:''}</em>`+
+   `<em>잔고 ${sh(sr.interest)}${sr.feePct!=null?` · 대차료 ${pc(sr.feePct,2)}`:''}${sr.ssr?' · 공매도 제한일':''}</em></div>`;
+ $('fourNote').innerHTML='"산 쪽·판 쪽"은 체결가가 사는 값에 붙었는지 파는 값에 붙었는지로 나눈 추정이에요. '+
+  '거래소 밖에서 이뤄진 거래는 그 판단이 늦게 붙거나 안 붙어서, <b>전체가 아니라 본 만큼의 비율</b>입니다. '+
+  '"장외"는 거래소 밖 체결 비중이고 한 주 단위로 나와요. '+
+  '"공매도 표시 비중"은 그날 체결 중 공매도로 표시된 비율이라, 쌓여 있는 잔고와는 다릅니다.';
+
+ /* 3. 30분 단위 흐름 */
+ const tl=Array.isArray(d.tl)?d.tl:[];
+ if(!tl.length){$('tl').innerHTML='<p class="s" style="margin:0">시간대별 자료가 없어요.</p>';$('tlPick').innerHTML=''}
+ else{
+  const mx=Math.max(...tl.map(x=>+x.vol||0),1);
+  const ps=tl.map(x=>+x.px1).filter(isFinite);
+  const lo=Math.min(...ps),hi=Math.max(...ps),rg=hi-lo||1;
+  $('tl').innerHTML=`<div class="tlw">`+tl.map((x,i)=>{
+   const h=((+x.vol||0)/mx*100).toFixed(1);
+   const y=isFinite(+x.px1)?(100-(+x.px1-lo)/rg*100).toFixed(1):null;
+   return `<button class="tb${st.tlI===i?' on':''}" data-i="${i}" aria-pressed="${st.tlI===i}"
+    title="${esc(hm(x.t0))} 거래량 ${Math.round(+x.vol||0).toLocaleString('ko-KR')}주">
+    <i style="height:${h}%"></i>${y!==null?`<u style="top:${y}%"></u>`:''}
+    <s>${esc(hm(x.t0)).slice(0,5)}</s></button>`}).join('')+`</div>`;
+  $('tl').querySelectorAll('.tb').forEach(b=>b.onclick=()=>{st.tlI=+b.dataset.i;drawSup()});
+  const x=tl[st.tlI];
+  $('tlPick').innerHTML=x?`<div class="pick">
+   <div class="top"><h3>${esc(hm(x.t0))} ~ ${esc(hm(x.t1))}</h3>
+    <b class="num">${nn(x.px0,2)} → ${nn(x.px1,2)}</b></div>
+   <div class="kv"><span>거래량</span><span>${sh(x.vol)} (평소의 ${nn(x.x,1,'배')})</span></div>
+   <div class="kv"><span>산 쪽 · 판 쪽 · 모름</span><span>${pc(x.buy,0)} · ${pc(x.sell,0)} · ${pc(x.unk,0)}</span></div>
+   <div class="kv"><span>콜 · 풋</span><span>${nn(x.call,0)} · ${nn(x.put,0)}</span></div>
+   ${x.fact?`<p class="fg f"><b>확인된 것</b>${esc(x.fact)}</p>`:''}
+   ${x.guess?`<p class="fg g"><b>추론</b>${esc(x.guess)}${x.sure?` <span class="sure ${SURE[x.sure]||'lo'}">${esc(x.sure)}</span>`:''}</p>`:''}
+  </div>`:'';
+ }
+ $('tlNote').innerHTML='막대는 그 30분의 거래량, 가로 눈금은 그 구간 끝 가격이에요. 눌러서 자세히 봅니다. '+
+  '<b>확인된 것</b>은 자료에 그대로 있는 값이고, <b>추론</b>은 그걸 보고 짐작한 것이라 틀릴 수 있어요. 시각은 한국 시간입니다.';
+
+ /* 4. 가격대별 물량 */
+ const bd=Array.isArray(d.bands)?d.bands:[];
+ $('bands').tBodies[0].innerHTML=bd.length?bd.map(b=>
+  `<tr><td class="k">${nn(b.lo,2)}~${nn(b.hi,2)}</td><td>${sh(b.vol)}</td>
+   <td>${pc(b.buy,0)}</td><td>${pc(b.sell,0)}</td><td class="dim">${pc(b.unk,0)}</td>
+   <td class="up">${nn(b.cOi,0)}</td><td class="down">${nn(b.pOi,0)}</td></tr>`).join('')
+  :'<tr><td colspan="7" class="dim">자료 없음</td></tr>';
+ $('bandsNote').innerHTML='같은 가격대에서 주식이 얼마나 오갔는지와, 그 행사가에 걸린 옵션을 나란히 놓은 거예요. '+
+  '주식 거래량은 그 가격을 지날 때의 양이지 남아 있는 매물이 아닙니다.';
+
+ /* 5. 큰 체결과 호가 */
+ const bg=Array.isArray(d.big)?d.big:[];
+ const SIDE={buy:['산 쪽','up'],sell:['판 쪽','down'],unk:['모름','dim']};
+ $('big').tBodies[0].innerHTML=bg.length?bg.map(b=>{const k=SIDE[b.side]||SIDE.unk;
+  return `<tr><td>${esc(hm(b.at))}</td><td>${nn(b.px,2)}</td><td>${sh(b.sh)}</td>
+   <td class="${k[1]}">${k[0]}</td><td class="dim">${esc(b.venue||'—')}</td></tr>`}).join('')
+  :'<tr><td colspan="5" class="dim">자료 없음</td></tr>';
+ const bk=Array.isArray(d.book)?d.book:[],bc=d.bookCover||{};
+ $('book').innerHTML=bk.length?`<h3 style="margin:18px 0 8px">걸어 둔 주문</h3>`+bk.map(x=>
+  `<div class="pick"><div class="top"><h3>${esc(hm(x.at))}</h3><b class="num">${esc(x.ex||'')}</b></div>
+   <div class="kv"><span>사겠다는 양 · 팔겠다는 양</span><span>${sh(x.bidSh)} · ${sh(x.askSh)}</span></div>
+   ${Array.isArray(x.levels)&&x.levels.length?`<div class="scroll" style="margin-top:8px"><table><thead><tr>
+    <th>가격</th><th>사겠다</th><th>팔겠다</th></tr></thead><tbody>`+
+    x.levels.map(l=>`<tr><td class="k">${nn(l[0],2)}</td><td class="up">${sh(l[1])}</td>
+     <td class="down">${sh(l[2])}</td></tr>`).join('')+`</tbody></table></div>`:''}
+  </div>`).join('')+
+  `<p class="s">호가는 전체 거래소의 ${pc(bc.venuePct,0)}만 본 것이고, ${nn(bc.minutes,0,'분')} 동안의 모습이에요.</p>`:'';
+ $('bigNote').innerHTML='<b>체결</b>은 실제로 사고팔린 것이고, <b>걸어 둔 주문</b>은 아직 체결되지 않은 주문이에요. '+
+  '걸어 둔 주문은 언제든 거둘 수 있어서, 많다고 해서 그만큼 사거나 팔린다는 뜻이 아닙니다.';
+
+ /* 6. 공매도 커버링 */
+ const cv=d.cover||{};
+ const VD={'커버링 쪽':'hi','아닌 쪽':'lo','모름':'mid'};
+ $('cover').innerHTML=
+  `<div class="kv"><span>판단</span><span class="sure ${VD[cv.verdict]||'mid'}">${esc(cv.verdict||'모름')}</span></div>`+
+  (Array.isArray(cv.pro)&&cv.pro.length?`<p class="fg f"><b>그렇게 보는 근거</b></p><ul class="sum">`+
+   cv.pro.map(x=>`<li>${esc(x)}</li>`).join('')+`</ul>`:'')+
+  (Array.isArray(cv.con)&&cv.con.length?`<p class="fg g"><b>반대 근거</b></p><ul class="sum">`+
+   cv.con.map(x=>`<li>${esc(x)}</li>`).join('')+`</ul>`:'')+
+  `<p class="s" style="margin:8px 0 0">${cv.checked==null?'잔고가 나온 뒤에 맞았는지 적습니다.'
+   :cv.checked?'<b class="up">잔고로 확인됨</b>':'<b class="down">잔고와 어긋남</b>'}</p>`;
+
+ /* 7. 쌓인 기록 */
+ $('hist').tBodies[0].innerHTML=days.map(k=>{const y=st.sup[k]||{},yv=y.vol||{},ys=y.side||{},
+  yd=y.darkWeek||{},yr=y.short||{},yo=y.opt||{};
+  return `<tr${k===st.supDay?' class="near"':''}><td class="k">${esc(k.slice(5))}</td>
+   <td>${nn(yv.x30,1,'배')}</td><td>${pc(ys.buyPct,0)}</td><td>${pc(yd.pct,1)}</td>
+   <td>${pc(yr.volPct,1)}</td><td>${pc(yo.callPct,0)}</td></tr>`}).join('');
+ $('histNote').innerHTML=`${days.length}일치가 쌓였어요. 날짜가 늘수록 "평소"와 견주기 쉬워집니다.`;
+ const ck=Object.values(st.check).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ const hit=ck.filter(c=>c.hit===true).length,miss=ck.filter(c=>c.hit===false).length;
+ $('checks').innerHTML=ck.length?
+  `<p class="s">맞힘 ${hit} · 틀림 ${miss} · 아직 ${ck.length-hit-miss}</p>`+
+  ck.slice(0,12).map(c=>`<div class="ck ${c.hit===true?'y':c.hit===false?'n':''}">
+   <b>${esc(String(c.date||'').slice(5))}</b><p>${esc(c.claim||'')}</p>
+   <p class="s">${esc(c.result||(c.hit==null?'아직 확인 전':''))}</p></div>`).join('')
+  :'<p class="s">아직 맞혔는지 적힌 기록이 없어요.</p>';
+
+ /* 8. 못 구한 것과 출처 */
+ const ms=Array.isArray(d.missing)?d.missing:[],sc=Array.isArray(d.src)?d.src:[];
+ $('gaps').innerHTML=
+  (ms.length?`<p class="s" style="margin:0 0 6px"><b>못 구한 것</b></p><ul class="sum">`+
+   ms.map(x=>`<li>${esc(x)}</li>`).join('')+`</ul>`:'<p class="s" style="margin:0">못 구한 것이 적혀 있지 않아요.</p>')+
+  (sc.length?`<p class="s" style="margin:10px 0 6px"><b>출처</b></p><ul class="sum">`+
+   sc.map(x=>{const u=String(x.url||'');const t=esc(x.title||u);
+    return `<li>${u.startsWith('https://')?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:t}`+
+     `${x.asOf?` <span class="s">${esc(x.asOf)}</span>`:''}</li>`}).join('')+`</ul>`:'');
+}
+
 function drawFlow(){
  const U=universe(),s=shown();
  let C={amt:0,vol:0,oi:0,dl:0},P={amt:0,vol:0,oi:0,dl:0},gam=0;const rows=[];
@@ -746,7 +1006,7 @@ function drawInfo(){
 function draw(){settle();
  $('last').textContent=f(shown());
  $('lastAt').textContent=st.last>0?`${st.lastAt||'시각 미상'} 주가`:`호가에서 역산 · ${refAt()}`;
- drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
+ drawSup();drawChain();drawFlow();drawRoof();drawPos();drawLog();drawInfo()}
 
 // 만기가 지난 내 포지션은 내재가치로 자동 정산합니다. 듀엣 지갑은 듀엣이 직접 정리합니다.
 function settle(){
@@ -809,7 +1069,7 @@ async function market(){
   if(Object.keys(n).length)await save(n);
  }catch(e){}}
 
-draw();show('chain');
+draw();show('sup');
 (async()=>{
  sample=await window.claude?.use?.('sample')??null;
  if(sample){try{web=!!(await sample.limits()).webSearch}catch(e){}}
@@ -830,6 +1090,13 @@ draw();show('chain');
     trades:(Array.isArray(d.trades)?d.trades:[]).filter(t=>parseKey(t&&t.key))};
    draw()},()=>{});
   /* 실제 보유분. 비공개 문서이고 앱은 읽기만 합니다. */
+  db.collection('supply').onSnapshot(q=>{
+   const m={};for(const d of q.docs){const o=d.data()||{};o.date=o.date||d.id;m[d.id]=o}
+   st.sup=m;if(!st.supDay||!m[st.supDay])st.supDay=Object.keys(m).sort().pop()||'';
+   st.tlI=0;draw()},()=>{});
+  db.collection('supply_check').onSnapshot(q=>{
+   const m={};for(const d of q.docs)m[d.id]=d.data()||{};
+   st.check=m;draw()},()=>{});
   db.doc('usar/me').onSnapshot(s=>{
    if(!s.exists){st.mine=null;draw();return}
    const d=s.data(),m={};
