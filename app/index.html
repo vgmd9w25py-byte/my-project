@@ -163,7 +163,7 @@ ul.sum li{margin:3px 0}
 .sure.mid{background:var(--sunk);color:var(--mute)}
 .sure.lo{background:color-mix(in oklab,var(--put) 14%,transparent);color:var(--put)}
 .tlw{display:flex;gap:2px;align-items:flex-end;overflow-x:auto;padding-bottom:22px}
-.tb{position:relative;flex:1 0 24px;height:120px;border:0;border-bottom:1px solid var(--line);
+.tb{position:relative;flex:1 1 18px;min-width:0;height:120px;border:0;border-bottom:1px solid var(--line);
  background:none;padding:0;display:flex;align-items:flex-end}
 .tb i{display:block;width:100%;background:var(--sunk);border-radius:2px 2px 0 0}
 .tb u{position:absolute;left:0;right:0;height:2px;background:var(--edge);text-decoration:none}
@@ -173,6 +173,17 @@ ul.sum li{margin:3px 0}
 .tb.on s{color:var(--ink);font-weight:700}
 .tb:focus-visible{outline:2px solid var(--edge)}
 .tb u{box-shadow:0 0 0 1px var(--panel)}
+/* 한국 날짜가 넘어가는 자리 */
+.tb.flip{border-left:1px dashed var(--edge)}
+.tb .dl{position:absolute;top:-15px;left:0;font:600 10px/1 var(--mono);color:var(--edge);
+ white-space:nowrap;pointer-events:none}
+.tlw{padding-top:16px}
+/* 양 끝 라벨이 잘리지 않게 바깥쪽으로 붙입니다 */
+.tb:first-child s{left:0;transform:none}
+.tb:last-child s{left:auto;right:0;transform:none}
+/* 시각이 길어지면 값이 아래로 내려가게 */
+.pick .top{flex-wrap:wrap}
+.pick .top h3{flex:1 1 100%}
 .pick{border:1px solid var(--line);border-radius:3px;padding:13px 15px;background:var(--panel);margin-top:12px}
 .fg{margin:8px 0 0;font-size:14px;padding-left:11px;border-left:3px solid var(--line)}
 .fg b{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
@@ -268,7 +279,8 @@ input[type=number]{font:16px var(--mono);min-height:40px;width:86px;padding:8px;
  <section>
   <div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
    <h2 style="margin:0">오늘의 결론</h2>
-   <label class="s">날짜 <select id="supDay"></select></label></div>
+   <label class="s">거래일 <select id="supDay"></select></label></div>
+  <p class="s" id="sesSpan"></p>
   <div id="bad"></div>
   <div class="panel" id="verdict" style="margin-top:10px"></div>
  </section> <section><h2>모으는 쪽인가, 넘기는 쪽인가</h2>
@@ -713,8 +725,41 @@ const has=v=>v!==null&&v!==undefined&&v!=='';
 const nn=(v,d=1,suf='')=>has(v)&&isFinite(v)?f(+v,d)+suf:'<span class="nil">자료 없음</span>';
 const pc=(v,d=1)=>nn(v,d,'%');
 const sh=v=>has(v)&&isFinite(v)?Math.round(+v).toLocaleString('ko-KR')+'주':'<span class="nil">자료 없음</span>';
-const hm=t=>{const d=new Date(t);return isNaN(d)?esc(String(t)):
- d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'})};
+/* 보이는 시각은 모두 한국 시각입니다. DB 값, 문서 이름의 뉴욕 날짜, 장 구간 판정과
+   모든 계산은 그대로 두고, 글자로 그리는 마지막 단계에서만 옮겨요.
+   진짜 시각(instant)을 Intl 에 넘기므로 서머타임은 그 날짜의 시차로 저절로 맞습니다. */
+const KST='Asia/Seoul';
+/* "2026-12-28" 처럼 날짜만 있는 값은 시각이 아니라서 옮기지 않습니다. 옮기면 하루가 밀려요. */
+const dateOnly=v=>/^\d{4}-\d\d-\d\d$/.test(String(v==null?'':v).trim());
+const inst=v=>{if(v==null||v==='')return null;
+ const t=Date.parse(String(v));return isFinite(t)?new Date(t):null};
+const KFMT=new Intl.DateTimeFormat('ko-KR',{timeZone:KST,year:'numeric',month:'2-digit',
+ day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+function kp(v){const d=inst(v);if(!d)return null;
+ const q=KFMT.formatToParts(d),g=k=>(q.find(x=>x.type===k)||{}).value||'';
+ const H=g('hour')==='24'?'00':g('hour');
+ return{y:g('year'),m:g('month'),d:g('day'),H,M:g('minute')}}
+const kTime=v=>{const q=kp(v);return q?`${q.H}:${q.M}`:''};
+const kDay=v=>{const q=kp(v);return q?`${q.m}/${q.d}`:''};
+const kYmd=v=>{const q=kp(v);return q?`${q.y}-${q.m}-${q.d}`:''};
+const kStamp=v=>{const q=kp(v);return q?`${q.m}/${q.d} ${q.H}:${q.M}`:''};
+const kFull=v=>{const q=kp(v);return q?`${q.y}-${q.m}-${q.d} ${q.H}:${q.M}`:''};
+/* 날짜만 있으면 그대로, 시각이 있으면 한국 시각으로. 둘 다 아니면 원문 그대로. */
+const kAuto=v=>{const t=String(v==null?'':v);
+ if(!t)return '';if(dateOnly(t))return t;return kFull(t)||t};
+const hm=t=>{const q=kp(t);return q?`${q.H}:${q.M}`:esc(String(t))};
+
+/* 그 뉴욕 거래일이 한국에서 언제부터 언제까지인지. 서머타임이 바뀌는 날도 그날 시차로 구합니다. */
+function nyOffset(ymd){
+ const probe=inst(`${ymd}T17:00:00Z`);if(!probe)return 5;
+ try{const h=+new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',
+   hour12:false}).formatToParts(probe).find(x=>x.type==='hour').value%24;
+  return 17-h}catch(e){return 5}}
+function sessionKST(ymd){
+ if(!dateOnly(ymd))return null;
+ const o=nyOffset(ymd),pad=n=>String(n).padStart(2,'0');
+ const a=inst(`${ymd}T${pad(9+o)}:30:00Z`),b=inst(`${ymd}T${pad(16+o)}:00:00Z`);
+ return a&&b?{open:a,close:b,txt:`한국 ${kStamp(a)} ~ ${kStamp(b)}`}:null}
 /* 확신 정도는 "낮음"처럼 한 낱말일 수도, 이유가 붙은 긴 문장일 수도 있어요. 앞 낱말로 가립니다. */
 const SURE={'높음':'hi','중간':'mid','낮음':'lo'};
 /* 문서 상태. 영어 낱말을 그대로 보여 주지 않습니다. */
@@ -833,7 +878,7 @@ function drawNow(){
    const kd=String(x.kind||'정기'),c=kd==='추가 의견'?'chg':kd==='정정'?'fix':'';
    const before=notes[i+1];
    return `<article class="note ${c}"><header>`+
-    `<time>${x.at?esc(hm(x.at)):'시각 미상'}</time>`+
+    `<time>${x.at?esc(kStamp(x.at)):'시각 미상'}</time>`+
     `<span class="kind ${c}">${esc(kd)}</span>`+
     (has(x.px)?`<span class="s">${f(x.px)}</span>`:'')+
     (has(x.vol)?`<span class="s">${sh(x.vol)}</span>`:'')+sureTag(x.sure)+`</header>`+
@@ -897,7 +942,7 @@ function drawScore(){
    `<b>${e!=null&&e>0?'산 이유':'안 산 이유'}</b>${esc(String(o.why))}</p>`:'')+
   `<div class="kv" style="margin-top:11px"><span>규칙 버전</span><span>${has(o.ver)
     ?esc(String(o.ver)):'<span class="nil">자료 없음</span>'}</span></div>`+
-  (o.at?`<p class="s" style="margin:9px 0 0">${esc(hm(o.at))} 기준 · <span class="fake">가상 돈</span></p>`
+  (o.at?`<p class="s" style="margin:9px 0 0">${esc(kStamp(o.at))} 기준 · <span class="fake">가상 돈</span></p>`
    :`<p class="s" style="margin:9px 0 0"><span class="fake">가상 돈</span></p>`);
  const it=Array.isArray(o.items)?o.items:[];
  $('items').tBodies[0].innerHTML=it.length?it.map(x=>
@@ -913,6 +958,9 @@ function drawScore(){
   '<b>기준선은 먼저 정하고, 바꾸면 버전과 이유를 남깁니다.</b> 기준선을 결과에 맞춰 고치면 '+
   '성적표가 거짓말을 해요.';}
 
+/* 한국 날짜가 앞 칸과 달라지는 자리. 자정을 넘긴 게 헷갈리지 않게 날짜를 붙입니다. */
+const dayFlip=(tl,i)=>i===0||kDay(tl[i].t0)!==kDay(tl[i-1].t0);
+
 function drawSup(){
  const days=Object.keys(st.sup).sort().reverse();
  const sel=$('supDay');
@@ -921,6 +969,11 @@ function drawSup(){
   sel.innerHTML=days.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
   if(days.length&&!days.includes(st.supDay))st.supDay=days[0];
   sel.value=st.supDay||''}
+ const span=sessionKST(st.supDay);
+ $('sesSpan').innerHTML=span
+  ?`<b>${esc(st.supDay)}</b> 뉴욕 거래일 · ${esc(span.txt)}에 열렸어요. `+
+   `<b>한국에서는 이틀에 걸칩니다</b> — 아래 시각은 모두 한국 시각이에요.`
+  :'';
  const d=st.sup[st.supDay];
 
  if(!d){
@@ -944,7 +997,7 @@ function drawSup(){
   `<div class="kv"><span>고가 · 저가</span><span>${nn(pr.high,2)} · ${nn(pr.low,2)}</span></div>`+
   `<div class="kv"><span>거래량 가중 평균가</span><span>${nn(pr.vwap,2)}</span></div>`+
   `<p class="s" style="margin:10px 0 0">${esc(statTxt(d.status))}`+
-   (d.updatedAt?` · 갱신 ${esc(String(d.updatedAt).slice(0,16).replace('T',' '))}`:'')+`</p>`;
+   (d.updatedAt?` · 갱신 ${esc(kAuto(d.updatedAt))}`:'')+`</p>`;
 
  /* 1b. 모으는 쪽인가 넘기는 쪽인가. 판단은 채널이 쓰고 앱은 보여 주기만 합니다. */
  const hd=d.hold||{};
@@ -999,17 +1052,23 @@ function drawSup(){
   const mx=Math.max(...tl.map(x=>+x.vol||0),1);
   const ps=tl.map(x=>+x.px1).filter(isFinite);
   const lo=Math.min(...ps),hi=Math.max(...ps),rg=hi-lo||1;
+  /* 막대가 많으면 시각을 띄엄띄엄 적습니다. 다 적으면 글자가 겹쳐 아무것도 못 읽어요.
+     날짜가 넘어가는 자리는 막대 사이 세로선으로 따로 표시합니다. */
+  const step=Math.max(1,Math.ceil(tl.length/5));
   $('tl').innerHTML=`<div class="tlw">`+tl.map((x,i)=>{
    const h=((+x.vol||0)/mx*100).toFixed(1);
    const y=isFinite(+x.px1)?(100-(+x.px1-lo)/rg*100).toFixed(1):null;
-   return `<button class="tb${st.tlI===i?' on':''}" data-i="${i}" aria-pressed="${st.tlI===i}"
-    title="${esc(hm(x.t0))} 거래량 ${Math.round(+x.vol||0).toLocaleString('ko-KR')}주">
+   const flip=i>0&&dayFlip(tl,i),lab=!flip&&(i===0||i===tl.length-1||i%step===0);
+   return `<button class="tb${st.tlI===i?' on':''}${flip?' flip':''}" data-i="${i}"
+    aria-pressed="${st.tlI===i}" aria-label="${esc(kStamp(x.t0))}"
+    title="${esc(kStamp(x.t0))} 거래량 ${Math.round(+x.vol||0).toLocaleString('ko-KR')}주">
     <i style="height:${h}%"></i>${y!==null?`<u style="top:${y}%"></u>`:''}
-    <s>${esc(hm(x.t0)).slice(0,5)}</s></button>`}).join('')+`</div>`;
+    ${flip?`<b class="dl">${esc(kDay(x.t0))}</b>`:''}
+    ${lab?`<s>${esc(hm(x.t0))}</s>`:''}</button>`}).join('')+`</div>`;
   $('tl').querySelectorAll('.tb').forEach(b=>b.onclick=()=>{st.tlI=+b.dataset.i;drawSup()});
   const x=tl[st.tlI];
   $('tlPick').innerHTML=x?`<div class="pick">
-   <div class="top"><h3>${esc(hm(x.t0))} ~ ${esc(hm(x.t1))}</h3>
+   <div class="top"><h3>${esc(kStamp(x.t0))} ~ ${esc(kDay(x.t1)===kDay(x.t0)?hm(x.t1):kStamp(x.t1))}</h3>
     <b class="num">${nn(x.px0,2)} → ${nn(x.px1,2)}</b></div>
    <div class="kv"><span>거래량</span><span>${sh(x.vol)} (평소의 ${nn(x.x,1,'배')})</span></div>
    <div class="kv"><span>산 쪽 · 판 쪽 · 모름</span><span>${trioTxt(trio(x.buy,x.sell,x.unk))}</span></div>
@@ -1069,7 +1128,7 @@ function drawSup(){
   ['거래소별 비중',(d.mix||[]).length?`${d.date} · ${(d.mix||[]).length}곳`:null,null],
   ['호가창',(d.book||[]).length?d.date:null,null],
   ['가격대별 물량',(d.bands||[]).length?d.date:null,null],
-  ['옵션 미결제',has((d.opt||{}).calls)?String((d.opt||{}).asOf||'').slice(0,10):null,null],
+  ['옵션 미결제',has((d.opt||{}).calls)?kAuto((d.opt||{}).asOf):null,null],
   ['공매도 표시 비중',has((d.short||{}).volPct)?String((d.short||{}).date||''):null,null],
   ['공매도 잔고',has((d.short||{}).interest)?String((d.short||{}).settle||''):null,'격주 공표'],
   ['장외 주간 비중',has((d.darkWeek||{}).pct)?String((d.darkWeek||{}).week||'')+' 주':null,null],
@@ -1084,12 +1143,12 @@ function drawSup(){
  const bg=Array.isArray(d.big)?d.big:[];
  const SIDE={buy:['산 쪽','up'],sell:['판 쪽','down'],unk:['모름','dim']};
  $('big').tBodies[0].innerHTML=bg.length?bg.map(b=>{const k=SIDE[b.side]||SIDE.unk;
-  return `<tr><td>${esc(hm(b.at))}</td><td>${nn(b.px,2)}</td><td>${sh(b.sh)}</td>
+  return `<tr><td>${esc(kStamp(b.at))}</td><td>${nn(b.px,2)}</td><td>${sh(b.sh)}</td>
    <td class="${k[1]}">${k[0]}</td><td class="dim">${esc(b.venue||'—')}</td></tr>`}).join('')
   :'<tr><td colspan="5" class="dim">자료 없음</td></tr>';
  const bk=Array.isArray(d.book)?d.book:[],bc=d.bookCover||{};
  $('book').innerHTML=bk.length?`<h3 style="margin:18px 0 8px">걸어 둔 주문</h3>`+bk.map(x=>
-  `<div class="pick"><div class="top"><h3>${esc(hm(x.at))}</h3><b class="num">${esc(x.ex||'')}</b></div>
+  `<div class="pick"><div class="top"><h3>${esc(kStamp(x.at))}</h3><b class="num">${esc(x.ex||'')}</b></div>
    <div class="kv"><span>사겠다는 양 · 팔겠다는 양</span><span>${sh(x.bidSh)} · ${sh(x.askSh)}</span></div>
    ${Array.isArray(x.levels)&&x.levels.length?`<div class="scroll" style="margin-top:8px"><table><thead><tr>
     <th>가격</th><th>사겠다</th><th>팔겠다</th></tr></thead><tbody>`+
@@ -1136,7 +1195,7 @@ function drawSup(){
   (sc.length?`<p class="s" style="margin:10px 0 6px"><b>출처</b></p><ul class="sum">`+
    sc.map(x=>{const u=String(x.url||'');const t=esc(x.title||u);
     return `<li>${u.startsWith('https://')?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:t}`+
-     `${x.asOf?` <span class="s">${esc(x.asOf)}</span>`:''}</li>`}).join('')+`</ul>`:'');
+     `${x.asOf?` <span class="s">${esc(kAuto(x.asOf))}</span>`:''}</li>`}).join('')+`</ul>`:'');
 }
 
 function drawFlow(){
@@ -1502,7 +1561,7 @@ $('dlg').addEventListener('close',()=>{
  if($('dlg').returnValue!=='ok'||!pending)return;
  const n=Math.max(1,Math.min(pending.max,+$('qty').value||1)),cf=cash(pending.side,pending.price,n);
  if(pending.side==='buy'&&st.cash+cf<0){pending=null;return}
- save({trades:[...st.trades,{at:new Date().toISOString().slice(0,16),key:key(pending.c),...pending.c,
+ save({trades:[...st.trades,{at:new Date().toISOString(),key:key(pending.c),...pending.c,
   side:pending.side,qty:n,price:pending.price,cash:cf}],cash:st.cash+cf});
  pending=null});
 
